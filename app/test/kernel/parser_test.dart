@@ -33,6 +33,7 @@ void main() {
         'Müll rausbringen | 2026-12-26 | 08:00',
     'Erinnere mich in zwanzig Minuten an die Wäsche.':
         'Wäsche | 2026-12-25 | 10:36 | erinnern 0',
+    'Zahnarzt am 3, Jänner um 14 Uhr.': 'Zahnarzt | 2027-01-03 | 14:00',
     'Die Küche ist erledigt.': 'erledigt | Die Küche',
     // Varianten.
     'Friseur am Dienstag um 9 Uhr 15': 'Friseur | 2026-12-29 | 09:15',

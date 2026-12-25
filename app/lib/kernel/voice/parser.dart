@@ -114,7 +114,7 @@ final _seriesPattern = _words(
 );
 final _datePattern = RegExp(
   '(?<![\\wäöüß])(?:am |den )?(?:($_weekday),? (?:den |dem )?)?'
-  '(\\d{1,2})\\. ?(?:($_month)|(\\d{1,2})\\.)(?: ?(\\d{4}))?(?![\\wäöüß])',
+  '(\\d{1,2})(?:[.,]? ?($_month)|\\. ?(\\d{1,2})\\.)(?: ?(\\d{4}))?(?![\\wäöüß])',
   caseSensitive: false,
 );
 final _relativePattern = _words(

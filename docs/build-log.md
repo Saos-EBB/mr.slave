@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 9: Whisper
+- Was: whisper.cpp v1.9.6 mit Vulkan, Modell large-v3-turbo-q5_0, Parser versteht "am 3, Jänner", `install.sh` verbindet das Handy mit dem Voice-Server.
+- Nicht gebaut: Wortliste für Whisper (siehe Decisions), dauerhaft geladener `whisper-server`, Autostart des Voice-Servers.
+
 ## Step 8: Widget für den Startbildschirm
 - Was: Widget mit den offenen Einträgen von heute, Abhaken direkt im Widget, "Widget hinzufügen" in den Einstellungen, `scripts/install.sh`.
 - Nicht gebaut: Scrollen (bis 8 Einträge, dann "+ n weitere"), Wochen-Widget, Mikro im Widget.

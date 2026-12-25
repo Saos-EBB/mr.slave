@@ -5,7 +5,7 @@ Phase 1 ist gebaut, alle Steps committet, nichts gepusht. Weiter mit dem Morgen-
 **Offen für Kevin:**
 - Widget am Handy testen: `scripts/install.sh`, dann Einstellungen, "Widget hinzufügen"
 - Neustart-Test, Issue #1
-- Whisper und Tailscale einrichten, dann Sprache echt testen
+- Sprache mit eigener Stimme testen, Tailscale einrichten
 - Testreste in der App löschen: "Testerinnerung" (25.12.) und "Müll rausbringen" (26.12., 8:00). In Downloads liegt `miniclaw-2026-12-25.db` vom Export-Test.
 
 ## Step 0: Setup-Check
@@ -86,3 +86,10 @@ Commit: `f79316c`
 Getestet: `flutter analyze` ohne Funde, `flutter test` 86/86, Debug-APK gebaut, Widget steht im Manifest der APK.
 
 **Nicht getestet:** das Widget selbst. Das Handy war nicht mehr am Kabel, Aussehen und Abhaken im Widget hat noch niemand gesehen. Am Handy ist noch die Version ohne Widget.
+
+Commit: `675278b`
+
+## Step 9: Whisper
+Getestet: sechs Aufnahmen über den laufenden Server (`/stt`), je etwa 3 s, die fünf Sätze richtig, Stille ergibt "Amen." und landet im Formular. `flutter test` 87/87, voice-server 6/6, beide ohne Analyse-Funde.
+
+**Nicht getestet:** echte Stimme übers Handy-Mikro. Die Aufnahmen kamen von Piper. "Gym" und ein kurzes "Küche erledigt" wurden dabei falsch verstanden.
