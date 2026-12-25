@@ -3,7 +3,6 @@
 Phase 1 ist gebaut, alle Steps committet, nichts gepusht. Weiter mit dem Morgen-Check in `README.md`.
 
 **Offen für Kevin:**
-- Schauen, ob die Erinnerung heute (25.12.) um 22:30 kommt, die erste mit dem Release-Build
 - Neustart-Test, Issue #1
 - Sprache mit eigener Stimme testen, Tailscale einrichten
 - Testreste in der App löschen: "Testerinnerung" (25.12.) und "Müll rausbringen" (26.12., 8:00). In Downloads liegt `miniclaw-2026-12-25.db` vom Export-Test.
@@ -100,3 +99,10 @@ Commit: `b1412c7`
 Am Note 8 geprüft: Widget zeigt die offenen Einträge, Abhaken bei beendeter App (3 s), Tipp öffnet die App, 26 Erinnerungen geplant, Voice-Server erreichbar.
 
 **Nicht getestet:** ob eine Erinnerung mit dem Release-Build wirklich erscheint. Geplant ist sie.
+
+Commit: `e9fe4ce`
+
+## Step 11: Erinnerungen
+`flutter test` 92/92, keine Analyse-Funde. Am Note 8 mit dem Release-Build geprüft: Testerinnerung kam um 20:52 bei beendeter App, "Erledigt" in der Benachrichtigung hakt den Eintrag ab.
+
+**Nicht getestet:** "Erinnerung um …" mit echter Stimme, Neustart des Handys (Issue #1).

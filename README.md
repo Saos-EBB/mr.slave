@@ -64,6 +64,7 @@ Dann in `.env`: `WHISPER_BIN` auf `build-vulkan/bin/whisper-cli`, `WHISPER_MODEL
 - "Zahnarzt am 3. Jänner um 14 Uhr"
 - "morgen um 8 Müll rausbringen"
 - "erinner mich in 20 Minuten an die Wäsche"
+- "Erinnerung um 18:10, Kind baden"
 - "jeden Dienstag um 20 Uhr Gym"
 - "Küche erledigt"
 - "Training Bankdrücken 3 mal 8 mit 60"

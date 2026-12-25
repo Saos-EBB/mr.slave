@@ -105,7 +105,8 @@ final _completePattern = RegExp(
   caseSensitive: false,
 );
 final _remindPattern = _words(
-  '^(?:bitte )?erinner[en]? mich(?: bitte)?(?: daran)?',
+  '^(?:bitte )?erinner[en]? mich(?: bitte)?(?: daran)?'
+  '|^(?:(?:neue|eine) )?erinnerung(?: für)?',
 );
 final _inPattern = _words('in ($_number) (minuten?|stunden?)');
 final _seriesPattern = _words(

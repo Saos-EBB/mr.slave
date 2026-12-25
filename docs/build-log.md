@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 11: "Erinnerung um 18:10, Kind baden"
+- Was: Sätze, die mit "Erinnerung" anfangen, setzen jetzt wirklich eine Erinnerung. Vorher wurde ein Eintrag ohne Erinnerung gespeichert.
+- Nicht gebaut: automatische Erinnerung für jeden Eintrag mit Uhrzeit.
+
 ## Step 10: Release-Build
 - Was: Am Handy läuft jetzt der Release-Build. `keep.xml` hält das Symbol der Benachrichtigung, das der Build sonst entfernt.
 - Nicht gebaut: eigener Signaturschlüssel (weiter der Debug-Schlüssel, deshalb bleiben die Daten beim Update erhalten).
