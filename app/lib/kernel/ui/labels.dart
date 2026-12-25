@@ -13,7 +13,9 @@ const _weekdayLong = [
 ];
 
 String dayLabel(Day day) =>
-    '${_weekdayLong[day.weekday - 1]}, ${day.utc.day}.${day.utc.month}.';
+    '${_weekdayLong[day.weekday - 1]}, ${shortDate(day)}';
+
+String shortDate(Day day) => '${day.utc.day}.${day.utc.month}.';
 
 String slotLabel(Slot slot) => switch (slot) {
   Slot.morgen => 'Morgen',

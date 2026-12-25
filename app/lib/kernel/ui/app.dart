@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../actions.dart';
 import '../day.dart';
 import '../entry.dart';
+import '../plugin/plugin_host.dart';
+import 'completion_page.dart';
 import 'day_list.dart';
 import 'edit_page.dart';
 import 'settings_page.dart';
@@ -13,12 +15,14 @@ import 'theme.dart';
 class MiniclawApp extends StatelessWidget {
   const MiniclawApp({
     required this.actions,
+    required this.plugins,
     required this.onExport,
     this.today = Day.today,
     super.key,
   });
 
   final EntryActions actions;
+  final PluginHost plugins;
   final Future<bool> Function() onExport;
   final Day Function() today;
 
@@ -35,18 +39,28 @@ class MiniclawApp extends StatelessWidget {
     // Uhrzeitauswahl stürzt damit ab.
     builder: (context, child) =>
         MediaQuery.withClampedTextScaling(minScaleFactor: 1, child: child!),
-    home: _Home(actions: actions, onExport: onExport, today: today),
+    home: ListenableBuilder(
+      listenable: plugins,
+      builder: (context, _) => _Home(
+        actions: actions,
+        plugins: plugins,
+        onExport: onExport,
+        today: today,
+      ),
+    ),
   );
 }
 
 class _Home extends StatefulWidget {
   const _Home({
     required this.actions,
+    required this.plugins,
     required this.onExport,
     required this.today,
   });
 
   final EntryActions actions;
+  final PluginHost plugins;
   final Future<bool> Function() onExport;
   final Day Function() today;
 
@@ -55,7 +69,9 @@ class _Home extends StatefulWidget {
 }
 
 class _HomeState extends State<_Home> {
-  static const _tabs = ['Heute', 'Woche', 'Einstellungen'];
+  static const _today = 'Heute';
+  static const _week = 'Woche';
+  static const _settings = 'Einstellungen';
 
   // Beim Zurückkommen kann ein neuer Tag sein.
   late final _lifecycle = AppLifecycleListener(
@@ -64,7 +80,7 @@ class _HomeState extends State<_Home> {
       widget.actions.reload();
     },
   );
-  int _tab = 0;
+  String _tab = _today;
   int _weekOffset = 0;
   String? _undoMessage;
   Timer? _undoTimer;
@@ -94,10 +110,28 @@ class _HomeState extends State<_Home> {
   }
 
   Future<void> _toggle(Occurrence o) async {
-    final act = o.done
-        ? widget.actions.uncompleteEntry
-        : widget.actions.completeEntry;
-    await act(o.entry.id, o.day, source: 'tipp');
+    const source = 'tipp';
+    if (o.done) {
+      await widget.actions.uncompleteEntry(o.entry.id, o.day, source: source);
+    } else {
+      final fields = widget.plugins.completionFields(o);
+      final value = fields.isEmpty
+          ? const <String, Object?>{}
+          : await Navigator.push<Map<String, Object?>>(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    CompletionPage(title: o.entry.title, fields: fields),
+              ),
+            );
+      if (value == null) return;
+      await widget.actions.completeEntry(
+        o.entry.id,
+        o.day,
+        source: source,
+        value: value,
+      );
+    }
     if (mounted) {
       _offerUndo('${o.done ? 'Wieder offen' : 'Erledigt'}: ${o.entry.title}');
     }
@@ -121,6 +155,10 @@ class _HomeState extends State<_Home> {
   Widget build(BuildContext context) {
     final today = widget.today();
     final monday = today.addDays(1 - today.weekday + 7 * _weekOffset);
+    final pluginTabs = {
+      for (final plugin in widget.plugins.active)
+        plugin.name: ?plugin.buildTab(widget.plugins.contextFor(plugin)),
+    };
     DayList days(List<Day> days) => DayList(
       key: ValueKey(_tab),
       actions: widget.actions,
@@ -131,9 +169,9 @@ class _HomeState extends State<_Home> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text(_tabs[_tab]),
+        title: Text(_tab),
         actions: [
-          if (_tab == 1) ...[
+          if (_tab == _week) ...[
             IconButton(
               tooltip: 'Vorige Woche',
               onPressed: () => setState(() => _weekOffset--),
@@ -153,9 +191,13 @@ class _HomeState extends State<_Home> {
         ],
       ),
       body: switch (_tab) {
-        0 => days([today]),
-        1 => days([for (var i = 0; i < 7; i++) monday.addDays(i)]),
-        _ => SettingsPage(onExport: widget.onExport),
+        _today => days([today]),
+        _week => days([for (var i = 0; i < 7; i++) monday.addDays(i)]),
+        _settings => SettingsPage(
+          plugins: widget.plugins,
+          onExport: widget.onExport,
+        ),
+        _ => pluginTabs[_tab]!,
       },
       bottomNavigationBar: SafeArea(
         child: Column(
@@ -164,8 +206,15 @@ class _HomeState extends State<_Home> {
             if (_undoMessage case final message?) _undoBar(message),
             Row(
               children: [
-                for (final (i, label) in _tabs.indexed)
-                  Expanded(child: _tabButton(i, label)),
+                for (final tab in [_today, _week, ...pluginTabs.keys])
+                  Expanded(child: _tabButton(tab, Text(tab, maxLines: 1))),
+                SizedBox(
+                  width: 64,
+                  child: _tabButton(
+                    _settings,
+                    const Icon(Icons.settings, semanticLabel: _settings),
+                  ),
+                ),
               ],
             ),
           ],
@@ -191,14 +240,15 @@ class _HomeState extends State<_Home> {
     ),
   );
 
-  Widget _tabButton(int index, String label) {
-    final selected = index == _tab;
+  Widget _tabButton(String tab, Widget child) {
+    final selected = tab == _tab;
+    final color = selected ? AppColors.accent : AppColors.textSoft;
     return Semantics(
       button: true,
       selected: selected,
       child: InkWell(
         onTap: () => setState(() {
-          _tab = index;
+          _tab = tab;
           _weekOffset = 0;
         }),
         child: Container(
@@ -213,12 +263,11 @@ class _HomeState extends State<_Home> {
               ),
             ),
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 15,
-              color: selected ? AppColors.accent : AppColors.textSoft,
+          child: IconTheme.merge(
+            data: IconThemeData(color: color),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(fontSize: 15, color: color),
+              child: child,
             ),
           ),
         ),

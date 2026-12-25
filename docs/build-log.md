@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 5: Plugin-API und Training
+- Was: `PluginHost` (Registry, Events, an/aus), `PluginContext` mit `entries`, `db`, `changes`, Training-Plugin mit Tab, Feldern beim Abhaken und Verlauf.
+- Nicht gebaut: `notify()`, `speak()`, `settings`, `version` und `dayStarted` (kein Plugin braucht sie), Sprachmuster (Step 6), Plan in der App bearbeiten.
+
 ## Step 4: Erinnerungen
 - Was: exakte Benachrichtigungen für 14 Tage im Voraus, Knöpfe "Erledigt" und "10 min später" (auch bei beendeter App), Abgleich nach jeder Änderung. Uhrzeit zum Eintippen, Schrift nie unter Faktor 1,0.
 - Nicht gebaut: Berechtigungen für Android 13+, eigene Töne, Erinnerung ohne Uhrzeit.

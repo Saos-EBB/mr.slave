@@ -19,3 +19,9 @@
 - **`flutter_local_notifications`:** exakte Planung, Knöpfe und Neuplanung nach Neustart in einem Paket. Verlangt `compileSdk` 37 und Desugaring.
 - **Erinnerungen einzeln für 14 Tage statt als Wiederholung:** Nur so stimmen ausgelassene, verschobene und erledigte Tage. Der Plan verlängert sich beim Öffnen der App und bei jedem Knopfdruck. Wer die App 14 Tage nicht anfasst, bekommt keine mehr.
 - **Vor einem Verkauf:** Ab Android 13 braucht es die Erlaubnis für Benachrichtigungen, ab 14 die für exakte Alarme.
+- **`completionFields` bekommt `Occurrence` statt `Entry`:** Gym ist eine Serie, erst der Tag entscheidet, welcher Plan gilt.
+- **`PluginContext.changes` kommt dazu:** Der Training-Tab muss nach Abhaken und Rückgängig neu laden.
+- **Plugin-API v1 kleiner als in der Spec:** Es fehlt alles, was Training nicht braucht (siehe Build-Log). `settings` braucht eine neue Kernel-Tabelle, also erst fragen.
+- **Plugins sind neu eingebaut gleich an.** Ausschalten lässt ihre Daten liegen.
+- **"Erledigt" in der Benachrichtigung erreicht Plugins nicht:** Der Hintergrund kennt nur den Kernel. Für Training egal (keine Werte), für ein Punkte-Plugin muss das vorher gelöst werden.
+- **Trainingsplan steht im Code** (`plan.dart`), Bearbeiten in der App ist nicht verlangt.

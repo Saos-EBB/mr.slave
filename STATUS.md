@@ -1,8 +1,8 @@
 # Status
 
-Nächster Step: 5 (Plugin-API und Training)
+Nächster Step: 6 (Voice)
 
-Offen aus Step 4: Neustart-Test am Handy, Kevin muss danach entsperren.
+Offen aus Step 4: Neustart-Test am Handy, siehe Issue #1.
 
 ## Step 0: Setup-Check
 Getestet mit `scripts/setup-check.sh`:
@@ -53,3 +53,10 @@ Getestet:
 - Uhrzeit im Eintrag geändert: Alarm sofort auf 03:06 umgestellt. "Erledigt" bei offener App: abgehakt, Liste sofort aktuell, Alarm weg.
 
 **Nicht getestet:** Neustart (`adb reboot`), "Erledigt" bei beendeter App.
+
+Commit: `c0ea2f0`
+
+## Step 5: Plugin-API und Training
+Getestet:
+- `flutter analyze` ohne Funde, `flutter test` 39/39. Darin: Plugin aus, Gym lässt sich normal abhaken. Plugin kommt nicht an fremde Tabellen. Rückgängig stellt Trainingswerte wieder her.
+- Am Note 8 angesehen: Training-Tab, Einstellungen, Formular beim Abhaken. Werte dort nicht gespeichert.

@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'day.dart';
 import 'entry.dart';
+import 'events.dart';
 
 /// Die einzige Schicht, die Einträge ändert. UI, Voice und Plugins gehen hier
 /// durch. Jede Änderung landet in derselben Transaktion im Changelog, danach
@@ -15,20 +16,28 @@ class EntryActions extends ChangeNotifier {
 
   final Database _db;
 
+  /// Läuft nach dem Speichern und vor den Listenern, damit die UI schon die
+  /// Daten der Plugins sieht.
+  Future<void> Function(KernelEvent event)? onEvent;
+
   static const seedSource = 'seed';
 
   /// Nach Änderungen von außen (Benachrichtigung, neuer Tag) neu laden.
   void reload() => notifyListeners();
 
   Future<Entry> createEntry(Entry entry, {required String source}) =>
-      _change((txn) => _create(txn, entry, source));
+      _change((txn) async {
+        final created = await _create(txn, entry, source);
+        return (created, EntryCreated(created));
+      });
 
   /// Legt die Startdaten an, aber nur in einer leeren Datenbank.
   Future<void> seed(List<Entry> entries) => _change((txn) async {
-    if ((await txn.query('entry', limit: 1)).isNotEmpty) return;
+    if ((await txn.query('entry', limit: 1)).isNotEmpty) return (null, null);
     for (final entry in entries) {
       await _create(txn, entry, seedSource);
     }
+    return (null, null);
   });
 
   Future<void> updateEntry(Entry entry, {required String source}) =>
@@ -45,19 +54,22 @@ class EntryActions extends ChangeNotifier {
     required String source,
     Map<String, Object?> value = const {},
   }) => _change((txn) async {
-    await _activeEntry(txn, id);
+    final entry = Entry.fromRow(await _activeEntry(txn, id));
     await _upsertForDay(txn, 'completion', id, day, {
       'doneAt': _now(),
       'value': jsonEncode(value),
       'source': source,
     }, source);
+    return (null, EntryCompleted(entry, day, value));
   });
 
   Future<void> uncompleteEntry(String id, Day day, {required String source}) =>
       _change((txn) async {
         final row = await _forDay(txn, 'completion', id, day);
-        if (row == null) return;
+        if (row == null) return (null, null);
         await _write(txn, 'completion', row['id']! as String, null, source);
+        final entry = Entry.fromRow((await _find(txn, 'entry', id))!);
+        return (null, EntryUncompleted(entry, day));
       });
 
   /// Lässt einen einzelnen Serientag ausfallen.
@@ -82,7 +94,7 @@ class EntryActions extends ChangeNotifier {
       orderBy: 'id DESC',
       limit: 1,
     );
-    if (rows.isEmpty) return false;
+    if (rows.isEmpty) return (false, null);
     final change = rows.single;
     final before = change['before'] as String?;
     await _put(
@@ -92,7 +104,7 @@ class EntryActions extends ChangeNotifier {
       before == null ? null : jsonDecode(before) as Map<String, Object?>,
     );
     await txn.delete('changelog', where: 'id = ?', whereArgs: [change['id']]);
-    return true;
+    return (true, await _undoEvent(txn, change));
   });
 
   Future<List<Occurrence>> occurrencesOn(Day day) =>
@@ -134,10 +146,32 @@ class EntryActions extends ChangeNotifier {
     return byTime != 0 ? byTime : a.entry.title.compareTo(b.entry.title);
   }
 
-  Future<T> _change<T>(Future<T> Function(Transaction txn) action) async {
-    final result = await _db.transaction(action);
+  /// [action] liefert das Ergebnis und das Event, falls es eines gibt.
+  Future<T> _change<T>(
+    Future<(T, KernelEvent?)> Function(Transaction txn) action,
+  ) async {
+    final (result, event) = await _db.transaction(action);
+    if (event != null) await onEvent?.call(event);
     notifyListeners();
     return result;
+  }
+
+  Future<KernelEvent?> _undoEvent(
+    Transaction txn,
+    Map<String, Object?> change,
+  ) async {
+    if (change['tableName'] != 'completion') return null;
+    final before = change['before'] as String?;
+    final row = jsonDecode(
+      before ?? change['after']! as String,
+    ) as Map<String, Object?>;
+    final day = Day.parse(row['day']! as String);
+    final entry = Entry.fromRow(
+      (await _find(txn, 'entry', row['entryId']! as String))!,
+    );
+    if (before == null) return EntryUncompleted(entry, day);
+    final value = jsonDecode(row['value']! as String) as Map<String, Object?>;
+    return EntryCompleted(entry, day, value);
   }
 
   Future<Entry> _create(Transaction txn, Entry entry, String source) async {
@@ -166,6 +200,7 @@ class EntryActions extends ChangeNotifier {
       ...changes,
       'updatedAt': _now(),
     }, source);
+    return (null, null);
   });
 
   Future<void> _setException(String id, Day day, Day? to, String source) =>
@@ -179,6 +214,7 @@ class EntryActions extends ChangeNotifier {
         await _upsertForDay(txn, 'entry_exception', id, day, {
           'movedTo': to?.iso,
         }, source);
+        return (null, null);
       });
 
   Future<Map<String, Object?>> _activeEntry(Transaction txn, String id) async {

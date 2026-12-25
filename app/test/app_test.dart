@@ -6,8 +6,10 @@ import 'package:miniclaw/kernel/actions.dart';
 import 'package:miniclaw/kernel/database.dart';
 import 'package:miniclaw/kernel/day.dart';
 import 'package:miniclaw/kernel/entry.dart';
+import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/seed.dart';
 import 'package:miniclaw/kernel/ui/app.dart';
+import 'package:miniclaw/plugins/training/training_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -15,6 +17,7 @@ void main() {
   final tuesday = Day(2027, 1, 5);
   late Database db;
   late EntryActions actions;
+  late PluginHost plugins;
 
   /// Lässt echte Datenbank-Futures durchlaufen und zeichnet neu.
   Future<void> settle(WidgetTester tester) async {
@@ -46,11 +49,13 @@ void main() {
       await actions.seed(
         parseSeed(File('../seed/seed.json').readAsStringSync()),
       );
+      plugins = await PluginHost.start(db, actions, [TrainingPlugin()]);
     });
     addTearDown(() => db.close());
     await tester.pumpWidget(
       MiniclawApp(
         actions: actions,
+        plugins: plugins,
         onExport: () async => true,
         today: () => tuesday,
       ),
@@ -79,9 +84,9 @@ void main() {
     Future<bool> done() async => (await on(
       tester,
       tuesday,
-    )).firstWhere((o) => o.entry.title == 'Gym').done;
+    )).firstWhere((o) => o.entry.title == 'Gassi').done;
 
-    await tap(tester, find.bySemanticsLabel('Gym erledigt'));
+    await tap(tester, find.bySemanticsLabel('Gassi erledigt'));
     expect(await done(), isTrue);
     await tap(tester, find.text('Rückgängig'));
     expect(await done(), isFalse);
@@ -169,9 +174,47 @@ void main() {
     );
   });
 
+  testWidgets('Gym abhaken fragt Werte ab und zeigt sie im Verlauf', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.bySemanticsLabel('Gym erledigt'));
+    Finder field(String key) => find.byKey(ValueKey(key));
+    await tester.enterText(field('Brustpresse flach.kg'), '62,5');
+    await tester.enterText(field('Brustpresse flach.reps'), '12');
+    await tester.enterText(field('cardio.intensity'), '11');
+    await tap(tester, find.text('Erledigt'));
+    expect(find.text('1 bis 10'), findsOneWidget);
+
+    await tester.enterText(field('cardio.intensity'), '7');
+    await tap(tester, find.text('Erledigt'));
+    expect(find.text('Erledigt: Gym'), findsOneWidget);
+
+    await tap(tester, find.text('Training'));
+    await tap(tester, find.text('Di'));
+    expect(find.text('62,5'), findsOneWidget);
+    expect(find.text('5.1.'), findsWidgets);
+
+    await tap(tester, find.text('Rückgängig'));
+    expect(find.text('62,5'), findsNothing);
+  });
+
+  testWidgets('Plugin aus: Gym lässt sich normal abhaken, Tab ist weg', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.bySemanticsLabel('Einstellungen'));
+    await tap(tester, find.text('Aus'));
+    expect(find.text('Training'), findsOneWidget);
+
+    await tap(tester, find.text('Heute'));
+    await tap(tester, find.bySemanticsLabel('Gym erledigt'));
+    expect(find.text('Erledigt: Gym'), findsOneWidget);
+  });
+
   testWidgets('Export meldet das Ergebnis', (tester) async {
     await start(tester);
-    await tap(tester, find.text('Einstellungen'));
+    await tap(tester, find.bySemanticsLabel('Einstellungen'));
     await tap(tester, find.text('Datenbank exportieren'));
     expect(find.text('Gespeichert'), findsOneWidget);
   });
