@@ -33,3 +33,6 @@
 - **Training per Sprache speichert kg und Wiederholungen, nicht die Satzzahl:** wie beim Abhaken. Übungen außerhalb des Plans ("Bankdrücken") stehen im Tab unter "nicht im Plan".
 - **`GET /health`:** Die App prüft damit vor jeder Aufnahme, ob der Server da ist.
 - **Nur `https`, außer `127.0.0.1`:** Sonst ginge das Token unverschlüsselt durchs Netz.
+- **`home_widget`:** Android-Widgets laufen außerhalb von Flutter. Das Paket gibt Daten weiter und führt beim Abhaken Dart aus, auch wenn die App zu ist. So geht auch das Widget durch `EntryActions`.
+- **Widget bekommt 14 Tage fertig beschriftet:** Es muss nur den heutigen Tag heraussuchen. Android frischt höchstens alle 30 min auf, der neue Tag kann nach Mitternacht also etwas später kommen.
+- **Gym im Widget abhaken fragt keine Werte ab,** wie bei "Erledigt" in der Benachrichtigung. Für kg und Wiederholungen in der App abhaken.

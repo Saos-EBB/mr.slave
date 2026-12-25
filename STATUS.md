@@ -3,6 +3,7 @@
 Phase 1 ist gebaut, alle Steps committet, nichts gepusht. Weiter mit dem Morgen-Check in `README.md`.
 
 **Offen für Kevin:**
+- Widget am Handy testen: `scripts/install.sh`, dann Einstellungen, "Widget hinzufügen"
 - Neustart-Test, Issue #1
 - Whisper und Tailscale einrichten, dann Sprache echt testen
 - Testreste in der App löschen: "Testerinnerung" (25.12.) und "Müll rausbringen" (26.12., 8:00). In Downloads liegt `miniclaw-2026-12-25.db` vom Export-Test.
@@ -78,3 +79,10 @@ Commit: `b882e22`
 
 ## Step 7: APK
 Getestet: App `flutter test` 85/85, Voice-Server `dart test` 6/6, beide Analysen ohne Funde, `flutter build apk --debug` ok. Am Note 8 installiert und gestartet: 0 Abstürze, 0 Flutter-Fehler im Log, 26 Alarme geplant.
+
+Commit: `f79316c`
+
+## Step 8: Widget
+Getestet: `flutter analyze` ohne Funde, `flutter test` 86/86, Debug-APK gebaut, Widget steht im Manifest der APK.
+
+**Nicht getestet:** das Widget selbst. Das Handy war nicht mehr am Kabel, Aussehen und Abhaken im Widget hat noch niemand gesehen. Am Handy ist noch die Version ohne Widget.

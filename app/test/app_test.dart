@@ -62,6 +62,7 @@ void main() {
         plugins: plugins,
         voice: voice,
         onExport: () async => true,
+        onAddWidget: () {},
         today: () => tuesday,
       ),
     );
@@ -238,6 +239,11 @@ void main() {
   testWidgets('Export meldet das Ergebnis', (tester) async {
     await start(tester);
     await tap(tester, find.bySemanticsLabel('Einstellungen'));
+    await tester.dragUntilVisible(
+      find.text('Datenbank exportieren'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
     await tap(tester, find.text('Datenbank exportieren'));
     expect(find.text('Gespeichert'), findsOneWidget);
   });

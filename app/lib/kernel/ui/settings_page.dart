@@ -11,12 +11,14 @@ class SettingsPage extends StatefulWidget {
     required this.plugins,
     required this.voice,
     required this.onExport,
+    required this.onAddWidget,
     super.key,
   });
 
   final PluginHost plugins;
   final VoiceController voice;
   final Future<bool> Function() onExport;
+  final VoidCallback onAddWidget;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -82,6 +84,13 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
+      const SizedBox(height: 32),
+      const Text('Startbildschirm', style: _heading),
+      const SizedBox(height: 8),
+      OutlinedButton(
+        onPressed: widget.onAddWidget,
+        child: const Text('Widget hinzufügen'),
+      ),
       const SizedBox(height: 32),
       const Text('Voice-Server', style: _heading),
       const SizedBox(height: 16),

@@ -16,7 +16,7 @@ scripts/setup-check.sh
 cd app
 flutter analyze && flutter test
 flutter build apk --debug --target-platform android-arm64
-adb install -r build/app/outputs/flutter-apk/app-debug.apk
+../scripts/install.sh
 ```
 
 ## Voice-Server
@@ -47,9 +47,13 @@ tailscale serve --bg 8095
 
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 
+## Widget
+
+In der App unter Einstellungen auf "Widget hinzufügen". Oder am Startbildschirm lange auf eine freie Stelle drücken, Widgets, miniclaw.
+
 ## Morgen-Check
 
-1. [`STATUS.md`](STATUS.md) lesen.
+1. [`STATUS.md`](STATUS.md) lesen. Handy anstecken, `scripts/install.sh`, dann das Widget hinzufügen und testen.
 2. Whisper: whisper.cpp bauen, Modell laden, `WHISPER_BIN` und `WHISPER_MODEL` in `voice-server/.env` eintragen, `VOICE_TEST=0` setzen. Piper ist schon eingetragen.
 3. Tailscale auf Laptop und Handy einrichten, Voice-Server starten, `tailscale serve --bg 8095`.
 4. In der App unter Einstellungen die Adresse (`https://<laptop>.<tailnet>.ts.net`) eintragen. Dort steht noch `http://127.0.0.1:8095` vom Test, das Token stimmt schon.

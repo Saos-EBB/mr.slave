@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 8: Widget für den Startbildschirm
+- Was: Widget mit den offenen Einträgen von heute, Abhaken direkt im Widget, "Widget hinzufügen" in den Einstellungen, `scripts/install.sh`.
+- Nicht gebaut: Scrollen (bis 8 Einträge, dann "+ n weitere"), Wochen-Widget, Mikro im Widget.
+
 ## Step 7: APK und README
 - Was: Debug-APK gebaut, installiert, gestartet, README mit Morgen-Check.
 - Nicht gebaut: Release-Signierung.

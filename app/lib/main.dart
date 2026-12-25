@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'kernel/actions.dart';
 import 'kernel/database.dart';
 import 'kernel/export.dart';
+import 'kernel/home_screen.dart';
 import 'kernel/plugin/plugin_host.dart';
 import 'kernel/reminders.dart';
 import 'kernel/seed.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
       plugins: plugins,
       voice: voice,
       onExport: () => exportDatabase(db),
+      onAddWidget: addToHomeScreen,
     ),
   );
 }

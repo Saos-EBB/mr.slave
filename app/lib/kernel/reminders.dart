@@ -2,12 +2,15 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    hide Day;
+import 'package:home_widget/home_widget.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import 'actions.dart';
 import 'database.dart';
 import 'day.dart';
+import 'home_screen.dart';
 import 'reminder_plan.dart';
 
 const _doneAction = 'done';
@@ -29,8 +32,8 @@ const _details = NotificationDetails(
   ),
 );
 
-/// Hält die geplanten Benachrichtigungen auf dem Stand der Einträge. Nach einem
-/// Neustart des Handys plant das Paket sie selbst wieder ein.
+/// Hält Benachrichtigungen und Widget auf dem Stand der Einträge. Nach einem
+/// Neustart des Handys plant das Paket die Erinnerungen selbst wieder ein.
 class Reminders {
   Reminders._(this._actions);
 
@@ -44,6 +47,7 @@ class Reminders {
     final port = ReceivePort()..listen((_) => actions.reload());
     IsolateNameServer.removePortNameMapping(_reloadPort);
     IsolateNameServer.registerPortWithName(port.sendPort, _reloadPort);
+    await HomeWidget.registerInteractivityCallback(onWidgetDone);
     return _create(actions);
   }
 
@@ -72,6 +76,7 @@ class Reminders {
   }
 
   Future<void> _syncOnce() async {
+    await updateHomeScreen(_actions);
     final plan = await planReminders(_actions, tz.TZDateTime.now(vienna));
     final pending = {
       for (final p in await _plugin.pendingNotificationRequests())
@@ -101,27 +106,42 @@ class Reminders {
   );
 }
 
-/// Knöpfe der Benachrichtigung. Android startet dafür einen eigenen Isolate,
-/// auch wenn die App zu ist.
+/// Knöpfe der Benachrichtigung.
 @pragma('vm:entry-point')
-Future<void> onReminderAction(NotificationResponse response) async {
+Future<void> onReminderAction(NotificationResponse response) =>
+    _inBackground((actions, reminders) async {
+      final reminder = Reminder.fromPayload(response.payload!);
+      switch (response.actionId) {
+        case _doneAction:
+          await actions.completeEntry(
+            reminder.entryId,
+            reminder.day,
+            source: 'tipp',
+          );
+        case _snoozeAction:
+          await reminders._schedule(
+            reminder.snoozeUntil(tz.TZDateTime.now(vienna).add(_snoozeTime)),
+          );
+      }
+    });
+
+/// Haken im Widget.
+@pragma('vm:entry-point')
+Future<void> onWidgetDone(Uri? uri) => _inBackground((actions, _) async {
+  final {'entry': id, 'day': day} = uri!.queryParameters;
+  await actions.completeEntry(id, Day.parse(day), source: 'tipp');
+});
+
+/// Android startet für Knöpfe außerhalb der App einen eigenen Isolate, auch
+/// wenn die App zu ist.
+Future<void> _inBackground(
+  Future<void> Function(EntryActions actions, Reminders reminders) action,
+) async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
-  final reminder = Reminder.fromPayload(response.payload!);
   final actions = EntryActions(await openAppDatabase());
   final reminders = await Reminders._create(actions);
-  switch (response.actionId) {
-    case _doneAction:
-      await actions.completeEntry(
-        reminder.entryId,
-        reminder.day,
-        source: 'tipp',
-      );
-    case _snoozeAction:
-      await reminders._schedule(
-        reminder.snoozeUntil(tz.TZDateTime.now(vienna).add(_snoozeTime)),
-      );
-  }
+  await action(actions, reminders);
   await reminders.sync();
   IsolateNameServer.lookupPortByName(_reloadPort)?.send(null);
 }
