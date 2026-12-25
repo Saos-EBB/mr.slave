@@ -46,7 +46,7 @@ void main() {
       expect(outcome.message, 'Eingetragen: Zahnarzt, Dienstag 14 Uhr');
       final row = (await db.query('entry', where: "source = 'voice'")).single;
       expect(row['title'], 'Zahnarzt');
-      await outcome.undo();
+      await outcome.undo!();
       expect(await db.query('entry', where: "source = 'voice'"), isEmpty);
     });
 
@@ -63,9 +63,59 @@ void main() {
       expect(outcome.message, 'Training: Bankdrücken, 3 mal 8 mit 60 Kilo');
       final row = (await db.query(setTable)).single;
       expect((row['exercise'], row['kg'], row['reps']), ('Bankdrücken', 60, 8));
-      await outcome.undo();
+      await outcome.undo!();
       expect(await db.query(setTable), isEmpty);
       expect(await actions.occurrencesOn(friday), hasLength(3));
+    });
+
+    test('verschieben und löschen, mit Rückgängig', () async {
+      await actions.createEntry(
+        Entry(
+          title: 'Zahnarzt',
+          date: Day(2026, 12, 29),
+          time: '14:00',
+          remindMin: 30,
+        ),
+        source: 'tipp',
+      );
+      Future<Entry> dentist() async => Entry.fromRow(
+        (await db.query('entry', where: "title = 'Zahnarzt'")).single,
+      );
+
+      final moved = await done('Verschieb Zahnarzt auf Mittwoch um 9 Uhr');
+      expect(moved.message, 'Verschoben: Zahnarzt, Mittwoch 9 Uhr');
+      var entry = await dentist();
+      expect((entry.date?.iso, entry.time), ('2026-12-30', '09:00'));
+      expect(entry.remindMin, 30);
+
+      await done('Verschieb Zahnarzt auf 10 Uhr');
+      entry = await dentist();
+      expect((entry.date?.iso, entry.time), ('2026-12-30', '10:00'));
+
+      final past = await commands.run('Verschieb Zahnarzt auf heute', now);
+      expect(past, isA<VoiceNotFound>());
+
+      final deleted = await done('Lösch den Termin Zahnarzt');
+      expect(deleted.message, 'Gelöscht: Zahnarzt, Mittwoch');
+      expect(await actions.occurrencesOn(Day(2026, 12, 30)), isEmpty);
+      await deleted.undo!();
+      expect(await actions.occurrencesOn(Day(2026, 12, 30)), hasLength(1));
+      expect(await commands.run('Lösch Müll', now), isA<VoiceNotFound>());
+    });
+
+    test('Serien: nur das nächste Mal', () async {
+      await actions.createEntry(
+        Entry(title: 'Gym', weekdays: {2}, time: '20:00'),
+        source: 'tipp',
+      );
+      await done('Verschieb Gym auf Mittwoch');
+      expect(await actions.occurrencesOn(Day(2026, 12, 29)), isEmpty);
+      expect(await actions.occurrencesOn(Day(2026, 12, 30)), hasLength(1));
+      expect(await actions.occurrencesOn(Day(2027, 1, 5)), hasLength(1));
+      await actions.undoLast();
+      expect((await done('Lösch Gym')).message, 'Fällt aus: Gym, Dienstag');
+      expect(await actions.occurrencesOn(Day(2026, 12, 29)), isEmpty);
+      expect(await actions.occurrencesOn(Day(2027, 1, 5)), hasLength(1));
     });
 
     test('nimmt den Namen aus dem Plan', () async {

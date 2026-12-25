@@ -18,12 +18,19 @@ const _monthNames = [
 ];
 
 /// "Eingetragen: Zahnarzt, Dienstag 14 Uhr".
-String createdText(Entry entry, Day today) {
+String createdText(Entry entry, Day today) =>
+    'Eingetragen: ${whenText(entry, today)}';
+
+/// "Zahnarzt, Dienstag 14 Uhr".
+String whenText(Entry entry, Day today) {
   final when = [
-    if (entry.isSeries) _series(entry.weekdays) else _day(entry.date!, today),
+    if (entry.isSeries)
+      _series(entry.weekdays)
+    else
+      dayText(entry.date!, today),
     ?_time(entry),
   ].join(' ');
-  return 'Eingetragen: ${entry.title}, $when';
+  return '${entry.title}, $when';
 }
 
 /// Was heute noch offen ist.
@@ -37,7 +44,7 @@ String todayText(List<Occurrence> occurrences) {
       : 'Heute noch: ${open.join('. ')}.';
 }
 
-String _day(Day day, Day today) {
+String dayText(Day day, Day today) {
   final distance = day.utc.difference(today.utc).inDays;
   if (distance == 0) return 'heute';
   if (distance == 1) return 'morgen';

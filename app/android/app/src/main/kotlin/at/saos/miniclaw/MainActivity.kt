@@ -11,10 +11,12 @@ class MainActivity : FlutterActivity() {
     private class PendingExport(val bytes: ByteArray, val result: MethodChannel.Result)
 
     private var pending: PendingExport? = null
+    private val phone = PhoneChannel(this)
     private var pendingOpen: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miniclaw/phone").setMethodCallHandler(phone)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miniclaw/export")
             .setMethodCallHandler { call, result ->
                 if (call.method == "open") return@setMethodCallHandler openFile(result)
@@ -27,6 +29,11 @@ class MainActivity : FlutterActivity() {
                     .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
                 startActivityForResult(intent, EXPORT_REQUEST)
             }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        phone.onPermissionResult(requestCode, grantResults)
     }
 
     private fun openFile(result: MethodChannel.Result) {

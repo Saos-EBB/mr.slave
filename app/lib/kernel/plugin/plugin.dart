@@ -31,15 +31,17 @@ class CompletionField {
   final num max;
 }
 
-/// Text für Anzeige und Vorlesen, dazu das Rückgängigmachen.
-typedef VoiceReply = ({String message, Future<void> Function() undo});
+/// Text für Anzeige und Vorlesen, dazu das Rückgängigmachen, falls es geht.
+typedef VoiceReply = ({String message, Future<void> Function()? undo});
 
 /// Eigener Sprachbefehl. [pattern] bekommt den Satz ohne Punkt am Ende.
 class VoicePattern {
   const VoicePattern(this.pattern, this.run);
 
   final RegExp pattern;
-  final Future<VoiceReply> Function(RegExpMatch match, PluginContext context)
+
+  /// `null`: doch nicht gemeint, der nächste Befehl ist dran.
+  final Future<VoiceReply?> Function(RegExpMatch match, PluginContext context)
   run;
 }
 

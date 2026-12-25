@@ -18,15 +18,48 @@ class CompleteCommand extends VoiceCommand {
   final String query;
 }
 
+/// Verschieben. Was in [to] fehlt, bleibt wie es ist.
+class MoveCommand extends VoiceCommand {
+  const MoveCommand(this.query, this.to);
+  final String query;
+  final When to;
+}
+
+class DeleteCommand extends VoiceCommand {
+  const DeleteCommand(this.query);
+  final String query;
+}
+
+typedef When = ({Day? date, String? time, Slot? slot});
+
+int parseNumber(String word) =>
+    int.tryParse(word) ?? _numbers[word.toLowerCase()]!;
+
 /// Versteht feste Satzmuster. `null`, sobald etwas nicht eindeutig ist: Lieber
 /// das Formular öffnen als etwas Falsches eintragen.
 VoiceCommand? parseCommand(String text, tz.TZDateTime now) {
   final spoken = cleanSpoken(text);
   final done = _completePattern.firstMatch(spoken);
-  if (done != null) return CompleteCommand(done[1]!);
+  if (done != null) return CompleteCommand(_name(done[1]!));
+  if (_movePattern.firstMatch(spoken) case final m?) {
+    final when = _Sentence(m[2]!, now).toWhen();
+    return when == null ? null : MoveCommand(_name(m[1]!), when);
+  }
+  if (_deletePattern.firstMatch(spoken) case final m?) {
+    return DeleteCommand(_name(m[1]!));
+  }
   final entry = _Sentence(spoken, now).toEntry();
   return entry == null ? null : CreateCommand(entry);
 }
+
+/// "den Termin Zahnarzt" -> "Zahnarzt".
+String _name(String spoken) => spoken.replaceFirst(
+  RegExp(
+    r'^(?:(?:der|die|das|den|meinen?) )?(?:(?:termin|eintrag) )?',
+    caseSensitive: false,
+  ),
+  '',
+);
 
 /// Ohne Satzzeichen am Ende und doppelte Leerzeichen. Der Punkt in "am 3.1."
 /// gehört zum Datum und bleibt.
@@ -65,6 +98,7 @@ const _months = {
 const _numbers = {
   'ein': 1,
   'eins': 1,
+  'eine': 1,
   'einer': 1,
   'zwei': 2,
   'drei': 3,
@@ -94,7 +128,9 @@ const _slots = {
 final _weekday = _weekdays.keys.join('|');
 final _month = _months.keys.join('|');
 final _slot = _slots.keys.join('|');
-final _number = '\\d{1,3}|${_numbers.keys.join('|')}';
+
+/// Zahl als Ziffern oder Wort, für [parseNumber].
+final numberPattern = '\\d{1,3}|${_numbers.keys.join('|')}';
 
 /// Ganze Wörter. `\b` kennt keine Umlaute.
 RegExp _words(String pattern) =>
@@ -104,11 +140,19 @@ final _completePattern = RegExp(
   r'^(.+?)(?: ist)? (?:erledigt|fertig|abgehakt|gemacht)$',
   caseSensitive: false,
 );
+final _movePattern = RegExp(
+  r'^(?:verschiebe?|verlege?) (.+?) (?:auf|zu) (.+)$',
+  caseSensitive: false,
+);
+final _deletePattern = RegExp(
+  r'^(?:lösche?|streiche?) (.+)$',
+  caseSensitive: false,
+);
 final _remindPattern = _words(
   '^(?:bitte )?erinner[en]? mich(?: bitte)?(?: daran)?'
   '|^(?:(?:neue|eine) )?erinnerung(?: für)?',
 );
-final _inPattern = _words('in ($_number) (minuten?|stunden?)');
+final _inPattern = _words('in ($numberPattern) (minuten?|stunden?)');
 final _seriesPattern = _words(
   '(?:jeden (tag|(?:$_weekday)(?:(?:,? und |, )(?:jeden )?(?:$_weekday))*)'
   '|(täglich)|((?:$_weekday)s))',
@@ -126,8 +170,8 @@ final _slotPattern = _words(
   '(?:am |in der |zu )(morgen|$_slot)|(morgen|vormittag|mittag|nachmittag|abend)s',
 );
 final _timePattern = _words(
-  '(?:um|ab) ($_number)(?:[:.](\\d{2}))?(?: uhr(?: (\\d{1,2}))?)?'
-  '|($_number)(?:[:.](\\d{2}))? uhr(?: (\\d{1,2}))?',
+  '(?:um|ab) ($numberPattern)(?:[:.](\\d{2}))?(?: uhr(?: (\\d{1,2}))?)?'
+  '|($numberPattern)(?:[:.](\\d{2}))? uhr(?: (\\d{1,2}))?',
 );
 
 /// Bleibt so etwas im Titel übrig, wurde eine Zeitangabe nicht verstanden.
@@ -150,7 +194,7 @@ class _Sentence {
     final remind = _take(_remindPattern) != null;
 
     if (_take(_inPattern) case final m?) {
-      final amount = _parseNumber(m[1]!);
+      final amount = parseNumber(m[1]!);
       final unit = m[2]!.toLowerCase().startsWith('m')
           ? const Duration(minutes: 1)
           : const Duration(hours: 1);
@@ -167,37 +211,10 @@ class _Sentence {
     }
 
     var weekdays = const <int>{};
-    Day? date;
-    Slot? slot;
-    if (_take(_seriesPattern) case final m?) {
-      weekdays = _seriesDays(m);
-    } else if (_take(_datePattern) case final m?) {
-      date = _explicitDate(m, today);
-      if (date == null) return null;
-    }
-    // "am Morgen" vor "morgen" im Sinn von nächster Tag.
-    if (_take(_slotPattern) case final m?) {
-      final word = (m[1] ?? m[2])!.toLowerCase();
-      slot = word == 'morgen' ? Slot.morgen : _slots[word];
-    }
-    if (date == null && weekdays.isEmpty) {
-      if (_take(_relativePattern) case final m?) {
-        date = _relativeDate(m[1]!.toLowerCase(), today);
-        if (date == null) return null;
-        if (m[2] case final word?) slot = _slots[word.toLowerCase()];
-      }
-    }
-
-    String? time;
-    if (_take(_timePattern) case final m?) {
-      var hour = _parseNumber((m[1] ?? m[4])!);
-      final minute = int.parse(m[2] ?? m[3] ?? m[5] ?? m[6] ?? '0');
-      final afternoon = slot == Slot.nachmittag || slot == Slot.abend;
-      if (afternoon && hour < 12) hour += 12;
-      if (hour > 23 || minute > 59) return null;
-      time = _hhmm(hour, minute);
-      slot = null;
-    }
+    if (_take(_seriesPattern) case final m?) weekdays = _seriesDays(m);
+    final when = _takeWhen(today, withDay: weekdays.isEmpty);
+    if (when == null) return null;
+    var (:date, :time, :slot) = when;
 
     if (date == null && weekdays.isEmpty) {
       if (time == null && slot == null) return null;
@@ -219,6 +236,51 @@ class _Sentence {
       slot: slot,
       remindMin: remind ? 0 : null,
     );
+  }
+
+  /// Nur eine Zeitangabe, sonst `null`.
+  When? toWhen() {
+    final when = _takeWhen(Day.fromDate(_now), withDay: true);
+    if (when == null || when == (date: null, time: null, slot: null)) {
+      return null;
+    }
+    return RegExp(r'^[\s.,]*$').hasMatch(_rest) ? when : null;
+  }
+
+  /// Schneidet Tag und Zeit aus dem Satz. `null`, wenn eine Angabe nicht geht.
+  When? _takeWhen(Day today, {required bool withDay}) {
+    Day? date;
+    Slot? slot;
+    if (withDay) {
+      if (_take(_datePattern) case final m?) {
+        date = _explicitDate(m, today);
+        if (date == null) return null;
+      }
+    }
+    // "am Morgen" vor "morgen" im Sinn von nächster Tag.
+    if (_take(_slotPattern) case final m?) {
+      final word = (m[1] ?? m[2])!.toLowerCase();
+      slot = word == 'morgen' ? Slot.morgen : _slots[word];
+    }
+    if (withDay && date == null) {
+      if (_take(_relativePattern) case final m?) {
+        date = _relativeDate(m[1]!.toLowerCase(), today);
+        if (date == null) return null;
+        if (m[2] case final word?) slot = _slots[word.toLowerCase()];
+      }
+    }
+
+    String? time;
+    if (_take(_timePattern) case final m?) {
+      var hour = parseNumber((m[1] ?? m[4])!);
+      final minute = int.parse(m[2] ?? m[3] ?? m[5] ?? m[6] ?? '0');
+      final afternoon = slot == Slot.nachmittag || slot == Slot.abend;
+      if (afternoon && hour < 12) hour += 12;
+      if (hour > 23 || minute > 59) return null;
+      time = _hhmm(hour, minute);
+      slot = null;
+    }
+    return (date: date, time: time, slot: slot);
   }
 
   /// Schneidet den ersten Treffer aus dem Satz.
@@ -286,9 +348,6 @@ class _Sentence {
       final days => today.addDays(days),
     },
   };
-
-  static int _parseNumber(String word) =>
-      int.tryParse(word) ?? _numbers[word.toLowerCase()]!;
 
   static String _hhmm(int hour, int minute) =>
       '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}';

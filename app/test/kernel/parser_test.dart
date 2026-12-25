@@ -15,6 +15,10 @@ void main() {
       e.time ?? e.slot?.name ?? '-',
       if (e.remindMin case final min?) 'erinnern $min',
     ].join(' | '),
+    MoveCommand(:final query, :final to) =>
+      'verschieben | $query | '
+          '${to.date?.iso ?? '-'} | ${to.time ?? to.slot?.name ?? '-'}',
+    DeleteCommand(:final query) => 'löschen | $query',
     CompleteCommand(:final query) => 'erledigt | $query',
     null => null,
   };
@@ -43,7 +47,14 @@ void main() {
     'Eine Erinnerung in 20 Minuten an die Wäsche.':
         'Wäsche | 2026-12-25 | 10:36 | erinnern 0',
     'Erinnerung jeden Dienstag um 20 Uhr Gym': 'Gym | 2 | 20:00 | erinnern 0',
-    'Die Küche ist erledigt.': 'erledigt | Die Küche',
+    'Die Küche ist erledigt.': 'erledigt | Küche',
+    // Ändern und löschen.
+    'Verschieb den Zahnarzt auf Dienstag um 9 Uhr.':
+        'verschieben | Zahnarzt | 2026-12-29 | 09:00',
+    'Verschiebe Termin Friseur auf morgen':
+        'verschieben | Friseur | 2026-12-26 | -',
+    'Verleg das Gym auf 19:30 Uhr': 'verschieben | Gym | - | 19:30',
+    'Lösche den Termin Zahnarzt.': 'löschen | Zahnarzt',
     // Varianten.
     'Friseur am Dienstag um 9 Uhr 15': 'Friseur | 2026-12-29 | 09:15',
     'Impfung am 3.1. um 10:00': 'Impfung | 2027-01-03 | 10:00',

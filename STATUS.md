@@ -120,3 +120,10 @@ Commit: `4b66afa`
 `flutter test` 101/101, keine Analyse-Funde. Am Note 8 geprüft: Export, dann alle Einträge gelöscht. Liste bleibt nach Neustart der App leer, keine Erinnerung mehr geplant.
 
 **Nicht getestet:** "Plan einspielen" mit einer echten Datei am Handy.
+
+Commit: `1f0acc7`
+
+## Step 14: Handy per Sprache
+`flutter test` 138/138, keine Analyse-Funde. Am Note 8 gesehen: App startet, Plugin "Handy" ist da, SAOS YT und WhatsApp sind erreichbar.
+
+**Nicht getestet:** die Befehle selbst mit echter Stimme am Handy.

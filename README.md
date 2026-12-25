@@ -75,6 +75,16 @@ Dann in `.env`: `WHISPER_BIN` auf `build-vulkan/bin/whisper-cli`, `WHISPER_MODEL
 - "jeden Dienstag um 20 Uhr Gym"
 - "Küche erledigt"
 - "Training Bankdrücken 3 mal 8 mit 60"
+- "Verschieb Zahnarzt auf Dienstag um 9 Uhr", "Lösch den Termin Zahnarzt" (bei Serien nur das nächste Mal)
+
+Plugin "Handy":
+
+- "Ruf Mama an" (öffnet das Telefon, auf Grün tippst du)
+- "Schreib Mama: Ich komme später" (öffnet WhatsApp mit dem Text, senden tust du)
+- "Lies WhatsApp vor" (neue Nachrichten, braucht einmal den Benachrichtigungszugriff)
+- "Spiel Musik", "Pause", "Musik weiter", "Nächstes Lied" (immer über SAOS YT)
+- "Öffne orf.at", "Such nach Wetter Linz"
+- "Weck mich um 7 Uhr", "Timer 10 Minuten"
 
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 

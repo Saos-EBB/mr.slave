@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 14: Handy per Sprache
+- Was: Plugin "Handy" (anrufen, WhatsApp schreiben und vorlesen, Browser, Musik über SAOS YT, Wecker, Timer). Termine in miniclaw per Sprache verschieben und löschen. Artikel vor dem Namen stören nicht mehr ("Die Küche ist erledigt").
+- Nicht gebaut: Samsung-Kalender, WhatsApp automatisch senden, Anruf ohne Tippen, Sprachnachrichten, Einstufung durch ein Modell.
+
 ## Step 13: Plan als JSON
 - Was: "Plan einspielen (JSON)" und "Alle Einträge löschen" in den Einstellungen. Die App startet jetzt leer, `seed.json` wird nicht mehr von selbst eingespielt.
 - Nicht gebaut: Plan als JSON ausgeben, doppelte Einträge erkennen.
