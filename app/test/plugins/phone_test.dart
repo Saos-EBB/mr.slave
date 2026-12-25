@@ -1,0 +1,184 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:miniclaw/kernel/actions.dart';
+import 'package:miniclaw/kernel/database.dart';
+import 'package:miniclaw/kernel/day.dart';
+import 'package:miniclaw/kernel/plugin/plugin_host.dart';
+import 'package:miniclaw/kernel/voice/voice_commands.dart';
+import 'package:miniclaw/plugins/phone/phone.dart';
+import 'package:miniclaw/plugins/phone/phone_plugin.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+class FakePhone extends Phone {
+  final calls = <String>[];
+  List<String>? messages = [];
+  var broken = false;
+
+  @override
+  Future<List<Contact>> contacts() async => const [
+    (name: 'Mama', number: '+436641234567'),
+    (name: 'Mama', number: '0732999'),
+    (name: 'Anna Berger', number: '0664 111'),
+    (name: 'Anna Huber', number: '0664 222'),
+    (name: 'Max Muster', number: '0043 1 234'),
+  ];
+
+  @override
+  Future<List<String>?> whatsAppMessages() async => messages;
+
+  @override
+  Future<void> openUrl(Uri url, {String? app}) async =>
+      calls.add([?app, '$url'].join(' '));
+
+  @override
+  Future<void> openApp(String app) async {
+    if (broken) throw PlatformException(code: 'app', message: 'fehlt');
+    calls.add('app $app');
+  }
+
+  @override
+  Future<void> pressMediaKey(MediaKey key) async =>
+      calls.add('key ${key.name}');
+
+  @override
+  Future<void> dial(String number) async => calls.add('dial $number');
+
+  @override
+  Future<void> setAlarm(int hour, int minute) async =>
+      calls.add('alarm $hour:$minute');
+
+  @override
+  Future<void> setTimer(Duration length) async =>
+      calls.add('timer ${length.inSeconds}');
+}
+
+void main() {
+  sqfliteFfiInit();
+
+  // Freitag, 25.12.2026, 21:00.
+  final now = tz.TZDateTime(vienna, 2026, 12, 25, 21);
+  late FakePhone phone;
+  late EntryActions actions;
+  late VoiceCommands commands;
+
+  setUp(() async {
+    final db = await openKernelDatabase(
+      databaseFactoryFfiNoIsolate,
+      inMemoryDatabasePath,
+    );
+    addTearDown(db.close);
+    phone = FakePhone();
+    actions = EntryActions(db);
+    commands = VoiceCommands(
+      actions,
+      await PluginHost.start(db, actions, [
+        PhonePlugin(phone: phone, now: () => now),
+      ]),
+    );
+  });
+
+  Future<String> say(String text) async =>
+      switch (await commands.run(text, now)) {
+        VoiceDone(:final message) => message,
+        VoiceNotFound(:final message) => 'nicht gefunden: $message',
+        VoiceAnswer(:final answer) => 'Antwort: $answer',
+        VoiceUnclear(:final text) => 'unklar: $text',
+      };
+
+  const wa = 'com.whatsapp https://wa.me';
+  for (final (text, call) in const [
+    ('Ruf Mama an.', 'dial +436641234567'),
+    ('Ruf bitte Anna Huber an', 'dial 0664 222'),
+    (
+      'Schreib Mama: Ich komme später.',
+      '$wa/436641234567?text=Ich+komme+sp%C3%A4ter',
+    ),
+    (
+      'Schreib eine WhatsApp an Anna Berger, bin gleich da',
+      '$wa/43664111?text=Bin+gleich+da',
+    ),
+    ('Schreibe Max auf WhatsApp hallo', '$wa/431234?text=Hallo'),
+    ('Öffne SAOS YT.', 'app dev.saos.yt'),
+    ('Öffne YouTube', 'app dev.saos.yt'),
+    // So schreibt Whisper die Befehle wirklich.
+    ('Teime eine Minute.', 'timer 60'),
+    ('Weckt mich um sieben Uhr.', 'alarm 7:0'),
+    (
+      '»Schreib, Mama, ich komme später.«',
+      '$wa/436641234567?text=Ich+komme+sp%C3%A4ter',
+    ),
+    ('Spielmusik', 'app dev.saos.yt'),
+    ('Musikpause.', 'key pause'),
+    ('Öffne WhatsApp.', 'app com.whatsapp'),
+    ('Mach den Browser auf.', 'app com.brave.browser'),
+    ('Spiel Musik.', 'app dev.saos.yt'),
+    ('Mach Musik an', 'app dev.saos.yt'),
+    ('Spiel Rammstein', 'app dev.saos.yt'),
+    ('Öffne youtube.com', 'app dev.saos.yt'),
+    ('Pause', 'key pause'),
+    ('Mach die Musik aus.', 'key pause'),
+    ('Musik weiter', 'key play'),
+    ('Nächstes Lied', 'key next'),
+    ('Spiel das vorige Lied', 'key previous'),
+    ('Öffne orf.at.', 'https://orf.at'),
+    ('Such nach Wetter Linz', 'https://search.brave.com/search?q=Wetter+Linz'),
+    ('Stell einen Wecker auf 7 Uhr.', 'alarm 7:0'),
+    ('Weck mich morgen um 6:45 Uhr', 'alarm 6:45'),
+    ('Weck mich um halb acht', 'alarm 7:30'),
+    ('Wecker für morgen früh um sieben', 'alarm 7:0'),
+    ('Stell mir bitte einen Alarm um 6 Uhr 30', 'alarm 6:30'),
+    ('Timer 10 Minuten', 'timer 600'),
+    ('Stell einen Timer auf eine Stunde', 'timer 3600'),
+  ]) {
+    test('Handy: $text', () async {
+      await say(text);
+      expect(phone.calls, [call]);
+    });
+  }
+
+  test('mehrere Kontakte: fragt nach, statt zu raten', () async {
+    expect(
+      await say('Ruf Anna an'),
+      'Nicht eindeutig: Anna Berger, Anna Huber',
+    );
+    expect(await say('Ruf Xaver an'), 'Kein Kontakt gefunden: Xaver');
+    expect(phone.calls, isEmpty);
+  });
+
+  test('"morgen" für einen Wecker, der heute noch läuten würde', () async {
+    expect(await say('Weck mich morgen um 23 Uhr'), contains('24 Stunden'));
+    expect(phone.calls, isEmpty);
+  });
+
+  test('liest WhatsApp vor', () async {
+    expect(await say('Lies WhatsApp vor.'), 'Keine neuen WhatsApp-Nachrichten');
+    phone.messages = ['Mama: Wann kommst du?', 'Max: ok'];
+    expect(
+      await say('Lies mir meine neuen WhatsApp-Nachrichten vor'),
+      'Mama: Wann kommst du? Max: ok.',
+    );
+    phone.messages = null;
+    expect(await say('Lies WhatsApp vor'), contains('einschalten'));
+  });
+
+  test('ohne passenden Kontakt bleibt es ein Eintrag', () async {
+    expect(
+      await say('Schreib Bewerbung morgen um 8'),
+      'Eingetragen: Schreib Bewerbung, morgen 8 Uhr',
+    );
+  });
+
+  test('"Spiel" mit Zeitangabe bleibt ein Eintrag', () async {
+    expect(
+      await say('Spiel mit dem Kleinen morgen um 10 Uhr'),
+      'Eingetragen: Spiel mit dem Kleinen, morgen 10 Uhr',
+    );
+    expect(phone.calls, isEmpty);
+  });
+
+  test('Fehler vom Handy kommt als Meldung', () async {
+    phone.broken = true;
+    expect(await say('Öffne YouTube'), 'fehlt');
+  });
+}

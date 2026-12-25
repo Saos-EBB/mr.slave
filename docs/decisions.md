@@ -5,3 +5,48 @@
 - **Keine Rezepte in Phase 1:** Essen ist ein späteres Plugin.
 - **Punkte nur in `seed.json`:** Der Kernel hat kein Feld dafür, das Punkte-Plugin liest sie später.
 - **Namen:** Repo `mr.slave`, App `miniclaw`, Android-ID `at.saos.miniclaw`. Die ID bleibt fix, sonst gilt die App als neu und die Daten kommen nicht mit.
+- **`sqflite`:** SQLite am Gerät, nutzt die SQLite von Android.
+- **`sqflite_common_ffi` (nur Tests):** dieselbe API am Laptop, damit Tests ohne Handy laufen.
+- **`timezone`:** Dart kennt nur UTC und die Zone des Geräts, wir brauchen fest `Europe/Vienna`.
+- **Rückgängig entfernt den Changelog-Eintrag:** So geht mehrmaliges Rückgängig Schritt für Schritt zurück. Ein Wiederherstellen gibt es dafür nicht.
+- **Verschobene Serientage behalten ihren ursprünglichen Tag als Schlüssel:** Sonst kollidiert ein auf Donnerstag verschobenes Gym mit dem Gym am Donnerstag.
+- **`material_ui`:** Material-Widgets, kommt mit der Flutter-Vorlage und bringt die deutschen Texte mit.
+- **Export ohne Paket:** Der Speichern-Dialog von Android braucht nur etwas Kotlin in `MainActivity`. Die Datei wird in einer exklusiven Transaktion gelesen, weil `VACUUM INTO` auf Android 9 fehlt (SQLite zu alt).
+- **Kein Android-Backup (`allowBackup=false`):** Sonst lädt Android die Datenbank von selbst zu Google. Daten bleiben am Gerät.
+- **Rückgängig lässt den Seed in Ruhe:** Sonst würde es nach und nach die Startserien entfernen.
+- **Gym ist eine Serie mit `pluginRef = training/gym`:** Welcher Plan gilt, ergibt sich aus dem ursprünglichen Wochentag, auch wenn der Tag verschoben wurde.
+- **`flutter_local_notifications`:** exakte Planung, Knöpfe und Neuplanung nach Neustart in einem Paket. Verlangt `compileSdk` 37 und Desugaring.
+- **Erinnerungen einzeln für 14 Tage statt als Wiederholung:** Nur so stimmen ausgelassene, verschobene und erledigte Tage. Der Plan verlängert sich beim Öffnen der App und bei jedem Knopfdruck. Wer die App 14 Tage nicht anfasst, bekommt keine mehr.
+- **Vor einem Verkauf:** Ab Android 13 braucht es die Erlaubnis für Benachrichtigungen, ab 14 die für exakte Alarme.
+- **`completionFields` bekommt `Occurrence` statt `Entry`:** Gym ist eine Serie, erst der Tag entscheidet, welcher Plan gilt.
+- **`PluginContext.changes` kommt dazu:** Der Training-Tab muss nach Abhaken und Rückgängig neu laden.
+- **Plugin-API v1 kleiner als in der Spec:** Es fehlt alles, was Training nicht braucht (siehe Build-Log). `settings` braucht eine neue Kernel-Tabelle, also erst fragen.
+- **Plugins sind neu eingebaut gleich an.** Ausschalten lässt ihre Daten liegen.
+- **"Erledigt" in der Benachrichtigung erreicht Plugins nicht:** Der Hintergrund kennt nur den Kernel. Für Training egal (keine Werte), für ein Punkte-Plugin muss das vorher gelöst werden.
+- **Trainingsplan steht im Code** (`plan.dart`), Bearbeiten in der App ist nicht verlangt.
+- **`record`:** nimmt direkt WAV mit 16 kHz mono auf, genau was Whisper braucht.
+- **`audioplayers`:** spielt WAV aus dem Speicher, ohne Zwischendatei.
+- **`flutter_secure_storage`:** legt Adresse und Token verschlüsselt ab. Beide stehen nicht in der Datenbank, also auch nicht im Export.
+- **Parser im Zweifel ins Formular:** Bleibt ein Zeitwort übrig ("halb", "nächsten", "jede"), wird nichts eingetragen. Der heutige Wochentag ("am Freitag" an einem Freitag) gilt als unklar.
+- **"X erledigt" ohne eindeutigen Treffer:** nur ein Hinweis, kein Formular. Ein neuer Eintrag wäre dort nie gemeint.
+- **Training per Sprache speichert kg und Wiederholungen, nicht die Satzzahl:** wie beim Abhaken. Übungen außerhalb des Plans ("Bankdrücken") stehen im Tab unter "nicht im Plan".
+- **`GET /health`:** Die App prüft damit vor jeder Aufnahme, ob der Server da ist.
+- **Nur `https`, außer `127.0.0.1`:** Sonst ginge das Token unverschlüsselt durchs Netz.
+- **`home_widget`:** Android-Widgets laufen außerhalb von Flutter. Das Paket gibt Daten weiter und führt beim Abhaken Dart aus, auch wenn die App zu ist. So geht auch das Widget durch `EntryActions`.
+- **Widget bekommt 14 Tage fertig beschriftet:** Es muss nur den heutigen Tag heraussuchen. Android frischt höchstens alle 30 min auf, der neue Tag kann nach Mitternacht also etwas später kommen.
+- **Gym im Widget abhaken fragt keine Werte ab,** wie bei "Erledigt" in der Benachrichtigung. Für kg und Wiederholungen in der App abhaken.
+- **Whisper large-v3-turbo-q5_0 mit Vulkan:** Das kleine Modell verstand Sätze falsch ("Müll" fehlte). Das große braucht pro Satz auf der CPU etwa 14 s, auf der Radeon etwa 3 s.
+- **Keine Wortliste (`--prompt`) für Whisper:** Bei Stille gab es damit einen Satz aus der Liste aus ("Training Bankdrücken 3 mal 8 mit 60"), das wäre als Training gespeichert worden.
+- **Release statt Debug am Handy:** Abhaken im Widget bei beendeter App dauert 3 s statt 10 s, die APK hat 20 MB statt 158 MB.
+- **Tailscale ohne root (`userspace-networking`):** Kein `sudo`, nichts global. Nachteil: Geräte im eigenen Tailnet erreichen auch andere Ports auf dem Laptop, die auf `127.0.0.1` lauschen. `--shields-up` sperrt auch `serve`, einschränken geht nur über die Zugriffsregeln im Tailscale-Konto.
+- **Kein eingebauter Startplan mehr:** Kevin will die App und die Module zuerst fertig haben und den Plan dann als JSON einspielen. "Alle löschen" ist ein Soft Delete, Verlauf und Trainingsdaten bleiben in der Datenbank.
+- **Anruf und WhatsApp nur vorbereiten:** Ein falsch verstandener Name soll niemanden anrufen oder anschreiben. Den letzten Tipp macht Kevin.
+- **WhatsApp lesen über die Benachrichtigungen:** Einen anderen Weg gibt es für Apps nicht. Gelesen wird nur auf Zuruf, gespeichert nichts. Der Text geht zum Vorlesen an den eigenen Laptop (Piper), sonst nirgends hin. Android gibt mit dem Zugriff technisch alle Benachrichtigungen frei, der Code filtert auf WhatsApp.
+- **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
+- **Drei weitere Ziele für Sprache (KI, Harness):** Fragen beantwortet ein lokales Modell. Nur Aufträge ans Harness (Claude Code) gehen an Claude, und erst nach einem OK am Handy. Reihenfolge: Handy, KI, Harness.
+- **Musik läuft immer über SAOS YT.** "Spiel <Titel>" öffnet die App nur, sie nimmt von außen noch keinen Suchbegriff an. Pause und Weiter gehen als Medientaste an die App, die zuletzt gespielt hat.
+- **Bixby-Taste über das Systemprotokoll:** Samsung schickt die Taste fest an Bixby, auch wenn Bixby aus ist. Ein Tastenfilter in den Bedienungshilfen bekommt sie nie (ausprobiert). Bei deaktiviertem Bixby meldet Android jeden Druck im Systemprotokoll, darauf reagiert miniclaw. Dafür hat die App `READ_LOGS`, gesucht wird nur diese eine Zeile. Der Bedienungshilfen-Dienst hält das Mitlesen am Leben.
+- **Gemma 4 E4B (Q4, 5 GB) für Fragen:** Das vorhandene Gemma 26B braucht 14 GB und passt nicht neben die anderen Programme. Eigener Dienst statt `llama-router`, damit Fragen am Handy nicht das Modell von local-tile verdrängen. Nach 5 min ohne Frage wird der Speicher frei.
+- **Fragen bleiben am Laptop:** Der Voice-Server nimmt für `LLM_URL` nur 127.0.0.1 an.
+- **Fragen erkennt eine feste Regel am Satzanfang.** Das Fragezeichen zählt nicht, Whisper setzt es auch hinter Termine.
+- **Das README ist die docmode-Übersicht.** Eine `docs/overview.md` daneben stünde nur doppelt da.

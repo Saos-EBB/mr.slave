@@ -1,0 +1,51 @@
+# Bedienung
+
+## Sprachbefehle
+
+- "Zahnarzt am 3. Jänner um 14 Uhr"
+- "morgen um 8 Müll rausbringen"
+- "erinner mich in 20 Minuten an die Wäsche"
+- "Erinnerung um 18:10, Kind baden"
+- "jeden Dienstag um 20 Uhr Gym"
+- "Küche erledigt"
+- "Training Bankdrücken 3 mal 8 mit 60"
+- "Verschieb Zahnarzt auf Dienstag um 9 Uhr", "Lösch den Termin Zahnarzt" (bei Serien nur das nächste Mal)
+
+Fragen an die KI am Laptop:
+
+- "Was steht morgen an?", "Wie hoch ist der Großglockner?", "Erklär mir ...", "Frag die KI ..."
+
+Plugin "Handy":
+
+- "Ruf Mama an" (öffnet das Telefon, auf Grün tippst du)
+- "Schreib Mama: Ich komme später" (öffnet WhatsApp mit dem Text, senden tust du)
+- "Lies WhatsApp vor" (neue Nachrichten, braucht einmal den Benachrichtigungszugriff)
+- "Spiel Musik", "Pause", "Musik weiter", "Nächstes Lied" (immer über SAOS YT)
+- "Öffne orf.at", "Such nach Wetter Linz"
+- "Weck mich um 7 Uhr", "Timer 10 Minuten"
+
+Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
+
+## Plan als JSON
+
+Einstellungen, "Plan einspielen (JSON)". Vorhandene Einträge bleiben, bei einem Fehler wird nichts übernommen. Beispiel: [`seed/seed.json`](../seed/seed.json).
+
+```json
+[
+  {"title": "Gym", "tag": "training", "weekdays": [2, 4], "time": "20:00", "durationMin": 120, "remindMin": 30},
+  {"title": "Zahnarzt", "kind": "termin", "date": "2027-01-05", "time": "09:15", "remindMin": 60, "note": "Befund mitnehmen"}
+]
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `title` | Pflicht |
+| `weekdays` oder `date` | genau eines: Serie (1 = Montag bis 7 = Sonntag) oder ein Tag (`JJJJ-MM-TT`) |
+| `time` oder `slot` | höchstens eines: `HH:MM` oder `morgen`, `mittag`, `nachmittag`, `abend` |
+| `remindMin` | Minuten vorher, 0 = genau zur Uhrzeit, ohne = keine Erinnerung |
+| `durationMin`, `tag`, `note`, `kind` | optional, `kind` ist `task` oder `termin` |
+| `pluginRef` | verbindet mit einem Plugin, zum Beispiel `{"pluginId": "training", "key": "gym"}` |
+
+## Widget
+
+In der App unter Einstellungen auf "Widget hinzufügen". Oder am Startbildschirm lange auf eine freie Stelle drücken, Widgets, miniclaw.

@@ -1,0 +1,100 @@
+import 'package:flutter/widgets.dart';
+
+import '../actions.dart';
+import '../day.dart';
+import '../entry.dart';
+import '../events.dart';
+import 'plugin_db.dart';
+
+/// SQL-Anweisungen einer Schema-Version. Nur eigene Tabellen (`p_<id>_...`).
+typedef Migration = List<String>;
+
+/// Zahlenfeld beim Abhaken. Immer optional.
+class CompletionField {
+  const CompletionField({
+    required this.key,
+    required this.group,
+    required this.label,
+    this.decimal = false,
+    this.min = 0,
+    this.max = 9999,
+  });
+
+  /// Schlüssel in den gespeicherten Werten.
+  final String key;
+
+  /// Überschrift. Felder mit gleicher Gruppe stehen nebeneinander.
+  final String group;
+  final String label;
+  final bool decimal;
+  final num min;
+  final num max;
+}
+
+/// Text für Anzeige und Vorlesen, dazu das Rückgängigmachen, falls es geht.
+typedef VoiceReply = ({String message, Future<void> Function()? undo});
+
+/// Eigener Sprachbefehl. [pattern] bekommt den Satz ohne Punkt am Ende.
+class VoicePattern {
+  const VoicePattern(this.pattern, this.run);
+
+  final RegExp pattern;
+
+  /// `null`: doch nicht gemeint, der nächste Befehl ist dran.
+  final Future<VoiceReply?> Function(RegExpMatch match, PluginContext context)
+  run;
+}
+
+/// Alles, was ein Plugin vom Kernel sieht.
+class PluginContext {
+  const PluginContext({
+    required this.entries,
+    required this.db,
+    required this.changes,
+  });
+
+  final PluginEntries entries;
+  final PluginDb db;
+
+  /// Meldet sich nach jeder Änderung an den Daten.
+  final Listenable changes;
+}
+
+/// Einträge lesen, anlegen, abhaken. Die Quelle ist immer das Plugin.
+class PluginEntries {
+  const PluginEntries(this._actions, this._pluginId);
+
+  final EntryActions _actions;
+  final String _pluginId;
+
+  Future<List<Occurrence>> on(Day day) => _actions.occurrencesOn(day);
+
+  Future<Entry> create(Entry entry) =>
+      _actions.createEntry(entry, source: _pluginId);
+
+  Future<void> complete(
+    String entryId,
+    Day day, {
+    Map<String, Object?> value = const {},
+  }) => _actions.completeEntry(entryId, day, source: _pluginId, value: value);
+}
+
+abstract class MiniclawPlugin {
+  /// Nur Kleinbuchstaben, z. B. "training".
+  String get id;
+  String get name;
+
+  /// Nur hinten anfügen, nie ändern: Der Kernel merkt sich, wie viele liefen.
+  List<Migration> get migrations => const [];
+
+  /// Eigener Tab, `null` ohne Tab.
+  Widget? buildTab(PluginContext context) => null;
+
+  /// Felder beim Abhaken. Bekommt den Tag mit, weil eine Serie je nach
+  /// Wochentag andere Felder braucht.
+  List<CompletionField> completionFields(Occurrence occurrence) => const [];
+
+  List<VoicePattern> get voicePatterns => const [];
+
+  Future<void> onEvent(KernelEvent event, PluginContext context) async {}
+}

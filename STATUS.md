@@ -1,5 +1,11 @@
 # Status
 
+Phase 1, Widget, Sprache, Handy-Befehle und Fragen an die KI sind gebaut. Offene PRs: #2 bis #17. Offen für Kevin: Morgen-Check in `docs/einrichtung.md`.
+
+**Offen für Kevin:**
+- Neustart-Test, Issue #1
+- Sprache mit eigener Stimme testen
+- Testreste in der App löschen: "Testerinnerung" (25.12.) und "Müll rausbringen" (26.12., 8:00). In Downloads liegt `miniclaw-2026-12-25.db` vom Export-Test.
 Nächster Step: 1 (Gerüst)
 
 ## Step 0: Setup-Check
@@ -20,3 +26,133 @@ offen  tailscale (nur Voice)
 Flutter 3.50.4 (Dart 3.14.4) liegt in `~/flutter`, nicht im PATH. Android-Lizenzen bestätigt.
 
 Offen für Kevin (erst vor Step 6): whisper-cli + Modell, Piper + Stimme, Tailscale. Bis dahin läuft der Voice-Server im Test-Modus.
+
+Commit: `1f2f2f5`
+
+## Step 1: Gerüst
+Getestet:
+- App: `flutter analyze` ohne Funde, `flutter test` 1/1, `flutter build apk --debug` ok (mit Java 25).
+- Voice-Server: `dart analyze` ohne Funde, `dart test` 3/3. Echt gestartet: ohne Token 401, mit Token 404, lauscht nur auf `127.0.0.1`.
+
+Commit: `b15b939`
+
+## Step 2: Kernel-Daten
+Getestet: `flutter analyze` ohne Funde, `flutter test` 18/18 (Rückgängig, Serien, Auslassen und Verschieben, Soft Delete, Zeitumstellung 28.03. und 31.10.2027). SQLite bisher nur am Laptop, noch nicht am Handy.
+
+Commit: `026c6f9`
+
+## Step 3: Kernel-UI
+Getestet:
+- `flutter analyze` ohne Funde, `flutter test` 25/25.
+- Am Note 8: Start ohne Absturz, Heute und Woche aus dem Seed, Abhaken und Rückgängig, Bearbeiten öffnen, Export. Die exportierte Datei besteht `integrity_check` und enthält alle 14 Serien.
+- Nicht am Handy getestet, nur per Widget-Test: Anlegen, Löschen, Auslassen. Verschieben nur in den Kernel-Tests.
+
+Commit: `bb64484`
+
+## Step 4: Erinnerungen
+Getestet:
+- `flutter analyze` ohne Funde, `flutter test` 32/32.
+- Am Note 8 mit `dumpsys alarm`: 26 Alarme aus dem Seed, alle exakt (`window=0`).
+- App beendet, Erinnerung für 03:01 kam um 03:01:01. "10 min später" setzte den Alarm auf 03:11:22, er überlebte ein App-Update.
+- Uhrzeit im Eintrag geändert: Alarm sofort auf 03:06 umgestellt. "Erledigt" bei offener App: abgehakt, Liste sofort aktuell, Alarm weg.
+
+**Nicht getestet:** Neustart (`adb reboot`), "Erledigt" bei beendeter App.
+
+Commit: `c0ea2f0`
+
+## Step 5: Plugin-API und Training
+Getestet:
+- `flutter analyze` ohne Funde, `flutter test` 39/39. Darin: Plugin aus, Gym lässt sich normal abhaken. Plugin kommt nicht an fremde Tabellen. Rückgängig stellt Trainingswerte wieder her.
+- Am Note 8 angesehen: Training-Tab, Einstellungen, Formular beim Abhaken. Werte dort nicht gespeichert.
+
+Commit: `0df2942`
+
+## Step 6: Voice
+Getestet:
+- Voice-Server: `dart analyze` ohne Funde, `dart test` 6/6. Echt mit Piper (`thorsten-high`) gelaufen.
+- App: `flutter analyze` ohne Funde, `flutter test` 85/85, darin alle Beispielsätze aus der Spec.
+- Am Note 8 über USB (`adb reverse`), Medien stumm: aufnehmen, eintragen, bestätigen, Vorlesen läuft im Player. Server aus: Mikro grau, "Voice-Server nicht erreichbar".
+
+**Nicht getestet:** echte Spracherkennung (Whisper fehlt, Test-Modus antwortet fest mit "morgen um 8 Müll rausbringen"), Verbindung über Tailscale, Klang der Stimme am Handy.
+
+Commit: `b882e22`
+
+## Step 7: APK
+Getestet: App `flutter test` 85/85, Voice-Server `dart test` 6/6, beide Analysen ohne Funde, `flutter build apk --debug` ok. Am Note 8 installiert und gestartet: 0 Abstürze, 0 Flutter-Fehler im Log, 26 Alarme geplant.
+
+Commit: `f79316c`
+
+## Step 8: Widget
+Getestet: `flutter analyze` ohne Funde, `flutter test` 86/86, Debug-APK gebaut, Widget steht im Manifest der APK.
+
+**Nicht getestet:** das Widget selbst. Das Handy war nicht mehr am Kabel, Aussehen und Abhaken im Widget hat noch niemand gesehen. Am Handy ist noch die Version ohne Widget.
+
+Commit: `675278b`
+
+## Step 9: Whisper
+Getestet: sechs Aufnahmen über den laufenden Server (`/stt`), je etwa 3 s, die fünf Sätze richtig, Stille ergibt "Amen." und landet im Formular. `flutter test` 87/87, voice-server 6/6, beide ohne Analyse-Funde.
+
+**Nicht getestet:** echte Stimme übers Handy-Mikro. Die Aufnahmen kamen von Piper. "Gym" und ein kurzes "Küche erledigt" wurden dabei falsch verstanden.
+
+Commit: `b1412c7`
+
+## Step 10: Release-Build
+Am Note 8 geprüft: Widget zeigt die offenen Einträge, Abhaken bei beendeter App (3 s), Tipp öffnet die App, 26 Erinnerungen geplant, Voice-Server erreichbar.
+
+**Nicht getestet:** ob eine Erinnerung mit dem Release-Build wirklich erscheint. Geplant ist sie.
+
+Commit: `e9fe4ce`
+
+## Step 11: Erinnerungen
+`flutter test` 92/92, keine Analyse-Funde. Am Note 8 mit dem Release-Build geprüft: Testerinnerung kam um 20:52 bei beendeter App, "Erledigt" in der Benachrichtigung hakt den Eintrag ab.
+
+**Nicht getestet:** "Erinnerung um …" mit echter Stimme, Neustart des Handys (Issue #1).
+
+Commit: `574bf6f`
+
+## Step 12: Sprache ohne Kabel
+Am Note 8 geprüft: App meldet "Verbunden" über Tailscale, ohne `adb reverse`. Whisper antwortet über den Dienst.
+
+**Nicht getestet:** ob beide Dienste nach einem Laptop-Neustart von selbst kommen.
+
+Commit: `4b66afa`
+
+## Step 13: Plan als JSON
+`flutter test` 101/101, keine Analyse-Funde. Am Note 8 geprüft: Export, dann alle Einträge gelöscht. Liste bleibt nach Neustart der App leer, keine Erinnerung mehr geplant.
+
+**Nicht getestet:** "Plan einspielen" mit einer echten Datei am Handy.
+
+Commit: `1f0acc7`
+
+## Step 14: Handy per Sprache
+`flutter test` 138/138, keine Analyse-Funde. Am Note 8 gesehen: App startet, Plugin "Handy" ist da, SAOS YT und WhatsApp sind erreichbar.
+
+**Nicht getestet:** die Befehle selbst mit echter Stimme am Handy.
+
+Commit: `92179b0`
+
+## Step 15: Bixby-Taste
+`flutter test` 139/139, keine Analyse-Funde. Am Note 8 installiert, der Dienst steht in den Eingabehilfen.
+
+**Nicht getestet:** die Taste selbst, und ob sich Bixby trotzdem mit öffnet.
+
+Commit: `b7e9a33`
+
+## Step 16: Befehle so annehmen, wie Whisper sie schreibt
+`flutter test` 146/146, keine Analyse-Funde, Release-Build ok. Whisper mit Computerstimme geprüft.
+
+**Offen:** Kevin meldet, am Handy gehen nur Termine und SAOS YT, und die Bixby-Taste öffnet Bixby. Noch nicht am Handy untersucht.
+
+Commit: `6f4046e`
+
+## Step 17: Bixby-Taste über das Systemprotokoll
+`flutter test` 146/146, keine Analyse-Funde. Am Note 8 mit nachgestelltem Tastendruck geprüft: erster Druck nimmt auf, zweiter schickt ab.
+
+**Nicht getestet:** die echte Taste mit dieser Version, und ob sie nach einem Neustart des Handys noch geht.
+
+Commit: `72946e7`
+
+## Step 18: Fragen an die KI am Laptop
+App 150/150 Tests, Server 8/8, keine Analyse-Funde. 16 echte Fragen an Gemma 4 E4B: 2 bis 6 s pro Antwort.
+
+**Nicht getestet:** Fragen mit echter Stimme vom Handy. Mit geladenem Modell ist der Auslagerungsspeicher am Laptop voll, frei bleiben etwa 7 GB RAM.

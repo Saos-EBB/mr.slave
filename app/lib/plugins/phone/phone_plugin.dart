@@ -1,0 +1,269 @@
+import 'package:flutter/services.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../kernel/day.dart';
+import '../../kernel/plugin/plugin.dart';
+import '../../kernel/voice/parser.dart';
+import 'phone.dart';
+
+/// Sprachbefehle, die das Handy selbst ausführt.
+class PhonePlugin extends MiniclawPlugin {
+  PhonePlugin({this.phone = const Phone(), this.now = _now});
+
+  final Phone phone;
+  final tz.TZDateTime Function() now;
+
+  static tz.TZDateTime _now() => tz.TZDateTime.now(vienna);
+
+  static const _whatsApp = 'com.whatsapp';
+  static const _browser = 'com.brave.browser';
+  static const _saosYt = 'dev.saos.yt';
+
+  /// Etwa eine Minute Vorlesen.
+  static const _maxSpoken = 900;
+
+  @override
+  String get id => 'phone';
+
+  @override
+  String get name => 'Handy';
+
+  @override
+  List<VoicePattern> get voicePatterns => [
+    _command(r'^(?:bitte )?rufe? (?:bitte )?(.+?) an$', _call),
+    _command(
+      r'^(?:lies|lese|les)(?: mir)?(?: bitte)?(?: meine| die)?(?: neuen?)? '
+      r'(?:whats ?app|nachrichten)(?:[- ]?nachrichten)?(?: vor)?$',
+      _readMessages,
+    ),
+    _command(
+      r'^(?:schreibe?|schicke?),? (?:bitte )?(?:eine )?'
+      r'(?:(?:whats ?app|nachricht)(?:[- ]nachricht)? )?(?:an )?(.+)$',
+      _writeMessage,
+    ),
+    // Musik läuft immer über SAOS YT.
+    for (final (pattern, key, message) in const [
+      (
+        r'(?:(?:musik|lied)[- ]?)?(?:pause|stopp?)|(?:pausiere?|stoppe?) (?:die )?'
+            r'musik|(?:mach )?(?:die )?musik (?:aus|anhalten)',
+        MediaKey.pause,
+        'Musik ist aus',
+      ),
+      (
+        r'(?:musik[- ]?)?weiter(?:spielen)?|spiele? weiter',
+        MediaKey.play,
+        'Musik läuft weiter',
+      ),
+      (
+        r'(?:spiele? )?(?:das )?nächste[sr]? (?:lied|song|musik)',
+        MediaKey.next,
+        'Nächstes Lied',
+      ),
+      (
+        r'(?:spiele? )?(?:das )?(?:vorige|letzte)[sr]? (?:lied|song|musik)',
+        MediaKey.previous,
+        'Voriges Lied',
+      ),
+    ])
+      _command('^(?:$pattern)\$', (_) async {
+        await phone.pressMediaKey(key);
+        return message;
+      }),
+    _command(
+      r'^(?:(?:spiele?|mach)[- ]?(?:mir )?(?:bitte )?(?:die |etwas )?)?'
+      r'musik(?: (?:an|ab))?$',
+      (_) => _openMusic(),
+    ),
+    _command(r'^spiele? (?:mir )?(?:bitte )?(.+?)(?: ab)?$', _playTitle),
+    _command(
+      r'^(?:öffne|geh auf) (?:https?://)?(?:www\.|m\.|music\.)?youtube\.com$',
+      (_) => _openMusic(),
+    ),
+    for (final (pattern, app, name) in const [
+      ('whats ?app', _whatsApp, 'WhatsApp'),
+      ('browser|brave|internet', _browser, 'Der Browser'),
+    ])
+      _command('^(?:(?:öffne|starte) (?:den |das )?(?:$pattern)'
+          '|mach (?:den |das )?(?:$pattern) auf)\$', (_) async {
+        await phone.openApp(app);
+        return '$name ist offen';
+      }),
+    // Whisper schreibt den Namen nach Gehör.
+    _command(
+      r'^(?:öffne|starte) (?:die )?(?:saos|saus|sauce|chaos|youtube|yt)'
+      r'(?:[- ](?:yt|youtube|app))*$',
+      (_) => _openMusic(),
+    ),
+    _command(r'^(?:öffne|geh auf|zeig(?: mir)?) (?:https?://)?'
+        r'((?:[a-z0-9äöüß-]+\.)+[a-z]{2,})(?: im browser)?$', (m) async {
+      await phone.openUrl(Uri.https(m[1]!.toLowerCase()));
+      return '${m[1]} ist offen';
+    }),
+    _command(r'^(?:suche?|google|googel) (?:bitte )?'
+        r'(?:im (?:browser|internet|netz) )?(?:nach )?(.+)$', (m) async {
+      await phone.openUrl(
+        Uri.https('search.brave.com', '/search', {'q': m[1]}),
+      );
+      return 'Suche nach ${m[1]}';
+    }),
+    _command(
+      '^(?:weckt? mich|(?:stelle? |mach |setze? )?(?:mir )?(?:bitte )?'
+      '(?:einen |den )?(?:wecker|alarm)(?: stellen)?)'
+      '(?: (?:auf|für))?(?: (morgen)(?: früh)?)?(?: (?:um|auf))? '
+      '(halb )?($numberPattern)(?:[:.](\\d{2}))?(?: uhr(?: (\\d{1,2}))?)?'
+      r'(?: stellen)?$',
+      _setAlarm,
+    ),
+    _command(
+      '^(?:stelle? |mach |starte |setze? )?(?:mir )?(?:bitte )?(?:einen )?'
+      '(?:timer|teimer?|taimer) (?:auf |für |von )?($numberPattern) '
+      r'(sekunden?|minuten?|stunden?)(?: stellen)?$',
+      _setTimer,
+    ),
+  ];
+
+  VoicePattern _command(
+    String pattern,
+    Future<String?> Function(RegExpMatch m) run,
+  ) => VoicePattern(RegExp(pattern, caseSensitive: false), (m, _) async {
+    try {
+      final message = await run(m);
+      return message == null ? null : (message: message, undo: null);
+    } on PlatformException catch (e) {
+      return (message: e.message ?? 'Das hat nicht geklappt', undo: null);
+    }
+  });
+
+  Future<String> _openMusic() async {
+    await phone.openApp(_saosYt);
+    return 'SAOS YT ist offen';
+  }
+
+  /// SAOS YT nimmt von außen noch keinen Suchbegriff an.
+  Future<String?> _playTitle(RegExpMatch m) async {
+    // "Spiel mit dem Kleinen morgen um 10" ist ein Eintrag.
+    if (parseCommand(m[0]!, now()) != null) return null;
+    await phone.openApp(_saosYt);
+    return 'SAOS YT ist offen, bitte dort nach ${m[1]} suchen';
+  }
+
+  Future<String> _call(RegExpMatch m) async {
+    final found = findContact(await phone.contacts(), m[1]!);
+    if (found.length != 1) return _unclear(m[1]!, found);
+    await phone.dial(found.single.number);
+    return '${found.single.name}, zum Anrufen auf Grün tippen';
+  }
+
+  Future<String?> _writeMessage(RegExpMatch m) async {
+    final contacts = await phone.contacts();
+    final words = m[1]!.split(' ');
+    // Der Name kann mehrere Wörter haben, der längste Treffer gilt.
+    for (var n = words.length < 4 ? words.length : 4; n > 0; n--) {
+      final name = words.take(n).join(' ').replaceFirst(RegExp(r'[,:]$'), '');
+      final found = findContact(contacts, name);
+      if (found.isEmpty) continue;
+      if (found.length > 1) return _unclear(name, found);
+      final text = words
+          .skip(n)
+          .join(' ')
+          .replaceFirst(
+            RegExp(
+              r'^(?:(?:auf|per|über) whats ?app)?[,:]? ?',
+              caseSensitive: false,
+            ),
+            '',
+          );
+      await phone.openUrl(
+        Uri.https('wa.me', '/${internationalNumber(found.single.number)}', {
+          if (text.isNotEmpty)
+            'text': text[0].toUpperCase() + text.substring(1),
+        }),
+        app: _whatsApp,
+      );
+      return 'Nachricht an ${found.single.name}, bitte prüfen und senden';
+    }
+    // "Schreib Bewerbung morgen um 8" ist ein Eintrag, keine Nachricht.
+    final meant = RegExp('whats ?app|nachricht', caseSensitive: false);
+    return meant.hasMatch(m[0]!)
+        ? 'Kein Kontakt gefunden: ${words.first}'
+        : null;
+  }
+
+  Future<String> _readMessages(RegExpMatch _) async {
+    final messages = await phone.whatsAppMessages();
+    if (messages == null) {
+      return 'Bitte miniclaw in dieser Liste einschalten, dann nochmal fragen';
+    }
+    if (messages.isEmpty) return 'Keine neuen WhatsApp-Nachrichten';
+    final text = [
+      for (final m in messages) RegExp(r'[.!?]$').hasMatch(m) ? m : '$m.',
+    ].join(' ');
+    return text.length <= _maxSpoken
+        ? text
+        : '${text.substring(0, _maxSpoken)} und so weiter';
+  }
+
+  Future<String> _setAlarm(RegExpMatch m) async {
+    var hour = parseNumber(m[3]!);
+    var minute = int.parse(m[4] ?? m[5] ?? '0');
+    if (m[2] != null) {
+      hour = (hour - 1) % 24;
+      minute = 30;
+    }
+    if (hour > 23 || minute > 59) return 'Diese Uhrzeit gibt es nicht';
+    final time = '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}';
+    // Die Uhr nimmt immer das nächste Mal, an dem es so spät ist.
+    final isToday = Day.fromDate(now()).at(time).isAfter(now());
+    if (m[1] != null && isToday) {
+      return 'Der Wecker geht nur für die nächsten 24 Stunden';
+    }
+    await phone.setAlarm(hour, minute);
+    return 'Wecker gestellt: ${isToday ? 'heute' : 'morgen'} $time';
+  }
+
+  Future<String> _setTimer(RegExpMatch m) async {
+    final amount = parseNumber(m[1]!);
+    final length = switch (m[2]!.substring(0, 2).toLowerCase()) {
+      'se' => Duration(seconds: amount),
+      'mi' => Duration(minutes: amount),
+      _ => Duration(hours: amount),
+    };
+    if (length == Duration.zero || length > const Duration(hours: 24)) {
+      return 'Der Timer geht von einer Sekunde bis 24 Stunden';
+    }
+    await phone.setTimer(length);
+    return 'Timer läuft: ${m[1]} ${m[2]}';
+  }
+
+  static String _unclear(String spoken, List<Contact> found) => found.isEmpty
+      ? 'Kein Kontakt gefunden: $spoken'
+      : 'Nicht eindeutig: ${found.map((c) => c.name).join(', ')}';
+}
+
+/// Genauer Name vor Teilen davon. Pro Name nur die erste Nummer.
+List<Contact> findContact(List<Contact> contacts, String spoken) {
+  Set<String> words(String s) => s
+      .toLowerCase()
+      .split(RegExp(r'[\s-]+'))
+      .where((w) => w.isNotEmpty)
+      .toSet();
+  final byName = <String, Contact>{};
+  for (final contact in contacts) {
+    byName.putIfAbsent(contact.name.toLowerCase(), () => contact);
+  }
+  if (byName[spoken.toLowerCase()] case final exact?) return [exact];
+  final wanted = words(spoken);
+  if (wanted.isEmpty) return [];
+  return [
+    for (final contact in byName.values)
+      if (words(contact.name).containsAll(wanted)) contact,
+  ];
+}
+
+/// Für wa.me: nur Ziffern mit Landesvorwahl, ohne Vorwahl gilt Österreich.
+String internationalNumber(String number) {
+  final digits = number.replaceAll(RegExp(r'\D'), '');
+  if (number.trimLeft().startsWith('+')) return digits;
+  if (digits.startsWith('00')) return digits.substring(2);
+  return digits.startsWith('0') ? '43${digits.substring(1)}' : digits;
+}

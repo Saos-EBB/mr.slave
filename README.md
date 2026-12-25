@@ -1,0 +1,60 @@
+# miniclaw
+
+> Tages-App fürs Android-Handy: Termine, Aufgaben, Serien, Erinnerungen und Training, bedienbar per Sprache. Gebaut für ein Samsung Note 8. Die Daten liegen am Handy, Sprache und KI laufen am eigenen Laptop.
+
+## Was es kann
+
+| Du sagst | Es passiert |
+|---|---|
+| "Zahnarzt am 3. Jänner um 14 Uhr" | wird eingetragen |
+| "Verschieb Zahnarzt auf Dienstag um 9 Uhr" | wird geändert, mit Rückgängig |
+| "Training Bankdrücken 3 mal 8 mit 60" | landet im Trainings-Tab |
+| "Ruf Mama an", "Lies WhatsApp vor", "Timer 10 Minuten" | macht das Handy |
+| "Was steht morgen an?" | beantwortet die KI am Laptop |
+
+Alle Befehle: [Bedienung](docs/bedienung.md#sprachbefehle). Dazu ein [Widget](docs/bedienung.md#widget) und [Pläne als JSON](docs/bedienung.md#plan-als-json).
+
+## Loslegen
+
+```bash
+export PATH="$HOME/flutter/bin:$HOME/Android/Sdk/platform-tools:$PATH"
+scripts/setup-check.sh
+cd app && flutter test
+flutter build apk --release --target-platform android-arm64
+../scripts/install.sh      # Handy per USB
+```
+
+Die App läuft auch ohne Laptop, nur ohne Sprache. Voice-Server, Whisper, Tailscale, KI-Modell und Bixby-Taste: [Einrichtung](docs/einrichtung.md).
+
+## Aufbau
+
+```
+Handy: App  ── Tailscale ──>  Laptop: Voice-Server ──> Whisper  (Sprache zu Text)
+                                                   ──> Gemma    (Fragen)
+                                                   ──> Piper    (Vorlesen)
+```
+
+| Teil | Was es macht | Details |
+|---|---|---|
+| [`app/lib/kernel/`](app/lib/kernel) | Einträge, Erinnerungen, Oberfläche, Sprachbefehle | [Architektur](docs/architecture.md) |
+| [`app/lib/plugins/`](app/lib/plugins) | Training und Handy-Befehle, einzeln abschaltbar | [Architektur](docs/architecture.md) |
+| [`voice-server/`](voice-server) | Verbindet die App mit Whisper, Gemma und Piper | [Einrichtung](docs/einrichtung.md#voice-server) |
+| [`scripts/`](scripts) | Setup prüfen, App installieren, Token erzeugen | |
+
+## ⚠ Besonderheiten
+
+- **Nichts geht ungefragt raus:** Anruf und WhatsApp werden nur vorbereitet, den letzten Tipp machst du. [Warum](docs/decisions.md)
+- **Alles bleibt auf eigenen Geräten:** Aufnahmen, Fragen und Termine gehen nur an den eigenen Laptop.
+- **Die KI hat kein Internet, kein Gedächtnis und verrechnet sich:** Im Test war 17 mal 23 falsch.
+- **Bixby-Taste:** Geht nur mit deaktiviertem Bixby und dem Recht, das Systemprotokoll zu lesen. [Einrichten und rückgängig machen](docs/einrichtung.md#bixby-taste)
+- **WhatsApp vorlesen:** Liest nur Nachrichten, die noch als Benachrichtigung am Handy stehen.
+- **Musik läuft immer über SAOS YT**, eine eigene App.
+- **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
+
+## Wo steht was
+
+- Stand, Tests, Offenes: [STATUS.md](STATUS.md)
+- Was gebaut werden soll: [SPEC.md](SPEC.md)
+- Entscheidungen und Gründe: [docs/decisions.md](docs/decisions.md)
+- Verlauf Step für Step: [docs/build-log.md](docs/build-log.md)
+- Bekannte Fehler: [docs/errors.md](docs/errors.md)

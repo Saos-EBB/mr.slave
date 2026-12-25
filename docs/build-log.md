@@ -1,5 +1,81 @@
 # Build-Log
 
+## Step 19: README als Übersicht
+- Was: README passt auf zwei Bildschirmseiten und verlinkt auf die Details. Anleitungen stehen unverändert in `einrichtung.md` und `bedienung.md`.
+- Nicht gebaut: eigene `overview.md` (wäre doppelt), Screenshots.
+
+## Step 18: Fragen an die KI am Laptop
+- Was: Fragen ("Was ...", "Wie ...", "Muss ich ...", "Frag die KI ...") beantwortet ein lokales Modell. Die Antwort steht in der App und wird vorgelesen. Datum und Termine der nächsten 8 Tage gehen mit.
+- Nicht gebaut: Rückfragen mit Gedächtnis, Internet, Einstufung durch das Modell (feste Regeln reichen bisher), Termine über die KI ändern.
+
+## Step 17: Bixby-Taste über das Systemprotokoll
+- Was: Der Tastenfilter aus Step 15 ist raus, miniclaw erkennt den Druck an der Meldung im Systemprotokoll. Bixby ist am Handy deaktiviert.
+- Nicht gebaut: Sprechen bei gesperrtem Handy, lang oder doppelt drücken.
+
+## Step 16: Befehle so annehmen, wie Whisper sie schreibt
+- Was: "Teime", "Weckt mich", "Spielmusik", "Musikpause" und Anführungszeichen werden verstanden. Neu: "Öffne WhatsApp", "Mach den Browser auf".
+- Nicht gebaut: Raten bei falsch gehörten Webadressen ("orf.at" kam als "auf Art" an).
+
+## Step 15: Bixby-Taste
+- Was: Die Bixby-Taste öffnet miniclaw und nimmt auf, der zweite Druck schickt ab. Einschalten in den Eingabehilfen, "miniclaw: Bixby-Taste".
+- Nicht gebaut: Sprechen bei gesperrtem Handy, lang drücken, doppelt drücken.
+
+## Step 14: Handy per Sprache
+- Was: Plugin "Handy" (anrufen, WhatsApp schreiben und vorlesen, Browser, Musik über SAOS YT, Wecker, Timer). Termine in miniclaw per Sprache verschieben und löschen. Artikel vor dem Namen stören nicht mehr ("Die Küche ist erledigt").
+- Nicht gebaut: Samsung-Kalender, WhatsApp automatisch senden, Anruf ohne Tippen, Sprachnachrichten, Einstufung durch ein Modell.
+
+## Step 13: Plan als JSON
+- Was: "Plan einspielen (JSON)" und "Alle Einträge löschen" in den Einstellungen. Die App startet jetzt leer, `seed.json` wird nicht mehr von selbst eingespielt.
+- Nicht gebaut: Plan als JSON ausgeben, doppelte Einträge erkennen.
+
+## Step 12: Sprache ohne Kabel
+- Was: Voice-Server und Tailscale laufen als Dienste des Benutzers. Das Handy erreicht den Server über HTTPS im eigenen Tailnet.
+- Nicht gebaut: Betrieb ohne Anmeldung am Laptop (Linger), Zugriffsregeln im Tailnet.
+
+## Step 11: "Erinnerung um 18:10, Kind baden"
+- Was: Sätze, die mit "Erinnerung" anfangen, setzen jetzt wirklich eine Erinnerung. Vorher wurde ein Eintrag ohne Erinnerung gespeichert.
+- Nicht gebaut: automatische Erinnerung für jeden Eintrag mit Uhrzeit.
+
+## Step 10: Release-Build
+- Was: Am Handy läuft jetzt der Release-Build. `keep.xml` hält das Symbol der Benachrichtigung, das der Build sonst entfernt.
+- Nicht gebaut: eigener Signaturschlüssel (weiter der Debug-Schlüssel, deshalb bleiben die Daten beim Update erhalten).
+
+## Step 9: Whisper
+- Was: whisper.cpp v1.9.6 mit Vulkan, Modell large-v3-turbo-q5_0, Parser versteht "am 3, Jänner", `install.sh` verbindet das Handy mit dem Voice-Server.
+- Nicht gebaut: Wortliste für Whisper (siehe Decisions), dauerhaft geladener `whisper-server`, Autostart des Voice-Servers.
+
+## Step 8: Widget für den Startbildschirm
+- Was: Widget mit den offenen Einträgen von heute, Abhaken direkt im Widget, "Widget hinzufügen" in den Einstellungen, `scripts/install.sh`.
+- Nicht gebaut: Scrollen (bis 8 Einträge, dann "+ n weitere"), Wochen-Widget, Mikro im Widget.
+
+## Step 7: APK und README
+- Was: Debug-APK gebaut, installiert, gestartet, README mit Morgen-Check.
+- Nicht gebaut: Release-Signierung.
+
+## Step 6: Voice
+- Was: Voice-Server mit `/stt`, `/tts`, `/health` und Test-Modus, `LaptopVoice`, regelbasierter Parser, Mikro-Knopf, Vorlesen der Bestätigung, "Heute vorlesen", Sprachbefehl fürs Training.
+- Nicht gebaut: "halb neun" und Ähnliches (geht ins Formular), Dauer-Zuhören, Neuversuche im Hintergrund.
+
+## Step 5: Plugin-API und Training
+- Was: `PluginHost` (Registry, Events, an/aus), `PluginContext` mit `entries`, `db`, `changes`, Training-Plugin mit Tab, Feldern beim Abhaken und Verlauf.
+- Nicht gebaut: `notify()`, `speak()`, `settings`, `version` und `dayStarted` (kein Plugin braucht sie), Sprachmuster (Step 6), Plan in der App bearbeiten.
+
+## Step 4: Erinnerungen
+- Was: exakte Benachrichtigungen für 14 Tage im Voraus, Knöpfe "Erledigt" und "10 min später" (auch bei beendeter App), Abgleich nach jeder Änderung. Uhrzeit zum Eintippen, Schrift nie unter Faktor 1,0.
+- Nicht gebaut: Berechtigungen für Android 13+, eigene Töne, Erinnerung ohne Uhrzeit.
+
+## Step 3: Kernel-UI
+- Was: Heute, Woche, Bearbeiten, Einstellungen mit Export, Rückgängig-Leiste, Seed aus `KEVIN.md`.
+- Nicht gebaut: Plugins an/aus (Step 5), Voice-URL und Token (Step 6), Export-Paket.
+
+## Step 2: Kernel-Daten
+- Was: Schema v1, `Entry`, `Day` (Wien, sicher bei Zeitumstellung), `EntryActions` mit Changelog und Rückgängig, einzelne Serientage auslassen und verschieben.
+- Nicht gebaut: Event-Bus (Step 5), Seed und Export (Step 3), `uuid`-Paket.
+
+## Step 1: Gerüst
+- Was: Flutter-App (nur Android), Voice-Server mit Token-Prüfung auf `127.0.0.1`, strenge Lints, erste Tests.
+- Nicht gebaut: `/stt` und `/tts` (Step 6), Theme und Ansichten (Step 3), Pakete auf Vorrat.
+
 ## Step 0: Setup-Check
 - Was: `scripts/setup-check.sh`, `STATUS.md`.
 - Nicht gebaut: automatische Installation fehlender Werkzeuge.

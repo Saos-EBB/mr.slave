@@ -1,0 +1,11 @@
+[Unit]
+Description=Tailscale für miniclaw, ohne root
+
+[Service]
+WorkingDirectory=%h/dev/mr.slave/voice-server/tailscale
+ExecStart=%h/dev/mr.slave/voice-server/tailscale/tailscaled --tun=userspace-networking --statedir=%h/dev/mr.slave/voice-server/tailscale/state --socket=%t/miniclaw-tailscaled.sock
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
