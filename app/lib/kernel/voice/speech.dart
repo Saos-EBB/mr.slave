@@ -1,0 +1,61 @@
+import '../day.dart';
+import '../entry.dart';
+import '../ui/labels.dart';
+
+const _monthNames = [
+  'Jänner',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+];
+
+/// "Eingetragen: Zahnarzt, Dienstag 14 Uhr".
+String createdText(Entry entry, Day today) {
+  final when = [
+    if (entry.isSeries) _series(entry.weekdays) else _day(entry.date!, today),
+    ?_time(entry),
+  ].join(' ');
+  return 'Eingetragen: ${entry.title}, $when';
+}
+
+/// Was heute noch offen ist.
+String todayText(List<Occurrence> occurrences) {
+  final open = [
+    for (final o in occurrences)
+      if (!o.done) [?_time(o.entry), o.entry.title].join(': '),
+  ];
+  return open.isEmpty
+      ? 'Für heute ist alles erledigt.'
+      : 'Heute noch: ${open.join('. ')}.';
+}
+
+String _day(Day day, Day today) {
+  final distance = day.utc.difference(today.utc).inDays;
+  if (distance == 0) return 'heute';
+  if (distance == 1) return 'morgen';
+  final weekday = weekdayName(day.weekday);
+  return distance < 7
+      ? weekday
+      : '$weekday, ${day.utc.day}. ${_monthNames[day.utc.month - 1]}';
+}
+
+String _series(Set<int> weekdays) => weekdays.length == 7
+    ? 'jeden Tag'
+    : 'jeden ${(weekdays.toList()..sort()).map(weekdayName).join(' und ')}';
+
+String? _time(Entry entry) {
+  if (entry.slot case final slot?) return slotLabel(slot);
+  if (entry.time case final time?) {
+    final [hour, minute] = time.split(':').map(int.parse).toList();
+    return minute == 0 ? '$hour Uhr' : '$hour Uhr $minute';
+  }
+  return null;
+}

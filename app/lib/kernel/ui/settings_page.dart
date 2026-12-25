@@ -2,16 +2,20 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../plugin/plugin_host.dart';
+import '../voice/voice.dart';
+import '../voice/voice_controller.dart';
 import 'widgets.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     required this.plugins,
+    required this.voice,
     required this.onExport,
     super.key,
   });
 
   final PluginHost plugins;
+  final VoiceController voice;
   final Future<bool> Function() onExport;
 
   @override
@@ -22,6 +26,30 @@ class _SettingsPageState extends State<SettingsPage> {
   static const _heading = TextStyle(fontWeight: FontWeight.bold);
 
   String? _status;
+  String? _voiceStatus;
+  late final _url = TextEditingController(text: widget.voice.url);
+  late final _token = TextEditingController(text: widget.voice.token);
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _token.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveVoice() async {
+    setState(() => _voiceStatus = 'Verbinde ...');
+    String status;
+    try {
+      await widget.voice.configure(_url.text, _token.text);
+      status = widget.voice.state == VoiceState.offline
+          ? widget.voice.hint
+          : 'Verbunden';
+    } on VoiceException catch (e) {
+      status = e.message;
+    }
+    if (mounted) setState(() => _voiceStatus = status);
+  }
 
   Future<void> _export() async {
     String status;
@@ -54,6 +82,28 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
+      const SizedBox(height: 32),
+      const Text('Voice-Server', style: _heading),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _url,
+        keyboardType: TextInputType.url,
+        autocorrect: false,
+        decoration: const InputDecoration(labelText: 'Adresse (https://...)'),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _token,
+        obscureText: true,
+        decoration: const InputDecoration(labelText: 'Token'),
+      ),
+      const SizedBox(height: 16),
+      OutlinedButton(
+        onPressed: _saveVoice,
+        child: const Text('Speichern und testen'),
+      ),
+      if (_voiceStatus case final status?)
+        Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
       const SizedBox(height: 32),
       const Text('Daten', style: _heading),
       const SizedBox(height: 8),

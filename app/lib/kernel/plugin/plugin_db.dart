@@ -27,7 +27,8 @@ class PluginDb {
     limit: limit,
   );
 
-  Future<void> insert(String table, Map<String, Object?> row) =>
+  /// Gibt die ID der neuen Zeile zurück.
+  Future<int> insert(String table, Map<String, Object?> row) =>
       _executor.insert(_own(table), row);
 
   Future<void> delete(

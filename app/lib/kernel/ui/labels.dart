@@ -12,8 +12,9 @@ const _weekdayLong = [
   'Sonntag',
 ];
 
-String dayLabel(Day day) =>
-    '${_weekdayLong[day.weekday - 1]}, ${shortDate(day)}';
+String weekdayName(int weekday) => _weekdayLong[weekday - 1];
+
+String dayLabel(Day day) => '${weekdayName(day.weekday)}, ${shortDate(day)}';
 
 String shortDate(Day day) => '${day.utc.day}.${day.utc.month}.';
 

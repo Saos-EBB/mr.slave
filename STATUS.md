@@ -1,6 +1,6 @@
 # Status
 
-Nächster Step: 6 (Voice)
+Nächster Step: 7 (APK und README)
 
 Offen aus Step 4: Neustart-Test am Handy, siehe Issue #1.
 
@@ -60,3 +60,13 @@ Commit: `c0ea2f0`
 Getestet:
 - `flutter analyze` ohne Funde, `flutter test` 39/39. Darin: Plugin aus, Gym lässt sich normal abhaken. Plugin kommt nicht an fremde Tabellen. Rückgängig stellt Trainingswerte wieder her.
 - Am Note 8 angesehen: Training-Tab, Einstellungen, Formular beim Abhaken. Werte dort nicht gespeichert.
+
+Commit: `0df2942`
+
+## Step 6: Voice
+Getestet:
+- Voice-Server: `dart analyze` ohne Funde, `dart test` 6/6. Echt mit Piper (`thorsten-high`) gelaufen.
+- App: `flutter analyze` ohne Funde, `flutter test` 85/85, darin alle Beispielsätze aus der Spec.
+- Am Note 8 über USB (`adb reverse`), Medien stumm: aufnehmen, eintragen, bestätigen, Vorlesen läuft im Player. Server aus: Mikro grau, "Voice-Server nicht erreichbar".
+
+**Nicht getestet:** echte Spracherkennung (Whisper fehlt, Test-Modus antwortet fest mit "morgen um 8 Müll rausbringen"), Verbindung über Tailscale, Klang der Stimme am Handy.

@@ -31,6 +31,18 @@ class CompletionField {
   final num max;
 }
 
+/// Text für Anzeige und Vorlesen, dazu das Rückgängigmachen.
+typedef VoiceReply = ({String message, Future<void> Function() undo});
+
+/// Eigener Sprachbefehl. [pattern] bekommt den Satz ohne Punkt am Ende.
+class VoicePattern {
+  const VoicePattern(this.pattern, this.run);
+
+  final RegExp pattern;
+  final Future<VoiceReply> Function(RegExpMatch match, PluginContext context)
+  run;
+}
+
 /// Alles, was ein Plugin vom Kernel sieht.
 class PluginContext {
   const PluginContext({
@@ -79,6 +91,8 @@ abstract class MiniclawPlugin {
   /// Felder beim Abhaken. Bekommt den Tag mit, weil eine Serie je nach
   /// Wochentag andere Felder braucht.
   List<CompletionField> completionFields(Occurrence occurrence) => const [];
+
+  List<VoicePattern> get voicePatterns => const [];
 
   Future<void> onEvent(KernelEvent event, PluginContext context) async {}
 }

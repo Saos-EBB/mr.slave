@@ -6,6 +6,9 @@ import '../actions.dart';
 import '../day.dart';
 import '../entry.dart';
 import '../plugin/plugin_host.dart';
+import '../voice/speech.dart';
+import '../voice/voice_commands.dart';
+import '../voice/voice_controller.dart';
 import 'completion_page.dart';
 import 'day_list.dart';
 import 'edit_page.dart';
@@ -16,6 +19,7 @@ class MiniclawApp extends StatelessWidget {
   const MiniclawApp({
     required this.actions,
     required this.plugins,
+    required this.voice,
     required this.onExport,
     this.today = Day.today,
     super.key,
@@ -23,6 +27,7 @@ class MiniclawApp extends StatelessWidget {
 
   final EntryActions actions;
   final PluginHost plugins;
+  final VoiceController voice;
   final Future<bool> Function() onExport;
   final Day Function() today;
 
@@ -40,10 +45,11 @@ class MiniclawApp extends StatelessWidget {
     builder: (context, child) =>
         MediaQuery.withClampedTextScaling(minScaleFactor: 1, child: child!),
     home: ListenableBuilder(
-      listenable: plugins,
+      listenable: Listenable.merge([plugins, voice]),
       builder: (context, _) => _Home(
         actions: actions,
         plugins: plugins,
+        voice: voice,
         onExport: onExport,
         today: today,
       ),
@@ -55,12 +61,14 @@ class _Home extends StatefulWidget {
   const _Home({
     required this.actions,
     required this.plugins,
+    required this.voice,
     required this.onExport,
     required this.today,
   });
 
   final EntryActions actions;
   final PluginHost plugins;
+  final VoiceController voice;
   final Future<bool> Function() onExport;
   final Day Function() today;
 
@@ -78,35 +86,73 @@ class _HomeState extends State<_Home> {
     onResume: () {
       setState(() {});
       widget.actions.reload();
+      widget.voice.check();
     },
   );
   String _tab = _today;
   int _weekOffset = 0;
-  String? _undoMessage;
-  Timer? _undoTimer;
+  String? _message;
+  Future<void> Function()? _undo;
+  Timer? _messageTimer;
 
   @override
   void initState() {
     super.initState();
     _lifecycle;
+    widget.voice.onOutcome = _onVoice;
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
-    _undoTimer?.cancel();
+    widget.voice.onOutcome = null;
+    _messageTimer?.cancel();
     super.dispose();
   }
 
-  void _offerUndo(String message) {
-    _undoTimer?.cancel();
-    _undoTimer = Timer(const Duration(seconds: 8), _hideUndo);
-    setState(() => _undoMessage = message);
+  void _show(String message, {Future<void> Function()? undo}) {
+    _messageTimer?.cancel();
+    _messageTimer = Timer(const Duration(seconds: 8), _hideMessage);
+    setState(() {
+      _message = message;
+      _undo = undo;
+    });
   }
 
-  void _hideUndo() {
-    _undoTimer?.cancel();
-    if (mounted) setState(() => _undoMessage = null);
+  void _offerUndo(String message) =>
+      _show(message, undo: widget.actions.undoLast);
+
+  void _hideMessage() {
+    _messageTimer?.cancel();
+    if (mounted) setState(() => _message = null);
+  }
+
+  void _onVoice(VoiceOutcome outcome) {
+    if (!mounted) return;
+    switch (outcome) {
+      case VoiceDone(:final message, :final undo):
+        _show(message, undo: undo);
+      case VoiceNotFound(:final message):
+        _show(message);
+      case VoiceUnclear(:final text):
+        _edit(title: text);
+    }
+  }
+
+  Future<void> _onMic() async {
+    // Vor dem Sprechen prüfen, sonst ist der Satz weg, wenn der Server fehlt.
+    await widget.voice.check();
+    if (!mounted) return;
+    if (widget.voice.state == VoiceState.offline) {
+      _show(widget.voice.hint);
+    } else {
+      await widget.voice.startRecording();
+    }
+  }
+
+  Future<void> _readToday() async {
+    final open = await widget.actions.occurrencesOn(widget.today());
+    await widget.voice.speak(todayText(open));
   }
 
   Future<void> _toggle(Occurrence o) async {
@@ -137,7 +183,7 @@ class _HomeState extends State<_Home> {
     }
   }
 
-  Future<void> _edit([Occurrence? occurrence]) async {
+  Future<void> _edit({Occurrence? occurrence, String? title}) async {
     final message = await Navigator.push<String>(
       context,
       MaterialPageRoute(
@@ -145,6 +191,7 @@ class _HomeState extends State<_Home> {
           actions: widget.actions,
           day: widget.today(),
           occurrence: occurrence,
+          title: title,
         ),
       ),
     );
@@ -165,8 +212,9 @@ class _HomeState extends State<_Home> {
       days: days,
       today: today,
       onToggle: _toggle,
-      onOpen: _edit,
+      onOpen: (o) => _edit(occurrence: o),
     );
+    final voice = widget.voice.state;
     return Scaffold(
       appBar: AppBar(
         title: Text(_tab),
@@ -183,9 +231,23 @@ class _HomeState extends State<_Home> {
               icon: const Icon(Icons.chevron_right),
             ),
           ],
+          if (_tab == _today && voice != VoiceState.offline)
+            IconButton(
+              tooltip: 'Heute vorlesen',
+              onPressed: _readToday,
+              icon: const Icon(Icons.volume_up),
+            ),
+          IconButton(
+            tooltip: 'Einsprechen',
+            onPressed: _onMic,
+            color: voice == VoiceState.offline
+                ? AppColors.textSoft
+                : AppColors.accent,
+            icon: const Icon(Icons.mic),
+          ),
           IconButton(
             tooltip: 'Neuer Eintrag',
-            onPressed: _edit,
+            onPressed: () => _edit(),
             icon: const Icon(Icons.add),
           ),
         ],
@@ -195,6 +257,7 @@ class _HomeState extends State<_Home> {
         _week => days([for (var i = 0; i < 7; i++) monday.addDays(i)]),
         _settings => SettingsPage(
           plugins: widget.plugins,
+          voice: widget.voice,
           onExport: widget.onExport,
         ),
         _ => pluginTabs[_tab]!,
@@ -203,7 +266,24 @@ class _HomeState extends State<_Home> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_undoMessage case final message?) _undoBar(message),
+            if (voice == VoiceState.recording)
+              _bar('Ich höre zu ...', [
+                ('Abbrechen', widget.voice.cancelRecording),
+                ('Fertig', widget.voice.finishRecording),
+              ])
+            else if (voice == VoiceState.working)
+              _bar('Moment ...', const [])
+            else if (_message case final message?)
+              _bar(message, [
+                if (_undo case final undo?)
+                  (
+                    'Rückgängig',
+                    () {
+                      _hideMessage();
+                      undo();
+                    },
+                  ),
+              ]),
             Row(
               children: [
                 for (final tab in [_today, _week, ...pluginTabs.keys])
@@ -223,22 +303,20 @@ class _HomeState extends State<_Home> {
     );
   }
 
-  Widget _undoBar(String message) => Container(
-    color: AppColors.line,
-    padding: const EdgeInsets.only(left: 16),
-    child: Row(
-      children: [
-        Expanded(child: Semantics(liveRegion: true, child: Text(message))),
-        TextButton(
-          onPressed: () async {
-            _hideUndo();
-            await widget.actions.undoLast();
-          },
-          child: const Text('Rückgängig'),
+  Widget _bar(String message, List<(String, VoidCallback)> buttons) =>
+      Container(
+        color: AppColors.line,
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Row(
+          spacing: 8,
+          children: [
+            Expanded(child: Semantics(liveRegion: true, child: Text(message))),
+            for (final (label, onPressed) in buttons)
+              TextButton(onPressed: onPressed, child: Text(label)),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 
   Widget _tabButton(String tab, Widget child) {
     final selected = tab == _tab;

@@ -9,6 +9,8 @@ import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/seed.dart';
 import 'package:miniclaw/kernel/ui/app.dart';
+import 'package:miniclaw/kernel/voice/voice_commands.dart';
+import 'package:miniclaw/kernel/voice/voice_controller.dart';
 import 'package:miniclaw/plugins/training/training_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -18,6 +20,7 @@ void main() {
   late Database db;
   late EntryActions actions;
   late PluginHost plugins;
+  late VoiceController voice;
 
   /// Lässt echte Datenbank-Futures durchlaufen und zeichnet neu.
   Future<void> settle(WidgetTester tester) async {
@@ -50,12 +53,14 @@ void main() {
         parseSeed(File('../seed/seed.json').readAsStringSync()),
       );
       plugins = await PluginHost.start(db, actions, [TrainingPlugin()]);
+      voice = VoiceController(VoiceCommands(actions, plugins));
     });
     addTearDown(() => db.close());
     await tester.pumpWidget(
       MiniclawApp(
         actions: actions,
         plugins: plugins,
+        voice: voice,
         onExport: () async => true,
         today: () => tuesday,
       ),
@@ -210,6 +215,24 @@ void main() {
     await tap(tester, find.text('Heute'));
     await tap(tester, find.bySemanticsLabel('Gym erledigt'));
     expect(find.text('Erledigt: Gym'), findsOneWidget);
+  });
+
+  testWidgets('Mikro ohne Server: Hinweis statt Aufnahme', (tester) async {
+    await start(tester);
+    await tap(tester, find.byTooltip('Einsprechen'));
+    expect(
+      find.text('Voice-Server in den Einstellungen eintragen'),
+      findsOneWidget,
+    );
+    expect(find.text('Rückgängig'), findsNothing);
+  });
+
+  testWidgets('Nicht verstandene Sprache landet im Formular', (tester) async {
+    await start(tester);
+    voice.onOutcome!(const VoiceUnclear('halb neun irgendwas'));
+    await settle(tester);
+    expect(find.text('Neuer Eintrag'), findsOneWidget);
+    expect(find.text('halb neun irgendwas'), findsOneWidget);
   });
 
   testWidgets('Export meldet das Ergebnis', (tester) async {

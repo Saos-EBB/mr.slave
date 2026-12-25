@@ -25,3 +25,11 @@
 - **Plugins sind neu eingebaut gleich an.** Ausschalten lässt ihre Daten liegen.
 - **"Erledigt" in der Benachrichtigung erreicht Plugins nicht:** Der Hintergrund kennt nur den Kernel. Für Training egal (keine Werte), für ein Punkte-Plugin muss das vorher gelöst werden.
 - **Trainingsplan steht im Code** (`plan.dart`), Bearbeiten in der App ist nicht verlangt.
+- **`record`:** nimmt direkt WAV mit 16 kHz mono auf, genau was Whisper braucht.
+- **`audioplayers`:** spielt WAV aus dem Speicher, ohne Zwischendatei.
+- **`flutter_secure_storage`:** legt Adresse und Token verschlüsselt ab. Beide stehen nicht in der Datenbank, also auch nicht im Export.
+- **Parser im Zweifel ins Formular:** Bleibt ein Zeitwort übrig ("halb", "nächsten", "jede"), wird nichts eingetragen. Der heutige Wochentag ("am Freitag" an einem Freitag) gilt als unklar.
+- **"X erledigt" ohne eindeutigen Treffer:** nur ein Hinweis, kein Formular. Ein neuer Eintrag wäre dort nie gemeint.
+- **Training per Sprache speichert kg und Wiederholungen, nicht die Satzzahl:** wie beim Abhaken. Übungen außerhalb des Plans ("Bankdrücken") stehen im Tab unter "nicht im Plan".
+- **`GET /health`:** Die App prüft damit vor jeder Aufnahme, ob der Server da ist.
+- **Nur `https`, außer `127.0.0.1`:** Sonst ginge das Token unverschlüsselt durchs Netz.

@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 6: Voice
+- Was: Voice-Server mit `/stt`, `/tts`, `/health` und Test-Modus, `LaptopVoice`, regelbasierter Parser, Mikro-Knopf, Vorlesen der Bestätigung, "Heute vorlesen", Sprachbefehl fürs Training.
+- Nicht gebaut: "halb neun" und Ähnliches (geht ins Formular), Dauer-Zuhören, Neuversuche im Hintergrund.
+
 ## Step 5: Plugin-API und Training
 - Was: `PluginHost` (Registry, Events, an/aus), `PluginContext` mit `entries`, `db`, `changes`, Training-Plugin mit Tab, Feldern beim Abhaken und Verlauf.
 - Nicht gebaut: `notify()`, `speak()`, `settings`, `version` und `dayStarted` (kein Plugin braucht sie), Sprachmuster (Step 6), Plan in der App bearbeiten.

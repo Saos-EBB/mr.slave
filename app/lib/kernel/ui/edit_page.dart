@@ -15,6 +15,7 @@ class EditPage extends StatefulWidget {
     required this.actions,
     required this.day,
     this.occurrence,
+    this.title,
     super.key,
   });
 
@@ -24,6 +25,9 @@ class EditPage extends StatefulWidget {
   final Day day;
   final Occurrence? occurrence;
 
+  /// Vorgabe für den Titel, z. B. nicht verstandene Sprache.
+  final String? title;
+
   @override
   State<EditPage> createState() => _EditPageState();
 }
@@ -32,7 +36,7 @@ class _EditPageState extends State<EditPage> {
   static const _source = 'tipp';
 
   late final Entry? _old = widget.occurrence?.entry;
-  late final _title = TextEditingController(text: _old?.title);
+  late final _title = TextEditingController(text: _old?.title ?? widget.title);
   late final _tag = TextEditingController(text: _old?.tag);
   late final _note = TextEditingController(text: _old?.note);
   late final _duration = TextEditingController(

@@ -82,6 +82,42 @@ class TrainingPlugin extends MiniclawPlugin {
   }
 
   @override
+  List<VoicePattern> get voicePatterns => [
+    VoicePattern(
+      RegExp(
+        r'^training[,:]? (.+?),? (\d+) ?(?:mal|x) ?(\d+) mit '
+        r'(\d+(?:[.,]\d+)?)(?: ?(?:kg|kilo|kilogramm))?$',
+        caseSensitive: false,
+      ),
+      _logSet,
+    ),
+  ];
+
+  /// "Training Bankdrücken 3 mal 8 mit 60". Gespeichert werden wie beim Abhaken
+  /// nur kg und Wiederholungen.
+  Future<VoiceReply> _logSet(RegExpMatch m, PluginContext context) async {
+    final spoken = m[1]!;
+    final exercise = trainingPlan.values
+        .expand((day) => day.exercises)
+        .map((e) => e.name)
+        .firstWhere(
+          (name) => name.toLowerCase() == spoken.toLowerCase(),
+          orElse: () => spoken,
+        );
+    final id = await context.db.insert(setTable, {
+      'entryId': '',
+      'day': Day.today().iso,
+      'exercise': exercise,
+      'kg': double.parse(m[4]!.replaceAll(',', '.')),
+      'reps': int.parse(m[3]!),
+    });
+    return (
+      message: 'Training: $exercise, ${m[2]} mal ${m[3]} mit ${m[4]} Kilo',
+      undo: () => context.db.delete(setTable, where: 'id = ?', whereArgs: [id]),
+    );
+  }
+
+  @override
   Future<void> onEvent(KernelEvent event, PluginContext context) async {
     if (event.entry.pluginRef?.pluginId != id) return;
     switch (event) {

@@ -22,6 +22,10 @@ class TrainingTab extends StatefulWidget {
 
 class _TrainingTabState extends State<TrainingTab> {
   static const _shown = 3;
+  static final planned = {
+    for (final day in trainingPlan.values)
+      for (final e in day.exercises) e.name,
+  };
 
   late int _weekday = _nextTrainingDay(Day.today().weekday);
   Map<String, List<_Row>> _sets = const {};
@@ -59,6 +63,13 @@ class _TrainingTabState extends State<TrainingTab> {
         );
       }
     }
+    // Per Sprache kommen auch Übungen, die in keinem Plan stehen.
+    for (final row in await db.query(setTable, orderBy: 'day DESC, id DESC')) {
+      final name = row['exercise']! as String;
+      if (planned.contains(name)) continue;
+      final rows = sets.putIfAbsent(name, () => []);
+      if (rows.length < _shown) rows.add(row);
+    }
     final cardio = await db.query(
       cardioTable,
       orderBy: 'day DESC, id DESC',
@@ -93,6 +104,11 @@ class _TrainingTabState extends State<TrainingTab> {
         for (final e in plan.exercises)
           _block('${e.name} · ${e.sets} x ${e.reps}', 'kg', 'Wdh', [
             for (final row in _sets[e.name] ?? const <_Row>[])
+              (row['day'], row['kg'], row['reps']),
+          ]),
+        for (final name in _sets.keys.where((n) => !planned.contains(n)))
+          _block('$name · nicht im Plan', 'kg', 'Wdh', [
+            for (final row in _sets[name]!)
               (row['day'], row['kg'], row['reps']),
           ]),
         _block('Cardio', 'min', 'Int.', [

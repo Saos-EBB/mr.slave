@@ -1,15 +1,21 @@
 import 'dart:io';
 
+import 'package:voice_server/config.dart';
 import 'package:voice_server/server.dart';
 
 Future<void> main() async {
-  final token = Platform.environment['VOICE_TOKEN'] ?? '';
-  if (token.isEmpty) {
-    stderr.writeln('VOICE_TOKEN fehlt');
+  final Config config;
+  try {
+    config = Config.load(File('.env'));
+  } on FormatException catch (e) {
+    stderr.writeln('.env: ${e.message} ${e.source ?? ''}');
     exitCode = 1;
     return;
   }
-  final port = int.parse(Platform.environment['VOICE_PORT'] ?? '8095');
-  final server = await VoiceServer(token: token).start(port);
+  final server = await VoiceServer(
+    token: config.token,
+    stt: config.stt,
+    tts: config.tts,
+  ).start(config.port);
   print('Voice-Server auf ${server.address.address}:${server.port}');
 }
