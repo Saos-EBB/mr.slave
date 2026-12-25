@@ -23,6 +23,7 @@ class MiniclawApp extends StatelessWidget {
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
+    required this.takeTalkKey,
     this.today = Day.today,
     super.key,
   });
@@ -33,6 +34,7 @@ class MiniclawApp extends StatelessWidget {
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
+  final Future<bool> Function() takeTalkKey;
   final Day Function() today;
 
   @override
@@ -57,6 +59,7 @@ class MiniclawApp extends StatelessWidget {
         onExport: onExport,
         onAddWidget: onAddWidget,
         onOpenPlan: onOpenPlan,
+        takeTalkKey: takeTalkKey,
         today: today,
       ),
     ),
@@ -71,6 +74,7 @@ class _Home extends StatefulWidget {
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
+    required this.takeTalkKey,
     required this.today,
   });
 
@@ -80,6 +84,7 @@ class _Home extends StatefulWidget {
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
+  final Future<bool> Function() takeTalkKey;
   final Day Function() today;
 
   @override
@@ -97,6 +102,7 @@ class _HomeState extends State<_Home> {
       setState(() {});
       widget.actions.reload();
       widget.voice.check();
+      _onTalkKey();
     },
   );
   String _tab = _today;
@@ -110,6 +116,7 @@ class _HomeState extends State<_Home> {
     super.initState();
     _lifecycle;
     widget.voice.onOutcome = _onVoice;
+    _onTalkKey();
   }
 
   @override
@@ -146,6 +153,19 @@ class _HomeState extends State<_Home> {
         _show(message);
       case VoiceUnclear(:final text):
         _edit(title: text);
+    }
+  }
+
+  /// Erster Druck nimmt auf, der zweite schickt ab.
+  Future<void> _onTalkKey() async {
+    if (!await widget.takeTalkKey() || !mounted) return;
+    switch (widget.voice.state) {
+      case VoiceState.recording:
+        await widget.voice.finishRecording();
+      case VoiceState.working:
+        break;
+      case VoiceState.ready || VoiceState.offline:
+        await _onMic();
     }
   }
 

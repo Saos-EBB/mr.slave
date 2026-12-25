@@ -24,6 +24,7 @@ void main() {
 
   /// Lässt echte Datenbank-Futures durchlaufen und zeichnet neu.
   String? planFile;
+  var talkKey = false;
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 5; i++) {
@@ -66,6 +67,11 @@ void main() {
         onExport: () async => true,
         onAddWidget: () {},
         onOpenPlan: () async => planFile,
+        takeTalkKey: () async {
+          final pressed = talkKey;
+          talkKey = false;
+          return pressed;
+        },
         today: () => tuesday,
       ),
     );
@@ -280,5 +286,18 @@ void main() {
     await tap(tester, find.text('Einspielen'));
     expect(find.text('1 Einträge eingespielt'), findsOneWidget);
     expect((await on(tester, tuesday)).single.entry.title, 'Gym');
+  });
+
+  testWidgets('Bixby-Taste startet die Spracheingabe', (tester) async {
+    await start(tester);
+    // Ohne Voice-Server sagt die App wie beim Mikro, was fehlt.
+    final hint = find.textContaining('Voice-Server in den Einstellungen');
+    expect(hint, findsNothing);
+    talkKey = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(hint, findsOneWidget);
+    expect(talkKey, isFalse);
   });
 }

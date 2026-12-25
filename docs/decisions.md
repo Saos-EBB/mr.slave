@@ -45,3 +45,4 @@
 - **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
 - **Drei weitere Ziele für Sprache (KI, Harness):** Fragen beantwortet ein lokales Modell. Nur Aufträge ans Harness (Claude Code) gehen an Claude, und erst nach einem OK am Handy. Reihenfolge: Handy, KI, Harness.
 - **Musik läuft immer über SAOS YT.** "Spiel <Titel>" öffnet die App nur, sie nimmt von außen noch keinen Suchbegriff an. Pause und Weiter gehen als Medientaste an die App, die zuletzt gespielt hat.
+- **Bixby-Taste über einen Bedienungshilfen-Dienst:** Der einzige Weg ohne Root. Er bekommt nur Hardware-Tasten, keine Bildschirminhalte, und reicht alle anderen Tasten durch.

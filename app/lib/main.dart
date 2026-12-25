@@ -9,6 +9,7 @@ import 'kernel/home_screen.dart';
 import 'kernel/plugin/plugin_host.dart';
 import 'kernel/reminders.dart';
 import 'kernel/ui/app.dart';
+import 'kernel/voice/talk_key.dart';
 import 'kernel/voice/voice_commands.dart';
 import 'kernel/voice/voice_controller.dart';
 import 'plugins/phone/phone_plugin.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
       onExport: () => exportDatabase(db),
       onAddWidget: addToHomeScreen,
       onOpenPlan: openPlanFile,
+      takeTalkKey: takeTalkKey,
     ),
   );
 }

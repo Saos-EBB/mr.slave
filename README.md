@@ -108,6 +108,10 @@ Einstellungen, "Plan einspielen (JSON)". Vorhandene Einträge bleiben, bei einem
 | `durationMin`, `tag`, `note`, `kind` | optional, `kind` ist `task` oder `termin` |
 | `pluginRef` | verbindet mit einem Plugin, zum Beispiel `{"pluginId": "training", "key": "gym"}` |
 
+## Bixby-Taste
+
+Am Handy unter Einstellungen, Eingabehilfe, installierte Dienste "miniclaw: Bixby-Taste" einschalten. Drücken nimmt auf, nochmal drücken schickt ab.
+
 ## Widget
 
 In der App unter Einstellungen auf "Widget hinzufügen". Oder am Startbildschirm lange auf eine freie Stelle drücken, Widgets, miniclaw.

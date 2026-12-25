@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 15: Bixby-Taste
+- Was: Die Bixby-Taste öffnet miniclaw und nimmt auf, der zweite Druck schickt ab. Einschalten in den Eingabehilfen, "miniclaw: Bixby-Taste".
+- Nicht gebaut: Sprechen bei gesperrtem Handy, lang drücken, doppelt drücken.
+
 ## Step 14: Handy per Sprache
 - Was: Plugin "Handy" (anrufen, WhatsApp schreiben und vorlesen, Browser, Musik über SAOS YT, Wecker, Timer). Termine in miniclaw per Sprache verschieben und löschen. Artikel vor dem Namen stören nicht mehr ("Die Küche ist erledigt").
 - Nicht gebaut: Samsung-Kalender, WhatsApp automatisch senden, Anruf ohne Tippen, Sprachnachrichten, Einstufung durch ein Modell.

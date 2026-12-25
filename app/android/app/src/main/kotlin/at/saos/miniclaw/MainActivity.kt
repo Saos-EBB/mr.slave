@@ -2,6 +2,7 @@ package at.saos.miniclaw
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,9 +14,31 @@ class MainActivity : FlutterActivity() {
     private var pending: PendingExport? = null
     private val phone = PhoneChannel(this)
     private var pendingOpen: MethodChannel.Result? = null
+    private var talkPressed = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Nach dem Drehen oder Wiederherstellen kommt derselbe Intent nochmal.
+        if (savedInstanceState == null) noteTalkKey(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        noteTalkKey(intent)
+    }
+
+    private fun noteTalkKey(intent: Intent) {
+        if (intent.action == ACTION_TALK) talkPressed = true
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miniclaw/talk")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "take") return@setMethodCallHandler result.notImplemented()
+                result.success(talkPressed)
+                talkPressed = false
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miniclaw/phone").setMethodCallHandler(phone)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miniclaw/export")
             .setMethodCallHandler { call, result ->
@@ -79,8 +102,9 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private companion object {
-        const val EXPORT_REQUEST = 4711
-        const val OPEN_REQUEST = 4712
+    companion object {
+        const val ACTION_TALK = "at.saos.miniclaw.TALK"
+        private const val EXPORT_REQUEST = 4711
+        private const val OPEN_REQUEST = 4712
     }
 }

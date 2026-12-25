@@ -127,3 +127,10 @@ Commit: `1f0acc7`
 `flutter test` 138/138, keine Analyse-Funde. Am Note 8 gesehen: App startet, Plugin "Handy" ist da, SAOS YT und WhatsApp sind erreichbar.
 
 **Nicht getestet:** die Befehle selbst mit echter Stimme am Handy.
+
+Commit: `92179b0`
+
+## Step 15: Bixby-Taste
+`flutter test` 139/139, keine Analyse-Funde. Am Note 8 installiert, der Dienst steht in den Eingabehilfen.
+
+**Nicht getestet:** die Taste selbst, und ob sich Bixby trotzdem mit öffnet.

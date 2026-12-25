@@ -2,3 +2,4 @@
 .env
 voice-server/whisper/
 voice-server/tailscale/
+app/android/.kotlin/

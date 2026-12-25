@@ -40,12 +40,19 @@ class VoiceController extends ChangeNotifier {
   String get url => _voice?.url.toString() ?? '';
   String get token => _voice?.token ?? '';
 
+  /// Fertig, sobald Adresse und Token gelesen sind.
+  Future<void>? _loading;
+
   Future<void> load() async {
+    await (_loading = _readSettings());
+    await check();
+  }
+
+  Future<void> _readSettings() async {
     final url = await _storage.read(key: _urlKey);
     final token = await _storage.read(key: _tokenKey);
     if (url == null || token == null) return;
     _voice = LaptopVoice(url: Uri.parse(url), token: token);
-    await check();
   }
 
   /// Wirft [VoiceException] bei einer ungültigen Adresse.
@@ -61,6 +68,7 @@ class VoiceController extends ChangeNotifier {
   }
 
   Future<void> check() async {
+    await _loading;
     final voice = _voice;
     if (voice == null || _busy) return;
     try {
