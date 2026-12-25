@@ -1,6 +1,6 @@
 # Status
 
-Nächster Step: 2 (Kernel-Daten)
+Nächster Step: 3 (Kernel-UI)
 
 ## Step 0: Setup-Check
 Getestet mit `scripts/setup-check.sh`:
@@ -27,3 +27,8 @@ Commit: `1f2f2f5`
 Getestet:
 - App: `flutter analyze` ohne Funde, `flutter test` 1/1, `flutter build apk --debug` ok (mit Java 25).
 - Voice-Server: `dart analyze` ohne Funde, `dart test` 3/3. Echt gestartet: ohne Token 401, mit Token 404, lauscht nur auf `127.0.0.1`.
+
+Commit: `b15b939`
+
+## Step 2: Kernel-Daten
+Getestet: `flutter analyze` ohne Funde, `flutter test` 18/18 (Rückgängig, Serien, Auslassen und Verschieben, Soft Delete, Zeitumstellung 28.03. und 31.10.2027). SQLite bisher nur am Laptop, noch nicht am Handy.
