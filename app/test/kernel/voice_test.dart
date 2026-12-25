@@ -8,11 +8,24 @@ import 'package:miniclaw/kernel/day.dart';
 import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/voice/laptop_voice.dart';
+import 'package:miniclaw/kernel/voice/parser.dart';
 import 'package:miniclaw/kernel/voice/speech.dart';
 import 'package:miniclaw/kernel/voice/voice.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/plugins/training/training_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _FakeAi implements QuestionAnswering {
+  String? question;
+  var context = '';
+
+  @override
+  Future<String> ask(String question, {required String context}) async {
+    this.question = question;
+    this.context = context;
+    return 'Antwort';
+  }
+}
 
 void main() {
   sqfliteFfiInit();
@@ -118,11 +131,64 @@ void main() {
       expect(await actions.occurrencesOn(Day(2027, 1, 5)), hasLength(1));
     });
 
+    test('Fragen gehen mit den Terminen an die KI', () async {
+      await actions.createEntry(
+        Entry(title: 'Zahnarzt', date: Day(2026, 12, 26), time: '14:30'),
+        source: 'tipp',
+      );
+      final ai = _FakeAi();
+      final outcome = await commands.run('Was steht heute an?', now, ai: ai);
+      expect((outcome as VoiceAnswer).answer, 'Antwort');
+      expect(ai.question, 'Was steht heute an');
+      expect(
+        ai.context,
+        startsWith(
+          'Jetzt ist Freitag, 25. Dezember 2026, 10:15 Uhr.\n'
+          'Kalender:\n'
+          '- Freitag, 25. Dezember (heute): Küche sauber; Müll raus; '
+          'Müll trennen\n'
+          '- Samstag, 26. Dezember (morgen): 14:30 Uhr Zahnarzt\n'
+          '- Sonntag, 27. Dezember: nichts\n',
+        ),
+      );
+      expect('\n'.allMatches(ai.context), hasLength(9));
+      // Ohne KI kommt der Text ins Formular.
+      expect(await commands.run('Was ist das?', now), isA<VoiceUnclear>());
+    });
+
+    test('Befehle gehen nicht an die KI', () async {
+      final ai = _FakeAi();
+      for (final text in [
+        'Zahnarzt morgen um 8 Uhr?',
+        'Küche erledigt?',
+        'Training Bankdrücken 3 mal 8 mit 60',
+        'Habe morgen um 9 Uhr Werkstatt',
+      ]) {
+        expect(await commands.run(text, now, ai: ai), isA<VoiceDone>());
+      }
+      expect(ai.question, isNull);
+    });
+
     test('nimmt den Namen aus dem Plan', () async {
       await done('Training latzug 4 x 12 mit 52,5 kg');
       final row = (await db.query(setTable)).single;
       expect((row['exercise'], row['kg']), ('Latzug', 52.5));
     });
+  });
+
+  test('erkennt Fragen', () {
+    for (final (text, question) in const [
+      ('Wie hoch ist der Großglockner?', 'Wie hoch ist der Großglockner'),
+      ('Muss ich morgen um 8 zum Arzt?', 'Muss ich morgen um 8 zum Arzt'),
+      ('Erklär mir Photosynthese.', 'Erklär mir Photosynthese'),
+      ('Frag die KI, Hauptstadt von Peru', 'Hauptstadt von Peru'),
+      ('Wasser kaufen morgen', null),
+      ('Werkstatt morgen um 9', null),
+      ('Muss morgen zum Arzt', null),
+      ('Milch', null),
+    ]) {
+      expect(parseQuestion(text), question, reason: text);
+    }
   });
 
   test('Texte zum Vorlesen', () {

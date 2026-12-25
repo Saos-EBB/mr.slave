@@ -46,3 +46,6 @@
 - **Drei weitere Ziele für Sprache (KI, Harness):** Fragen beantwortet ein lokales Modell. Nur Aufträge ans Harness (Claude Code) gehen an Claude, und erst nach einem OK am Handy. Reihenfolge: Handy, KI, Harness.
 - **Musik läuft immer über SAOS YT.** "Spiel <Titel>" öffnet die App nur, sie nimmt von außen noch keinen Suchbegriff an. Pause und Weiter gehen als Medientaste an die App, die zuletzt gespielt hat.
 - **Bixby-Taste über das Systemprotokoll:** Samsung schickt die Taste fest an Bixby, auch wenn Bixby aus ist. Ein Tastenfilter in den Bedienungshilfen bekommt sie nie (ausprobiert). Bei deaktiviertem Bixby meldet Android jeden Druck im Systemprotokoll, darauf reagiert miniclaw. Dafür hat die App `READ_LOGS`, gesucht wird nur diese eine Zeile. Der Bedienungshilfen-Dienst hält das Mitlesen am Leben.
+- **Gemma 4 E4B (Q4, 5 GB) für Fragen:** Das vorhandene Gemma 26B braucht 14 GB und passt nicht neben die anderen Programme. Eigener Dienst statt `llama-router`, damit Fragen am Handy nicht das Modell von local-tile verdrängen. Nach 5 min ohne Frage wird der Speicher frei.
+- **Fragen bleiben am Laptop:** Der Voice-Server nimmt für `LLM_URL` nur 127.0.0.1 an.
+- **Fragen erkennt eine feste Regel am Satzanfang.** Das Fragezeichen zählt nicht, Whisper setzt es auch hinter Termine.

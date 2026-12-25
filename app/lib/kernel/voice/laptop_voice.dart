@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'voice.dart';
 
 /// Spricht mit dem Voice-Server am Laptop.
-class LaptopVoice implements SpeechToText, TextToSpeech {
+class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
   LaptopVoice({required this.url, required this.token}) {
     checkUrl(url);
   }
@@ -46,6 +46,20 @@ class LaptopVoice implements SpeechToText, TextToSpeech {
     body: utf8.encode(jsonEncode({'text': text})),
     type: ContentType.json,
   );
+
+  @override
+  Future<String> ask(String question, {required String context}) async {
+    // Nach einer Pause lädt der Laptop zuerst das Modell.
+    final body = await _send(
+      'POST',
+      'ask',
+      const Duration(seconds: 110),
+      body: utf8.encode(jsonEncode({'text': question, 'context': context})),
+      type: ContentType.json,
+    );
+    final json = jsonDecode(utf8.decode(body)) as Map<String, Object?>;
+    return json['text']! as String;
+  }
 
   void close() => _client.close(force: true);
 
@@ -89,6 +103,9 @@ class LaptopVoice implements SpeechToText, TextToSpeech {
     await response.forEach(bytes.add);
     if (response.statusCode == HttpStatus.unauthorized) {
       throw const VoiceException('Token stimmt nicht');
+    }
+    if (response.statusCode == HttpStatus.serviceUnavailable) {
+      throw const VoiceException('Die KI am Laptop läuft nicht');
     }
     if (response.statusCode != HttpStatus.ok) {
       throw VoiceException('Voice-Server meldet ${response.statusCode}');

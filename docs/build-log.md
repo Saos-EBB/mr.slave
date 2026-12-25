@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 18: Fragen an die KI am Laptop
+- Was: Fragen ("Was ...", "Wie ...", "Muss ich ...", "Frag die KI ...") beantwortet ein lokales Modell. Die Antwort steht in der App und wird vorgelesen. Datum und Termine der nächsten 8 Tage gehen mit.
+- Nicht gebaut: Rückfragen mit Gedächtnis, Internet, Einstufung durch das Modell (feste Regeln reichen bisher), Termine über die KI ändern.
+
 ## Step 17: Bixby-Taste über das Systemprotokoll
 - Was: Der Tastenfilter aus Step 15 ist raus, miniclaw erkennt den Druck an der Meldung im Systemprotokoll. Bixby ist am Handy deaktiviert.
 - Nicht gebaut: Sprechen bei gesperrtem Handy, lang oder doppelt drücken.

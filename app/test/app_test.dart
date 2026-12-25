@@ -9,10 +9,16 @@ import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/plan_import.dart';
 import 'package:miniclaw/kernel/ui/app.dart';
+import 'package:miniclaw/kernel/voice/audio.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/kernel/voice/voice_controller.dart';
 import 'package:miniclaw/plugins/training/training_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _SilentAudio extends Audio {
+  @override
+  Future<void> stop() async {}
+}
 
 void main() {
   sqfliteFfiInit();
@@ -56,7 +62,10 @@ void main() {
         parsePlan(File('../seed/seed.json').readAsStringSync()),
       );
       plugins = await PluginHost.start(db, actions, [TrainingPlugin()]);
-      voice = VoiceController(VoiceCommands(actions, plugins));
+      voice = VoiceController(
+        VoiceCommands(actions, plugins),
+        audio: _SilentAudio(),
+      );
     });
     addTearDown(() => db.close());
     await tester.pumpWidget(
@@ -243,6 +252,17 @@ void main() {
     await settle(tester);
     expect(find.text('Neuer Eintrag'), findsOneWidget);
     expect(find.text('halb neun irgendwas'), findsOneWidget);
+  });
+
+  testWidgets('Antwort der KI bleibt stehen, bis sie zu ist', (tester) async {
+    await start(tester);
+    // Länger als der Bildschirm, darf nicht überlaufen.
+    voice.onOutcome!(VoiceAnswer('Wie hoch?', 'Sehr hoch. ' * 200));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 30));
+    expect(find.textContaining('Wie hoch?'), findsOneWidget);
+    await tap(tester, find.text('Schließen'));
+    expect(find.textContaining('Wie hoch?'), findsNothing);
   });
 
   testWidgets('Export meldet das Ergebnis', (tester) async {

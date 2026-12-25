@@ -148,3 +148,10 @@ Commit: `6f4046e`
 `flutter test` 146/146, keine Analyse-Funde. Am Note 8 mit nachgestelltem Tastendruck geprüft: erster Druck nimmt auf, zweiter schickt ab.
 
 **Nicht getestet:** die echte Taste mit dieser Version, und ob sie nach einem Neustart des Handys noch geht.
+
+Commit: `72946e7`
+
+## Step 18: Fragen an die KI am Laptop
+App 150/150 Tests, Server 8/8, keine Analyse-Funde. 16 echte Fragen an Gemma 4 E4B: 2 bis 6 s pro Antwort.
+
+**Nicht getestet:** Fragen mit echter Stimme vom Handy. Mit geladenem Modell ist der Auslagerungsspeicher am Laptop voll, frei bleiben etwa 7 GB RAM.

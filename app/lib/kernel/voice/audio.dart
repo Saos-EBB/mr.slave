@@ -37,6 +37,8 @@ class Audio {
 
   Future<void> cancelRecording() => _recorder.cancel();
 
+  Future<void> stop() => _player.stop();
+
   Future<void> play(Uint8List wav) =>
       _player.play(BytesSource(wav, mimeType: 'audio/wav'));
 }

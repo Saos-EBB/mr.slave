@@ -26,6 +26,7 @@ class VoiceController extends ChangeNotifier {
   final Audio _audio;
   LaptopVoice? _voice;
   Timer? _limit;
+  var _speechTurn = 0;
 
   var _state = VoiceState.offline;
   VoiceState get state => _state;
@@ -82,6 +83,7 @@ class VoiceController extends ChangeNotifier {
 
   Future<void> startRecording() async {
     if (_state != VoiceState.ready) return;
+    _speechTurn++;
     _set(VoiceState.working);
     try {
       await _audio.startRecording();
@@ -109,10 +111,21 @@ class VoiceController extends ChangeNotifier {
     try {
       final text = await _voice!.transcribe(await _audio.stopRecording());
       if (text.trim().isEmpty) return _fail('Nichts verstanden');
-      final outcome = await _commands.run(text, tz.TZDateTime.now(vienna));
+      final outcome = await _commands.run(
+        text,
+        tz.TZDateTime.now(vienna),
+        ai: _voice,
+      );
       _set(VoiceState.ready);
       onOutcome?.call(outcome);
-      if (outcome is VoiceDone) await speak(outcome.message);
+      switch (outcome) {
+        case VoiceDone(:final message):
+          await speak(message);
+        case VoiceAnswer(:final answer):
+          await speak(answer);
+        case VoiceNotFound() || VoiceUnclear():
+          break;
+      }
     } on VoiceException catch (e) {
       _fail(e.message);
       await check();
@@ -121,12 +134,19 @@ class VoiceController extends ChangeNotifier {
 
   /// Vorlesen ist Beiwerk: Klappt es nicht, steht der Text ja am Bildschirm.
   Future<void> speak(String text) async {
+    final turn = ++_speechTurn;
     try {
       final wav = await _voice?.synthesize(text);
-      if (wav != null) await _audio.play(wav);
+      if (wav != null && turn == _speechTurn) await _audio.play(wav);
     } on VoiceException {
       await check();
     }
+  }
+
+  /// Auch ein Text, der noch vom Laptop unterwegs ist, bleibt dann still.
+  Future<void> stopSpeaking() {
+    _speechTurn++;
+    return _audio.stop();
   }
 
   bool get _busy =>

@@ -1,0 +1,11 @@
+[Unit]
+Description=miniclaw Sprachmodell (nur 127.0.0.1:8096)
+
+[Service]
+# Nach 5 min ohne Frage gibt der Server den Speicher frei, die nächste Frage lädt neu.
+ExecStart=%h/.local/opt/llama.cpp/current/llama-server --model %h/dev/mr.slave/voice-server/llm/gemma-4-E4B_q4_0-it.gguf --host 127.0.0.1 --port 8096 -ngl 99 -c 4096 -np 1 --jinja --sleep-idle-seconds 300
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

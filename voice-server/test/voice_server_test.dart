@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:voice_server/config.dart';
 import 'package:voice_server/engines.dart';
+import 'package:voice_server/llm.dart';
 import 'package:voice_server/server.dart';
 
 void main() {
@@ -18,6 +19,9 @@ void main() {
       token: 'geheim',
       stt: testStt,
       tts: (text) async => text == 'kaputt' ? throw StateError('x') : wav,
+      llm: (question, context) async => question == 'aus'
+          ? throw const LlmUnavailable('x')
+          : '$question|$context',
     ).start(0);
   });
   tearDown(() => server.close(force: true));
@@ -70,6 +74,64 @@ void main() {
     expect(await tts('kein json'), 400);
     expect(await tts('{"text":"kaputt"}'), 500);
     expect(await tts('{"text":"${'a' * 20000}"}'), 413);
+  });
+
+  test('ask: Frage und Termine rein, Antwort raus', () async {
+    Future<(int, Object?)> ask(String body) async {
+      final (status, bytes) = await send(
+        'POST',
+        '/ask',
+        body: utf8.encode(body),
+      );
+      return (status, (jsonDecode(utf8.decode(bytes)) as Map)['text']);
+    }
+
+    expect(await ask('{"text":"Wie spät?","context":"23 Uhr"}'), (
+      200,
+      'Wie spät?|23 Uhr',
+    ));
+    expect((await ask('{"context":"23 Uhr"}')).$1, 400);
+    expect((await ask('[]')).$1, 400);
+    expect((await ask('{"text":"aus"}')).$1, 503);
+  });
+
+  test('localLlm: nur dieser Rechner, Antwort ohne Markdown', () async {
+    expect(
+      () => localLlm(Uri.parse('http://10.0.0.2:1')),
+      throwsFormatException,
+    );
+    expect(
+      () => localLlm(Uri.parse('https://example.com')),
+      throwsFormatException,
+    );
+
+    final fake = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => fake.close(force: true));
+    late Map<String, Object?> sent;
+    fake.listen((request) async {
+      sent = jsonDecode(
+        await utf8.decoder.bind(request).join(),
+      ) as Map<String, Object?>;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'choices': [
+            {
+              'message': {'content': ' **Grün** und blau.\n'},
+            },
+          ],
+        }),
+      );
+      await request.response.close();
+    });
+    final llm = localLlm(Uri.parse('http://127.0.0.1:${fake.port}'));
+    expect(await llm('Welche Farbe?', 'Heute ist Freitag.'), 'Grün und blau.');
+    final messages = sent['messages']! as List;
+    expect(messages.first['content'], endsWith('Heute ist Freitag.'));
+    expect(messages.last, {'role': 'user', 'content': 'Welche Farbe?'});
+
+    await fake.close(force: true);
+    await expectLater(llm('x', ''), throwsA(isA<LlmUnavailable>()));
   });
 
   test('Config: fehlende Dateien nur im Test-Modus erlaubt', () {

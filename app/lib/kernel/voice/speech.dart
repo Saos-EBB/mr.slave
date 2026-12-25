@@ -1,3 +1,5 @@
+import 'package:timezone/timezone.dart' as tz;
+
 import '../day.dart';
 import '../entry.dart';
 import '../ui/labels.dart';
@@ -42,6 +44,30 @@ String todayText(List<Occurrence> occurrences) {
   return open.isEmpty
       ? 'Für heute ist alles erledigt.'
       : 'Heute noch: ${open.join('. ')}.';
+}
+
+/// Datum, Uhrzeit und Termine, damit die KI Fragen dazu beantworten kann.
+String agendaText(tz.TZDateTime now, Map<Day, List<Occurrence>> days) {
+  String date(Day day) =>
+      '${weekdayName(day.weekday)}, ${day.utc.day}. '
+      '${_monthNames[day.utc.month - 1]}';
+  // Ausgeschriebene Zeiten ("14 Uhr 30") gibt das Modell falsch wieder.
+  String item(Occurrence o) => [
+    if (o.entry.time case final time?) '$time Uhr' else ?_time(o.entry),
+    o.entry.title,
+    if (o.done) '(erledigt)',
+  ].join(' ');
+  final minute = '${now.minute}'.padLeft(2, '0');
+  final today = Day.fromDate(now);
+  return [
+    'Jetzt ist ${date(today)} ${now.year}, ${now.hour}:$minute Uhr.',
+    'Kalender:',
+    for (final MapEntry(key: day, value: items) in days.entries)
+      '- ${date(day)}${switch (dayText(day, today)) {
+        final near && ('heute' || 'morgen') => ' ($near)',
+        _ => '',
+      }}: ${items.isEmpty ? 'nichts' : items.map(item).join('; ')}',
+  ].join('\n');
 }
 
 String dayText(Day day, Day today) {

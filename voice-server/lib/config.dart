@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'engines.dart';
+import 'llm.dart';
 
 /// Einstellungen aus `.env`, echte Umgebungsvariablen gehen vor.
 class Config {
@@ -20,7 +21,11 @@ class Config {
         'PIPER_VOICE',
         (bin, voice) => piper(binary: bin, voice: voice),
         testTts,
-      ) {
+      ),
+      llm = switch (env['LLM_URL'] ?? '') {
+        '' => null,
+        final url => localLlm(Uri.parse(url)),
+      } {
     if (token.isEmpty) throw const FormatException('VOICE_TOKEN fehlt');
   }
 
@@ -33,6 +38,9 @@ class Config {
   final int port;
   final Stt stt;
   final Tts tts;
+
+  /// `null`: Fragen sind aus.
+  final Llm? llm;
 
   static T _engine<T>(
     Map<String, String> env,

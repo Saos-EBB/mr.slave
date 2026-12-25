@@ -66,6 +66,16 @@ curl -LO https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3
 
 Dann in `.env`: `WHISPER_BIN` auf `build-vulkan/bin/whisper-cli`, `WHISPER_MODEL` auf die `.bin`, beide als voller Pfad.
 
+### Sprachmodell für Fragen
+
+```
+mkdir -p voice-server/llm && cd voice-server/llm
+curl -L -O https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B_q4_0-it.gguf
+systemctl --user enable --now ~/dev/mr.slave/voice-server/systemd/miniclaw-llm.service
+```
+
+Braucht `llama-server` unter `~/.local/opt/llama.cpp/current`. In `.env`: `LLM_URL=http://127.0.0.1:8096`. Leer heißt: Fragen sind aus.
+
 ## Sprachbefehle
 
 - "Zahnarzt am 3. Jänner um 14 Uhr"
@@ -76,6 +86,10 @@ Dann in `.env`: `WHISPER_BIN` auf `build-vulkan/bin/whisper-cli`, `WHISPER_MODEL
 - "Küche erledigt"
 - "Training Bankdrücken 3 mal 8 mit 60"
 - "Verschieb Zahnarzt auf Dienstag um 9 Uhr", "Lösch den Termin Zahnarzt" (bei Serien nur das nächste Mal)
+
+Fragen an die KI am Laptop:
+
+- "Was steht morgen an?", "Wie hoch ist der Großglockner?", "Erklär mir ...", "Frag die KI ..."
 
 Plugin "Handy":
 

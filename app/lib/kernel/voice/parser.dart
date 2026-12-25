@@ -52,6 +52,29 @@ VoiceCommand? parseCommand(String text, tz.TZDateTime now) {
   return entry == null ? null : CreateCommand(entry);
 }
 
+/// Die Frage für die KI, oder `null`. Ein Fragezeichen allein reicht nicht,
+/// Whisper setzt es auch hinter "Zahnarzt morgen um 8".
+String? parseQuestion(String text) {
+  final spoken = cleanSpoken(text);
+  if (_askPattern.firstMatch(spoken) case final m?) return m[1];
+  return _questionPattern.hasMatch(spoken) ? spoken : null;
+}
+
+final _askPattern = RegExp(
+  r'^frage?(?: mal)?(?: die)? (?:ki|k\.i\.|ai|gemma)[,:]? (.+)$',
+  caseSensitive: false,
+);
+
+final _questionPattern = RegExp(
+  r"^(?:(?:und|also|sag mir|weißt du),? )?"
+  r'(?:was|wer|wen|wem|wessen|wie|wieso|weshalb|warum|wo|woher|wohin|wozu|'
+  r'womit|wofür|wann|welche[mnrs]?|wieviele?)\b'
+  r'|^(?:erklär|erzähl|übersetz)e?\b'
+  r'|^(?:ist|sind|war|hat|hast|habe?|haben|kann|kannst|können|soll|sollte|'
+  r'muss|darf|gibt|bin|wird)(?: ich| du| es| man| wir| sie| er)\b',
+  caseSensitive: false,
+);
+
 /// "den Termin Zahnarzt" -> "Zahnarzt".
 String _name(String spoken) => spoken.replaceFirst(
   RegExp(

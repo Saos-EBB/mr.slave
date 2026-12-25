@@ -82,6 +82,7 @@ void main() {
       switch (await commands.run(text, now)) {
         VoiceDone(:final message) => message,
         VoiceNotFound(:final message) => 'nicht gefunden: $message',
+        VoiceAnswer(:final answer) => 'Antwort: $answer',
         VoiceUnclear(:final text) => 'unklar: $text',
       };
 

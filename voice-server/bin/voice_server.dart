@@ -16,6 +16,7 @@ Future<void> main() async {
     token: config.token,
     stt: config.stt,
     tts: config.tts,
+    llm: config.llm,
   ).start(config.port);
   print('Voice-Server auf ${server.address.address}:${server.port}');
 }

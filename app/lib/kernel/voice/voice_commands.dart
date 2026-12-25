@@ -7,6 +7,7 @@ import '../plugin/plugin.dart';
 import '../plugin/plugin_host.dart';
 import 'parser.dart';
 import 'speech.dart';
+import 'voice.dart';
 
 sealed class VoiceOutcome {
   const VoiceOutcome();
@@ -16,6 +17,13 @@ class VoiceDone extends VoiceOutcome {
   const VoiceDone(this.message, this.undo);
   final String message;
   final Future<void> Function()? undo;
+}
+
+/// Antwort der KI. Bleibt stehen, bis sie geschlossen wird.
+class VoiceAnswer extends VoiceOutcome {
+  const VoiceAnswer(this.question, this.answer);
+  final String question;
+  final String answer;
 }
 
 class VoiceNotFound extends VoiceOutcome {
@@ -41,7 +49,14 @@ class VoiceCommands {
   /// So weit voraus sucht die Sprache nach einem Termin.
   static const _searchDays = 90;
 
-  Future<VoiceOutcome> run(String text, tz.TZDateTime now) async {
+  /// Diese Tage kennt die KI, heute mitgezählt.
+  static const _agendaDays = 8;
+
+  Future<VoiceOutcome> run(
+    String text,
+    tz.TZDateTime now, {
+    QuestionAnswering? ai,
+  }) async {
     final spoken = cleanSpoken(text);
     for (final plugin in _plugins.active) {
       for (final VoicePattern(:pattern, :run) in plugin.voicePatterns) {
@@ -63,6 +78,10 @@ class VoiceCommands {
       }
     }
     final today = Day.fromDate(now);
+    if (parseQuestion(text) case final question? when ai != null) {
+      final answer = await ai.ask(question, context: await _agenda(now));
+      return VoiceAnswer(question, answer);
+    }
     switch (parseCommand(text, now)) {
       case CreateCommand(:final entry):
         await _actions.createEntry(entry, source: _source);
@@ -76,6 +95,16 @@ class VoiceCommands {
       case null:
         return VoiceUnclear(spoken);
     }
+  }
+
+  Future<String> _agenda(tz.TZDateTime now) async {
+    final today = Day.fromDate(now);
+    return agendaText(now, {
+      for (final day in [
+        for (var i = 0; i < _agendaDays; i++) today.addDays(i),
+      ])
+        day: await _actions.occurrencesOn(day),
+    });
   }
 
   Future<VoiceOutcome> _complete(String query, Day today) async {

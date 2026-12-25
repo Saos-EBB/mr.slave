@@ -4,16 +4,23 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'engines.dart';
+import 'llm.dart';
 
 /// Nimmt nur Anfragen mit gültigem Bearer-Token an, bindet nur an localhost.
 class VoiceServer {
-  VoiceServer({required this.token, required this.stt, required this.tts}) {
+  VoiceServer({
+    required this.token,
+    required this.stt,
+    required this.tts,
+    this.llm,
+  }) {
     if (token.isEmpty) throw ArgumentError('Token darf nicht leer sein');
   }
 
   final String token;
   final Stt stt;
   final Tts tts;
+  final Llm? llm;
 
   /// Gut fünf Minuten WAV mit 16 kHz mono.
   static const _maxAudio = 10 * 1024 * 1024;
@@ -56,11 +63,32 @@ class VoiceServer {
         }
         _json(request.response, {'text': await stt(wav)});
       case ('POST', '/tts'):
-        final audio = await tts(_text(await _body(request, _maxText)));
+        final audio = await tts(_text(_object(await _body(request, _maxText))));
         request.response.headers.contentType = ContentType('audio', 'wav');
         request.response.add(audio);
+      case ('POST', '/ask'):
+        final body = _object(await _body(request, _maxText));
+        final context = body['context'];
+        _json(request.response, {
+          'text': await _ask(_text(body), context is String ? context : ''),
+        });
       default:
         throw const _HttpError(HttpStatus.notFound, 'Gibt es nicht');
+    }
+  }
+
+  Future<String> _ask(String question, String context) async {
+    const unavailable = _HttpError(
+      HttpStatus.serviceUnavailable,
+      'Sprachmodell läuft nicht',
+    );
+    final llm = this.llm;
+    if (llm == null) throw unavailable;
+    try {
+      return await llm(question, context);
+    } on LlmUnavailable catch (e) {
+      stderr.writeln(e);
+      throw unavailable;
     }
   }
 
@@ -80,14 +108,20 @@ class VoiceServer {
       ascii.decode(b.sublist(0, 4), allowInvalid: true) == 'RIFF' &&
       ascii.decode(b.sublist(8, 12), allowInvalid: true) == 'WAVE';
 
-  static String _text(Uint8List body) {
+  static Map<String, Object?> _object(Uint8List body) {
     try {
-      if (jsonDecode(utf8.decode(body)) case {'text': final String text}
-          when text.trim().isNotEmpty) {
-        return text;
+      if (jsonDecode(utf8.decode(body)) case final Map<String, Object?> json) {
+        return json;
       }
     } on FormatException {
       // Gleiche Antwort wie bei fehlendem Text.
+    }
+    return const {};
+  }
+
+  static String _text(Map<String, Object?> body) {
+    if (body['text'] case final String text when text.trim().isNotEmpty) {
+      return text;
     }
     throw const _HttpError(HttpStatus.badRequest, '{"text": "..."} erwartet');
   }

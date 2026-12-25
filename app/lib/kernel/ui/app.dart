@@ -108,6 +108,9 @@ class _HomeState extends State<_Home> {
   String _tab = _today;
   int _weekOffset = 0;
   String? _message;
+
+  /// Frage und Antwort der KI, bis Kevin sie schließt.
+  String? _answer;
   Future<void> Function()? _undo;
   Timer? _messageTimer;
 
@@ -131,6 +134,7 @@ class _HomeState extends State<_Home> {
     _messageTimer?.cancel();
     _messageTimer = Timer(const Duration(seconds: 8), _hideMessage);
     setState(() {
+      _answer = null;
       _message = message;
       _undo = undo;
     });
@@ -149,6 +153,9 @@ class _HomeState extends State<_Home> {
     switch (outcome) {
       case VoiceDone(:final message, :final undo):
         _show(message, undo: undo);
+      case VoiceAnswer(:final question, :final answer):
+        _hideMessage();
+        setState(() => _answer = '$question\n\n$answer');
       case VoiceNotFound(:final message):
         _show(message);
       case VoiceUnclear(:final text):
@@ -306,6 +313,16 @@ class _HomeState extends State<_Home> {
               ])
             else if (voice == VoiceState.working)
               _bar('Moment ...', const [])
+            else if (_answer case final answer?)
+              _bar(answer, [
+                (
+                  'Schließen',
+                  () {
+                    setState(() => _answer = null);
+                    widget.voice.stopSpeaking();
+                  },
+                ),
+              ])
             else if (_message case final message?)
               _bar(message, [
                 if (_undo case final undo?)
@@ -344,7 +361,16 @@ class _HomeState extends State<_Home> {
         child: Row(
           spacing: 8,
           children: [
-            Expanded(child: Semantics(liveRegion: true, child: Text(message))),
+            Expanded(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+                ),
+                child: SingleChildScrollView(
+                  child: Semantics(liveRegion: true, child: Text(message)),
+                ),
+              ),
+            ),
             for (final (label, onPressed) in buttons)
               TextButton(onPressed: onPressed, child: Text(label)),
           ],
