@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 19: README als Übersicht
+- Was: README passt auf zwei Bildschirmseiten und verlinkt auf die Details. Anleitungen stehen unverändert in `einrichtung.md` und `bedienung.md`.
+- Nicht gebaut: eigene `overview.md` (wäre doppelt), Screenshots.
+
 ## Step 18: Fragen an die KI am Laptop
 - Was: Fragen ("Was ...", "Wie ...", "Muss ich ...", "Frag die KI ...") beantwortet ein lokales Modell. Die Antwort steht in der App und wird vorgelesen. Datum und Termine der nächsten 8 Tage gehen mit.
 - Nicht gebaut: Rückfragen mit Gedächtnis, Internet, Einstufung durch das Modell (feste Regeln reichen bisher), Termine über die KI ändern.

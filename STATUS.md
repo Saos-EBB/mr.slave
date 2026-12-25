@@ -1,6 +1,6 @@
 # Status
 
-Phase 1 ist gebaut, alle Steps committet, nichts gepusht. Weiter mit dem Morgen-Check in `README.md`.
+Phase 1, Widget, Sprache, Handy-Befehle und Fragen an die KI sind gebaut. Offene PRs: #2 bis #17. Offen für Kevin: Morgen-Check in `docs/einrichtung.md`.
 
 **Offen für Kevin:**
 - Neustart-Test, Issue #1

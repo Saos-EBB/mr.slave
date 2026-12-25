@@ -49,3 +49,4 @@
 - **Gemma 4 E4B (Q4, 5 GB) für Fragen:** Das vorhandene Gemma 26B braucht 14 GB und passt nicht neben die anderen Programme. Eigener Dienst statt `llama-router`, damit Fragen am Handy nicht das Modell von local-tile verdrängen. Nach 5 min ohne Frage wird der Speicher frei.
 - **Fragen bleiben am Laptop:** Der Voice-Server nimmt für `LLM_URL` nur 127.0.0.1 an.
 - **Fragen erkennt eine feste Regel am Satzanfang.** Das Fragezeichen zählt nicht, Whisper setzt es auch hinter Termine.
+- **Das README ist die docmode-Übersicht.** Eine `docs/overview.md` daneben stünde nur doppelt da.
