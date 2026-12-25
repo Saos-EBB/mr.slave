@@ -28,11 +28,18 @@ dart pub get
 dart run bin/voice_server.dart
 ```
 
-Er lauscht nur auf `127.0.0.1:8095`. Nach außen, nur ins eigene Tailnet:
+Er lauscht nur auf `127.0.0.1:8095`. Von unterwegs erreicht ihn das Handy über Tailscale, ohne root. `tailscale` und `tailscaled` aus dem [Linux-Paket](https://pkgs.tailscale.com/stable/#static) nach `voice-server/tailscale/` legen, dann beides als Dienst, der beim Anmelden startet:
 
 ```bash
-tailscale serve --bg 8095
+mkdir -p voice-server/tailscale/state && chmod 700 voice-server/tailscale/state
+systemctl --user enable --now "$PWD"/voice-server/systemd/miniclaw-{voice,tailscale}.service
+ts="voice-server/tailscale/tailscale --socket=$XDG_RUNTIME_DIR/miniclaw-tailscaled.sock"
+$ts up --hostname=miniclaw --accept-dns=false   # Link öffnen und anmelden
+$ts serve --bg 8095                              # braucht MagicDNS und HTTPS im Tailnet
+$ts serve status                                 # Adresse für die App
 ```
+
+Neustart nach Änderungen: `systemctl --user restart miniclaw-voice`. Log: `journalctl --user -u miniclaw-voice`.
 
 `VOICE_TEST=1` in `.env` liefert feste Antworten für alles, was noch nicht eingetragen ist.
 
@@ -79,8 +86,8 @@ In der App unter Einstellungen auf "Widget hinzufügen". Oder am Startbildschirm
 
 1. [`STATUS.md`](STATUS.md) lesen. Handy anstecken, `scripts/install.sh`, dann das Widget hinzufügen und testen.
 2. Whisper ist eingerichtet. Voice-Server starten und mit der eigenen Stimme testen.
-3. Tailscale auf Laptop und Handy einrichten, Voice-Server starten, `tailscale serve --bg 8095`.
-4. In der App unter Einstellungen die Adresse (`https://<laptop>.<tailnet>.ts.net`) eintragen. Dort steht noch `http://127.0.0.1:8095` vom Test, das Token stimmt schon.
+3. Tailscale ist eingerichtet, die Dienste laufen nach dem Anmelden am Laptop. Prüfen: `systemctl --user status miniclaw-voice miniclaw-tailscale`.
+4. Die Adresse steht schon in der App. Bei "nicht erreichbar" zuerst schauen, ob Tailscale am Handy an ist.
 5. Samsung-Akku: Einstellungen, Gerätewartung, Akku, App-Energieverwaltung. "Nicht verwendete Apps in Standby" aus, miniclaw und Tailscale zu den Apps, die nie schlafen.
 6. Neustart-Test aus [Issue #1](https://github.com/Saos-EBB/mr.slave/issues/1).
 7. Medienlautstärke am Handy aufdrehen, "Morgen um 8 Müll rausbringen" einsprechen und prüfen, ob es richtig drinsteht.

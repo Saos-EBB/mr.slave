@@ -1,0 +1,11 @@
+[Unit]
+Description=miniclaw Voice-Server (nur 127.0.0.1:8095)
+
+[Service]
+WorkingDirectory=%h/dev/mr.slave/voice-server
+ExecStart=%h/flutter/bin/dart run bin/voice_server.dart
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

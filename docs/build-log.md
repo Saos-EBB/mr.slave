@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 12: Sprache ohne Kabel
+- Was: Voice-Server und Tailscale laufen als Dienste des Benutzers. Das Handy erreicht den Server über HTTPS im eigenen Tailnet.
+- Nicht gebaut: Betrieb ohne Anmeldung am Laptop (Linger), Zugriffsregeln im Tailnet.
+
 ## Step 11: "Erinnerung um 18:10, Kind baden"
 - Was: Sätze, die mit "Erinnerung" anfangen, setzen jetzt wirklich eine Erinnerung. Vorher wurde ein Eintrag ohne Erinnerung gespeichert.
 - Nicht gebaut: automatische Erinnerung für jeden Eintrag mit Uhrzeit.

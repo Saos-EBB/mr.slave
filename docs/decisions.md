@@ -39,3 +39,4 @@
 - **Whisper large-v3-turbo-q5_0 mit Vulkan:** Das kleine Modell verstand Sätze falsch ("Müll" fehlte). Das große braucht pro Satz auf der CPU etwa 14 s, auf der Radeon etwa 3 s.
 - **Keine Wortliste (`--prompt`) für Whisper:** Bei Stille gab es damit einen Satz aus der Liste aus ("Training Bankdrücken 3 mal 8 mit 60"), das wäre als Training gespeichert worden.
 - **Release statt Debug am Handy:** Abhaken im Widget bei beendeter App dauert 3 s statt 10 s, die APK hat 20 MB statt 158 MB.
+- **Tailscale ohne root (`userspace-networking`):** Kein `sudo`, nichts global. Nachteil: Geräte im eigenen Tailnet erreichen auch andere Ports auf dem Laptop, die auf `127.0.0.1` lauschen. `--shields-up` sperrt auch `serve`, einschränken geht nur über die Zugriffsregeln im Tailscale-Konto.

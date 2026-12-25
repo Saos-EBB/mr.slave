@@ -4,7 +4,7 @@ Phase 1 ist gebaut, alle Steps committet, nichts gepusht. Weiter mit dem Morgen-
 
 **Offen für Kevin:**
 - Neustart-Test, Issue #1
-- Sprache mit eigener Stimme testen, Tailscale einrichten
+- Sprache mit eigener Stimme testen
 - Testreste in der App löschen: "Testerinnerung" (25.12.) und "Müll rausbringen" (26.12., 8:00). In Downloads liegt `miniclaw-2026-12-25.db` vom Export-Test.
 
 ## Step 0: Setup-Check
@@ -106,3 +106,10 @@ Commit: `e9fe4ce`
 `flutter test` 92/92, keine Analyse-Funde. Am Note 8 mit dem Release-Build geprüft: Testerinnerung kam um 20:52 bei beendeter App, "Erledigt" in der Benachrichtigung hakt den Eintrag ab.
 
 **Nicht getestet:** "Erinnerung um …" mit echter Stimme, Neustart des Handys (Issue #1).
+
+Commit: `574bf6f`
+
+## Step 12: Sprache ohne Kabel
+Am Note 8 geprüft: App meldet "Verbunden" über Tailscale, ohne `adb reverse`. Whisper antwortet über den Dienst.
+
+**Nicht getestet:** ob beide Dienste nach einem Laptop-Neustart von selbst kommen.
