@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 17: Bixby-Taste über das Systemprotokoll
+- Was: Der Tastenfilter aus Step 15 ist raus, miniclaw erkennt den Druck an der Meldung im Systemprotokoll. Bixby ist am Handy deaktiviert.
+- Nicht gebaut: Sprechen bei gesperrtem Handy, lang oder doppelt drücken.
+
 ## Step 16: Befehle so annehmen, wie Whisper sie schreibt
 - Was: "Teime", "Weckt mich", "Spielmusik", "Musikpause" und Anführungszeichen werden verstanden. Neu: "Öffne WhatsApp", "Mach den Browser auf".
 - Nicht gebaut: Raten bei falsch gehörten Webadressen ("orf.at" kam als "auf Art" an).

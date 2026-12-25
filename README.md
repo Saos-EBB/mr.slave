@@ -110,7 +110,18 @@ Einstellungen, "Plan einspielen (JSON)". Vorhandene Einträge bleiben, bei einem
 
 ## Bixby-Taste
 
-Am Handy unter Einstellungen, Eingabehilfe, installierte Dienste "miniclaw: Bixby-Taste" einschalten. Drücken nimmt auf, nochmal drücken schickt ab.
+Drücken nimmt auf, nochmal drücken schickt ab. Nur bei entsperrtem Handy. Einmal einrichten, Handy per USB:
+
+```
+adb shell pm disable-user --user 0 com.samsung.android.bixby.agent
+adb shell pm grant at.saos.miniclaw android.permission.READ_LOGS
+```
+
+Danach `scripts/install.sh` nochmal ausführen: Das Recht gilt erst, wenn die App neu startet.
+
+Dann am Handy unter Einstellungen, Eingabehilfe, installierte Dienste "miniclaw: Bixby-Taste" einschalten.
+
+Rückgängig: `adb shell pm enable com.samsung.android.bixby.agent` und `adb shell pm revoke at.saos.miniclaw android.permission.READ_LOGS`.
 
 ## Widget
 

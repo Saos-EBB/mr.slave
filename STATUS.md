@@ -141,3 +141,10 @@ Commit: `b7e9a33`
 `flutter test` 146/146, keine Analyse-Funde, Release-Build ok. Whisper mit Computerstimme geprüft.
 
 **Offen:** Kevin meldet, am Handy gehen nur Termine und SAOS YT, und die Bixby-Taste öffnet Bixby. Noch nicht am Handy untersucht.
+
+Commit: `6f4046e`
+
+## Step 17: Bixby-Taste über das Systemprotokoll
+`flutter test` 146/146, keine Analyse-Funde. Am Note 8 mit nachgestelltem Tastendruck geprüft: erster Druck nimmt auf, zweiter schickt ab.
+
+**Nicht getestet:** die echte Taste mit dieser Version, und ob sie nach einem Neustart des Handys noch geht.

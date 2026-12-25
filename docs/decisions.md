@@ -45,4 +45,4 @@
 - **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
 - **Drei weitere Ziele für Sprache (KI, Harness):** Fragen beantwortet ein lokales Modell. Nur Aufträge ans Harness (Claude Code) gehen an Claude, und erst nach einem OK am Handy. Reihenfolge: Handy, KI, Harness.
 - **Musik läuft immer über SAOS YT.** "Spiel <Titel>" öffnet die App nur, sie nimmt von außen noch keinen Suchbegriff an. Pause und Weiter gehen als Medientaste an die App, die zuletzt gespielt hat.
-- **Bixby-Taste über einen Bedienungshilfen-Dienst:** Der einzige Weg ohne Root. Er bekommt nur Hardware-Tasten, keine Bildschirminhalte, und reicht alle anderen Tasten durch.
+- **Bixby-Taste über das Systemprotokoll:** Samsung schickt die Taste fest an Bixby, auch wenn Bixby aus ist. Ein Tastenfilter in den Bedienungshilfen bekommt sie nie (ausprobiert). Bei deaktiviertem Bixby meldet Android jeden Druck im Systemprotokoll, darauf reagiert miniclaw. Dafür hat die App `READ_LOGS`, gesucht wird nur diese eine Zeile. Der Bedienungshilfen-Dienst hält das Mitlesen am Leben.
