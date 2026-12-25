@@ -22,6 +22,7 @@ class MiniclawApp extends StatelessWidget {
     required this.voice,
     required this.onExport,
     required this.onAddWidget,
+    required this.onOpenPlan,
     this.today = Day.today,
     super.key,
   });
@@ -31,6 +32,7 @@ class MiniclawApp extends StatelessWidget {
   final VoiceController voice;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
+  final Future<String?> Function() onOpenPlan;
   final Day Function() today;
 
   @override
@@ -54,6 +56,7 @@ class MiniclawApp extends StatelessWidget {
         voice: voice,
         onExport: onExport,
         onAddWidget: onAddWidget,
+        onOpenPlan: onOpenPlan,
         today: today,
       ),
     ),
@@ -67,6 +70,7 @@ class _Home extends StatefulWidget {
     required this.voice,
     required this.onExport,
     required this.onAddWidget,
+    required this.onOpenPlan,
     required this.today,
   });
 
@@ -75,6 +79,7 @@ class _Home extends StatefulWidget {
   final VoiceController voice;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
+  final Future<String?> Function() onOpenPlan;
   final Day Function() today;
 
   @override
@@ -265,6 +270,8 @@ class _HomeState extends State<_Home> {
           voice: widget.voice,
           onExport: widget.onExport,
           onAddWidget: widget.onAddWidget,
+          onOpenPlan: widget.onOpenPlan,
+          actions: widget.actions,
         ),
         _ => pluginTabs[_tab]!,
       },

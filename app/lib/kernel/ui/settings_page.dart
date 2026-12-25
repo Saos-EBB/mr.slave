@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../actions.dart';
+import '../plan_import.dart';
 import '../plugin/plugin_host.dart';
 import '../voice/voice.dart';
 import '../voice/voice_controller.dart';
@@ -12,6 +14,8 @@ class SettingsPage extends StatefulWidget {
     required this.voice,
     required this.onExport,
     required this.onAddWidget,
+    required this.onOpenPlan,
+    required this.actions,
     super.key,
   });
 
@@ -19,6 +23,8 @@ class SettingsPage extends StatefulWidget {
   final VoiceController voice;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
+  final Future<String?> Function() onOpenPlan;
+  final EntryActions actions;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -28,6 +34,7 @@ class _SettingsPageState extends State<SettingsPage> {
   static const _heading = TextStyle(fontWeight: FontWeight.bold);
 
   String? _status;
+  String? _planStatus;
   String? _voiceStatus;
   late final _url = TextEditingController(text: widget.voice.url);
   late final _token = TextEditingController(text: widget.voice.token);
@@ -61,6 +68,46 @@ class _SettingsPageState extends State<SettingsPage> {
       status = 'Export fehlgeschlagen: ${e.message}';
     }
     if (mounted) setState(() => _status = status);
+  }
+
+  Future<void> _importPlan() async {
+    String status;
+    try {
+      final json = await widget.onOpenPlan();
+      if (json == null) return;
+      final entries = parsePlan(json);
+      if (!mounted ||
+          !await confirm(
+            context,
+            question:
+                '${entries.length} Einträge einspielen? '
+                'Vorhandene Einträge bleiben.',
+            action: 'Einspielen',
+          )) {
+        return;
+      }
+      await widget.actions.importPlan(entries);
+      status = '${entries.length} Einträge eingespielt';
+    } on FormatException catch (e) {
+      status = e.message;
+    } on PlatformException catch (e) {
+      status = 'Datei nicht lesbar: ${e.message}';
+    }
+    if (mounted) setState(() => _planStatus = status);
+  }
+
+  Future<void> _deleteAll() async {
+    if (!await confirm(
+      context,
+      question:
+          'Wirklich alle Einträge löschen, auch Serien? Der Trainingsverlauf '
+          'bleibt.',
+      action: 'Alle löschen',
+    )) {
+      return;
+    }
+    await widget.actions.deleteAllEntries(source: 'tipp');
+    if (mounted) setState(() => _planStatus = 'Alle Einträge gelöscht');
   }
 
   @override
@@ -112,6 +159,20 @@ class _SettingsPageState extends State<SettingsPage> {
         child: const Text('Speichern und testen'),
       ),
       if (_voiceStatus case final status?)
+        Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
+      const SizedBox(height: 32),
+      const Text('Plan', style: _heading),
+      const SizedBox(height: 8),
+      OutlinedButton(
+        onPressed: _importPlan,
+        child: const Text('Plan einspielen (JSON)'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton(
+        onPressed: _deleteAll,
+        child: const Text('Alle Einträge löschen'),
+      ),
+      if (_planStatus case final status?)
         Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
       const SizedBox(height: 32),
       const Text('Daten', style: _heading),

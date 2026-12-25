@@ -7,7 +7,7 @@ import 'package:miniclaw/kernel/database.dart';
 import 'package:miniclaw/kernel/day.dart';
 import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
-import 'package:miniclaw/kernel/seed.dart';
+import 'package:miniclaw/kernel/plan_import.dart';
 import 'package:miniclaw/kernel/ui/app.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/kernel/voice/voice_controller.dart';
@@ -23,6 +23,8 @@ void main() {
   late VoiceController voice;
 
   /// Lässt echte Datenbank-Futures durchlaufen und zeichnet neu.
+  String? planFile;
+
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(
@@ -49,8 +51,8 @@ void main() {
         inMemoryDatabasePath,
       );
       actions = EntryActions(db);
-      await actions.seed(
-        parseSeed(File('../seed/seed.json').readAsStringSync()),
+      await actions.importPlan(
+        parsePlan(File('../seed/seed.json').readAsStringSync()),
       );
       plugins = await PluginHost.start(db, actions, [TrainingPlugin()]);
       voice = VoiceController(VoiceCommands(actions, plugins));
@@ -63,6 +65,7 @@ void main() {
         voice: voice,
         onExport: () async => true,
         onAddWidget: () {},
+        onOpenPlan: () async => planFile,
         today: () => tuesday,
       ),
     );
@@ -246,5 +249,36 @@ void main() {
     );
     await tap(tester, find.text('Datenbank exportieren'));
     expect(find.text('Gespeichert'), findsOneWidget);
+  });
+
+  testWidgets('Alles löschen, dann Plan einspielen', (tester) async {
+    await start(tester);
+    await tap(tester, find.bySemanticsLabel('Einstellungen'));
+    Future<void> press(String label) async {
+      await tester.dragUntilVisible(
+        find.text(label),
+        find.byType(ListView),
+        const Offset(0, -200),
+      );
+      await tap(tester, find.text(label));
+    }
+
+    await press('Alle Einträge löschen');
+    await tap(tester, find.text('Abbrechen'));
+    expect(await on(tester, tuesday), hasLength(6));
+    await press('Alle Einträge löschen');
+    await tap(tester, find.text('Alle löschen'));
+    expect(await on(tester, tuesday), isEmpty);
+
+    planFile = '[{"title": "Gym", "weekdays": [2]}, {"title": "Kaputt"}]';
+    await press('Plan einspielen (JSON)');
+    expect(find.textContaining('Eintrag 2 (Kaputt): Genau'), findsOneWidget);
+    expect(await on(tester, tuesday), isEmpty);
+
+    planFile = '[{"title": "Gym", "weekdays": [2], "points": 20}]';
+    await press('Plan einspielen (JSON)');
+    await tap(tester, find.text('Einspielen'));
+    expect(find.text('1 Einträge eingespielt'), findsOneWidget);
+    expect((await on(tester, tuesday)).single.entry.title, 'Gym');
   });
 }

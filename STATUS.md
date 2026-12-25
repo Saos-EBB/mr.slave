@@ -113,3 +113,10 @@ Commit: `574bf6f`
 Am Note 8 geprüft: App meldet "Verbunden" über Tailscale, ohne `adb reverse`. Whisper antwortet über den Dienst.
 
 **Nicht getestet:** ob beide Dienste nach einem Laptop-Neustart von selbst kommen.
+
+Commit: `4b66afa`
+
+## Step 13: Plan als JSON
+`flutter test` 101/101, keine Analyse-Funde. Am Note 8 geprüft: Export, dann alle Einträge gelöscht. Liste bleibt nach Neustart der App leer, keine Erinnerung mehr geplant.
+
+**Nicht getestet:** "Plan einspielen" mit einer echten Datei am Handy.

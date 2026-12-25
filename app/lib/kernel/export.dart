@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -20,4 +21,10 @@ Future<bool> exportDatabase(Database db) async {
     'bytes': bytes,
   });
   return saved ?? false;
+}
+
+/// Lässt eine Plan-Datei wählen. `null`, wenn abgebrochen wurde.
+Future<String?> openPlanFile() async {
+  final bytes = await _channel.invokeMethod<Uint8List>('open');
+  return bytes == null ? null : utf8.decode(bytes);
 }

@@ -31,9 +31,8 @@ class EntryActions extends ChangeNotifier {
         return (created, EntryCreated(created));
       });
 
-  /// Legt die Startdaten an, aber nur in einer leeren Datenbank.
-  Future<void> seed(List<Entry> entries) => _change((txn) async {
-    if ((await txn.query('entry', limit: 1)).isNotEmpty) return (null, null);
+  /// Legt alle Einträge eines Plans an, oder bei einem Fehler keinen.
+  Future<void> importPlan(List<Entry> entries) => _change((txn) async {
     for (final entry in entries) {
       await _create(txn, entry, seedSource);
     }
@@ -46,6 +45,18 @@ class EntryActions extends ChangeNotifier {
   /// Soft Delete.
   Future<void> deleteEntry(String id, {required String source}) =>
       _changeEntry(id, {'deletedAt': _now()}, source);
+
+  /// Soft Delete für alle Einträge. Verlauf und Plugin-Daten bleiben.
+  Future<void> deleteAllEntries({required String source}) => _change((
+    txn,
+  ) async {
+    final now = _now();
+    for (final row in await txn.query('entry', where: 'deletedAt IS NULL')) {
+      final after = {...row, 'deletedAt': now, 'updatedAt': now};
+      await _write(txn, 'entry', row['id']! as String, after, source);
+    }
+    return (null, null);
+  });
 
   /// Erneutes Abhaken ersetzt nur die Werte.
   Future<void> completeEntry(
@@ -85,7 +96,7 @@ class EntryActions extends ChangeNotifier {
   }) => _setException(id, day, to, source);
 
   /// Nimmt die letzte Änderung zurück, mehrmals aufgerufen Schritt für Schritt.
-  /// Startdaten bleiben. `false`, wenn nichts mehr da ist.
+  /// Ein eingespielter Plan bleibt. `false`, wenn nichts mehr da ist.
   Future<bool> undoLast() => _change((txn) async {
     final rows = await txn.query(
       'changelog',

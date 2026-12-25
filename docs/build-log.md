@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 13: Plan als JSON
+- Was: "Plan einspielen (JSON)" und "Alle Einträge löschen" in den Einstellungen. Die App startet jetzt leer, `seed.json` wird nicht mehr von selbst eingespielt.
+- Nicht gebaut: Plan als JSON ausgeben, doppelte Einträge erkennen.
+
 ## Step 12: Sprache ohne Kabel
 - Was: Voice-Server und Tailscale laufen als Dienste des Benutzers. Das Handy erreicht den Server über HTTPS im eigenen Tailnet.
 - Nicht gebaut: Betrieb ohne Anmeldung am Laptop (Linger), Zugriffsregeln im Tailnet.

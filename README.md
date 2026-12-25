@@ -78,6 +78,26 @@ Dann in `.env`: `WHISPER_BIN` auf `build-vulkan/bin/whisper-cli`, `WHISPER_MODEL
 
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 
+## Plan als JSON
+
+Einstellungen, "Plan einspielen (JSON)". Vorhandene Einträge bleiben, bei einem Fehler wird nichts übernommen. Beispiel: [`seed/seed.json`](seed/seed.json).
+
+```json
+[
+  {"title": "Gym", "tag": "training", "weekdays": [2, 4], "time": "20:00", "durationMin": 120, "remindMin": 30},
+  {"title": "Zahnarzt", "kind": "termin", "date": "2027-01-05", "time": "09:15", "remindMin": 60, "note": "Befund mitnehmen"}
+]
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `title` | Pflicht |
+| `weekdays` oder `date` | genau eines: Serie (1 = Montag bis 7 = Sonntag) oder ein Tag (`JJJJ-MM-TT`) |
+| `time` oder `slot` | höchstens eines: `HH:MM` oder `morgen`, `mittag`, `nachmittag`, `abend` |
+| `remindMin` | Minuten vorher, 0 = genau zur Uhrzeit, ohne = keine Erinnerung |
+| `durationMin`, `tag`, `note`, `kind` | optional, `kind` ist `task` oder `termin` |
+| `pluginRef` | verbindet mit einem Plugin, zum Beispiel `{"pluginId": "training", "key": "gym"}` |
+
 ## Widget
 
 In der App unter Einstellungen auf "Widget hinzufügen". Oder am Startbildschirm lange auf eine freie Stelle drücken, Widgets, miniclaw.

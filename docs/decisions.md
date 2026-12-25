@@ -15,7 +15,6 @@
 - **Kein Android-Backup (`allowBackup=false`):** Sonst lädt Android die Datenbank von selbst zu Google. Daten bleiben am Gerät.
 - **Rückgängig lässt den Seed in Ruhe:** Sonst würde es nach und nach die Startserien entfernen.
 - **Gym ist eine Serie mit `pluginRef = training/gym`:** Welcher Plan gilt, ergibt sich aus dem ursprünglichen Wochentag, auch wenn der Tag verschoben wurde.
-- **`app/assets/seed.json` ist ein Symlink auf `/seed`:** Flutter bündelt nur Dateien innerhalb der App.
 - **`flutter_local_notifications`:** exakte Planung, Knöpfe und Neuplanung nach Neustart in einem Paket. Verlangt `compileSdk` 37 und Desugaring.
 - **Erinnerungen einzeln für 14 Tage statt als Wiederholung:** Nur so stimmen ausgelassene, verschobene und erledigte Tage. Der Plan verlängert sich beim Öffnen der App und bei jedem Knopfdruck. Wer die App 14 Tage nicht anfasst, bekommt keine mehr.
 - **Vor einem Verkauf:** Ab Android 13 braucht es die Erlaubnis für Benachrichtigungen, ab 14 die für exakte Alarme.
@@ -40,3 +39,4 @@
 - **Keine Wortliste (`--prompt`) für Whisper:** Bei Stille gab es damit einen Satz aus der Liste aus ("Training Bankdrücken 3 mal 8 mit 60"), das wäre als Training gespeichert worden.
 - **Release statt Debug am Handy:** Abhaken im Widget bei beendeter App dauert 3 s statt 10 s, die APK hat 20 MB statt 158 MB.
 - **Tailscale ohne root (`userspace-networking`):** Kein `sudo`, nichts global. Nachteil: Geräte im eigenen Tailnet erreichen auch andere Ports auf dem Laptop, die auf `127.0.0.1` lauschen. `--shields-up` sperrt auch `serve`, einschränken geht nur über die Zugriffsregeln im Tailscale-Konto.
+- **Kein eingebauter Startplan mehr:** Kevin will die App und die Module zuerst fertig haben und den Plan dann als JSON einspielen. "Alle löschen" ist ein Soft Delete, Verlauf und Trainingsdaten bleiben in der Datenbank.

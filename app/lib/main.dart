@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'kernel/actions.dart';
@@ -9,7 +8,6 @@ import 'kernel/export.dart';
 import 'kernel/home_screen.dart';
 import 'kernel/plugin/plugin_host.dart';
 import 'kernel/reminders.dart';
-import 'kernel/seed.dart';
 import 'kernel/ui/app.dart';
 import 'kernel/voice/voice_commands.dart';
 import 'kernel/voice/voice_controller.dart';
@@ -19,9 +17,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = await openAppDatabase();
   final actions = EntryActions(db);
-  await actions.seed(
-    parseSeed(await rootBundle.loadString('assets/seed.json')),
-  );
   final plugins = await PluginHost.start(db, actions, [TrainingPlugin()]);
   final voice = VoiceController(VoiceCommands(actions, plugins));
   unawaited(voice.load());
@@ -35,6 +30,7 @@ Future<void> main() async {
       voice: voice,
       onExport: () => exportDatabase(db),
       onAddWidget: addToHomeScreen,
+      onOpenPlan: openPlanFile,
     ),
   );
 }
