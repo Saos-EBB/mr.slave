@@ -38,6 +38,10 @@ class Phone {
   Future<void> openApp(String app) =>
       _channel.invokeMethod('openApp', {'app': app});
 
+  /// Sucht [query] in [app] und spielt den ersten Treffer.
+  Future<void> playSearch(String app, String query) =>
+      _channel.invokeMethod('playSearch', {'app': app, 'query': query});
+
   /// Geht an die App, die zuletzt Musik gespielt hat.
   Future<void> pressMediaKey(MediaKey key) =>
       _channel.invokeMethod('mediaKey', {'code': key.code});

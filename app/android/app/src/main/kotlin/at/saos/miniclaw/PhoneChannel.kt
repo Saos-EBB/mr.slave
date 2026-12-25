@@ -2,6 +2,7 @@ package at.saos.miniclaw
 
 import android.Manifest
 import android.app.Activity
+import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -10,6 +11,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
 import io.flutter.plugin.common.MethodCall
@@ -30,6 +32,12 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
             "openApp" -> start(
                 result,
                 activity.packageManager.getLaunchIntentForPackage(call.argument<String>("app")!!),
+            )
+            "playSearch" -> start(
+                result,
+                Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+                    .setPackage(call.argument("app"))
+                    .putExtra(SearchManager.QUERY, call.argument<String>("query")),
             )
             "mediaKey" -> {
                 pressMediaKey(call.argument<Int>("code")!!)

@@ -180,6 +180,9 @@ void main() {
     for (final (text, question) in const [
       ('Wie hoch ist der Großglockner?', 'Wie hoch ist der Großglockner'),
       ('Muss ich morgen um 8 zum Arzt?', 'Muss ich morgen um 8 zum Arzt'),
+      ('Was ist heute los?', 'Was ist heute los'),
+      ('Und was ist morgen los?', 'Und was ist morgen los'),
+      ('Was is heute los', 'Was is heute los'),
       ('Erklär mir Photosynthese.', 'Erklär mir Photosynthese'),
       ('Frag die KI, Hauptstadt von Peru', 'Hauptstadt von Peru'),
       ('Wasser kaufen morgen', null),

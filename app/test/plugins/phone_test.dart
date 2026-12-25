@@ -38,6 +38,10 @@ class FakePhone extends Phone {
   }
 
   @override
+  Future<void> playSearch(String app, String query) async =>
+      calls.add('play $app $query');
+
+  @override
   Future<void> pressMediaKey(MediaKey key) async =>
       calls.add('key ${key.name}');
 
@@ -114,7 +118,9 @@ void main() {
     ('Mach den Browser auf.', 'app com.brave.browser'),
     ('Spiel Musik.', 'app dev.saos.yt'),
     ('Mach Musik an', 'app dev.saos.yt'),
-    ('Spiel Rammstein', 'app dev.saos.yt'),
+    ('Spiel Rammstein', 'play dev.saos.yt Rammstein'),
+    ('Spiele „Jeanny“ von Falco.', 'play dev.saos.yt Jeanny von Falco'),
+    ('Spiel mir das Lied Sonne ab', 'play dev.saos.yt Sonne'),
     ('Öffne youtube.com', 'app dev.saos.yt'),
     ('Pause', 'key pause'),
     ('Mach die Musik aus.', 'key pause'),

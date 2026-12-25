@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 20: "Spiel <Titel>"
+- Was: "Spiel Rammstein Sonne" sucht in SAOS YT und spielt den ersten Treffer. Braucht SAOS YT mit `MEDIA_PLAY_FROM_SEARCH` (Branch `feat/play-from-search`).
+- Nicht gebaut: Auswahl zwischen mehreren Treffern, Interpret und Titel getrennt.
+
 ## Step 19: README als Übersicht
 - Was: README passt auf zwei Bildschirmseiten und verlinkt auf die Details. Anleitungen stehen unverändert in `einrichtung.md` und `bedienung.md`.
 - Nicht gebaut: eigene `overview.md` (wäre doppelt), Screenshots.

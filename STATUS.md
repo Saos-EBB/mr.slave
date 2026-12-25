@@ -1,6 +1,6 @@
 # Status
 
-Phase 1, Widget, Sprache, Handy-Befehle und Fragen an die KI sind gebaut. Offene PRs: #2 bis #17. Offen für Kevin: Morgen-Check in `docs/einrichtung.md`.
+Phase 1, Widget, Sprache, Handy-Befehle und Fragen an die KI sind gebaut und in `main`. Offen für Kevin: Morgen-Check in `docs/einrichtung.md`.
 
 **Offen für Kevin:**
 - Neustart-Test, Issue #1
@@ -156,3 +156,10 @@ Commit: `72946e7`
 App 150/150 Tests, Server 8/8, keine Analyse-Funde. 16 echte Fragen an Gemma 4 E4B: 2 bis 6 s pro Antwort.
 
 **Nicht getestet:** Fragen mit echter Stimme vom Handy. Mit geladenem Modell ist der Auslagerungsspeicher am Laptop voll, frei bleiben etwa 7 GB RAM.
+
+Commit: `63f6c6d`
+
+## Step 20: "Spiel <Titel>"
+App 152/152 Tests. Am Note 8: SAOS YT nimmt den Suchbegriff an und spielt den ersten Treffer, frisch gestartet und schon offen.
+
+**Nicht getestet:** mit echter Stimme.

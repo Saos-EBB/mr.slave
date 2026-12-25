@@ -20,7 +20,7 @@ Plugin "Handy":
 - "Ruf Mama an" (öffnet das Telefon, auf Grün tippst du)
 - "Schreib Mama: Ich komme später" (öffnet WhatsApp mit dem Text, senden tust du)
 - "Lies WhatsApp vor" (neue Nachrichten, braucht einmal den Benachrichtigungszugriff)
-- "Spiel Musik", "Pause", "Musik weiter", "Nächstes Lied" (immer über SAOS YT)
+- "Spiel Rammstein Sonne" (erster Treffer), "Spiel Musik", "Pause", "Musik weiter", "Nächstes Lied" (immer über SAOS YT)
 - "Öffne orf.at", "Such nach Wetter Linz"
 - "Weck mich um 7 Uhr", "Timer 10 Minuten"
 

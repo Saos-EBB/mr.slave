@@ -74,7 +74,11 @@ class PhonePlugin extends MiniclawPlugin {
       r'musik(?: (?:an|ab))?$',
       (_) => _openMusic(),
     ),
-    _command(r'^spiele? (?:mir )?(?:bitte )?(.+?)(?: ab)?$', _playTitle),
+    _command(
+      r'^spiele? (?:mir )?(?:bitte )?(?:(?:das |den )?(?:lied|song|titel) )?'
+      r'(.+?)(?: ab)?$',
+      _playTitle,
+    ),
     _command(
       r'^(?:öffne|geh auf) (?:https?://)?(?:www\.|m\.|music\.)?youtube\.com$',
       (_) => _openMusic(),
@@ -139,12 +143,11 @@ class PhonePlugin extends MiniclawPlugin {
     return 'SAOS YT ist offen';
   }
 
-  /// SAOS YT nimmt von außen noch keinen Suchbegriff an.
   Future<String?> _playTitle(RegExpMatch m) async {
     // "Spiel mit dem Kleinen morgen um 10" ist ein Eintrag.
     if (parseCommand(m[0]!, now()) != null) return null;
-    await phone.openApp(_saosYt);
-    return 'SAOS YT ist offen, bitte dort nach ${m[1]} suchen';
+    await phone.playSearch(_saosYt, m[1]!);
+    return 'Spiele ${m[1]}';
   }
 
   Future<String> _call(RegExpMatch m) async {
