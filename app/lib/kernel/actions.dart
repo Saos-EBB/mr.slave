@@ -1,33 +1,32 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'day.dart';
 import 'entry.dart';
 
 /// Die einzige Schicht, die Einträge ändert. UI, Voice und Plugins gehen hier
-/// durch. Jede Änderung landet in derselben Transaktion im Changelog.
-class EntryActions {
+/// durch. Jede Änderung landet in derselben Transaktion im Changelog, danach
+/// werden die Listener benachrichtigt.
+class EntryActions extends ChangeNotifier {
   EntryActions(this._db);
 
   final Database _db;
 
+  static const seedSource = 'seed';
+
   Future<Entry> createEntry(Entry entry, {required String source}) =>
-      _db.transaction((txn) async {
-        final id = _newId();
-        final now = _now();
-        final row = {
-          'id': id,
-          ...entry.toRow(),
-          'source': source,
-          'createdAt': now,
-          'updatedAt': now,
-          'deletedAt': null,
-        };
-        await _write(txn, 'entry', id, row, source);
-        return Entry.fromRow(row);
-      });
+      _change((txn) => _create(txn, entry, source));
+
+  /// Legt die Startdaten an, aber nur in einer leeren Datenbank.
+  Future<void> seed(List<Entry> entries) => _change((txn) async {
+    if ((await txn.query('entry', limit: 1)).isNotEmpty) return;
+    for (final entry in entries) {
+      await _create(txn, entry, seedSource);
+    }
+  });
 
   Future<void> updateEntry(Entry entry, {required String source}) =>
       _changeEntry(entry.id, entry.toRow(), source);
@@ -42,7 +41,7 @@ class EntryActions {
     Day day, {
     required String source,
     Map<String, Object?> value = const {},
-  }) => _db.transaction((txn) async {
+  }) => _change((txn) async {
     await _activeEntry(txn, id);
     await _upsertForDay(txn, 'completion', id, day, {
       'doneAt': _now(),
@@ -52,7 +51,7 @@ class EntryActions {
   });
 
   Future<void> uncompleteEntry(String id, Day day, {required String source}) =>
-      _db.transaction((txn) async {
+      _change((txn) async {
         final row = await _forDay(txn, 'completion', id, day);
         if (row == null) return;
         await _write(txn, 'completion', row['id']! as String, null, source);
@@ -71,9 +70,15 @@ class EntryActions {
   }) => _setException(id, day, to, source);
 
   /// Nimmt die letzte Änderung zurück, mehrmals aufgerufen Schritt für Schritt.
-  /// `false`, wenn nichts mehr da ist.
-  Future<bool> undoLast() => _db.transaction((txn) async {
-    final rows = await txn.query('changelog', orderBy: 'id DESC', limit: 1);
+  /// Startdaten bleiben. `false`, wenn nichts mehr da ist.
+  Future<bool> undoLast() => _change((txn) async {
+    final rows = await txn.query(
+      'changelog',
+      where: 'source != ?',
+      whereArgs: [seedSource],
+      orderBy: 'id DESC',
+      limit: 1,
+    );
     if (rows.isEmpty) return false;
     final change = rows.single;
     final before = change['before'] as String?;
@@ -126,11 +131,32 @@ class EntryActions {
     return byTime != 0 ? byTime : a.entry.title.compareTo(b.entry.title);
   }
 
+  Future<T> _change<T>(Future<T> Function(Transaction txn) action) async {
+    final result = await _db.transaction(action);
+    notifyListeners();
+    return result;
+  }
+
+  Future<Entry> _create(Transaction txn, Entry entry, String source) async {
+    final id = _newId();
+    final now = _now();
+    final row = {
+      'id': id,
+      ...entry.toRow(),
+      'source': source,
+      'createdAt': now,
+      'updatedAt': now,
+      'deletedAt': null,
+    };
+    await _write(txn, 'entry', id, row, source);
+    return Entry.fromRow(row);
+  }
+
   Future<void> _changeEntry(
     String id,
     Map<String, Object?> changes,
     String source,
-  ) => _db.transaction((txn) async {
+  ) => _change((txn) async {
     final before = await _activeEntry(txn, id);
     await _write(txn, 'entry', id, {
       ...before,
@@ -140,7 +166,7 @@ class EntryActions {
   });
 
   Future<void> _setException(String id, Day day, Day? to, String source) =>
-      _db.transaction((txn) async {
+      _change((txn) async {
         final entry = Entry.fromRow(await _activeEntry(txn, id));
         if (!entry.weekdays.contains(day.weekday)) {
           throw ArgumentError(

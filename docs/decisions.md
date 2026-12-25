@@ -10,3 +10,9 @@
 - **`timezone`:** Dart kennt nur UTC und die Zone des Geräts, wir brauchen fest `Europe/Vienna`.
 - **Rückgängig entfernt den Changelog-Eintrag:** So geht mehrmaliges Rückgängig Schritt für Schritt zurück. Ein Wiederherstellen gibt es dafür nicht.
 - **Verschobene Serientage behalten ihren ursprünglichen Tag als Schlüssel:** Sonst kollidiert ein auf Donnerstag verschobenes Gym mit dem Gym am Donnerstag.
+- **`material_ui`:** Material-Widgets, kommt mit der Flutter-Vorlage und bringt die deutschen Texte mit.
+- **Export ohne Paket:** Der Speichern-Dialog von Android braucht nur etwas Kotlin in `MainActivity`. Die Datei wird in einer exklusiven Transaktion gelesen, weil `VACUUM INTO` auf Android 9 fehlt (SQLite zu alt).
+- **Kein Android-Backup (`allowBackup=false`):** Sonst lädt Android die Datenbank von selbst zu Google. Daten bleiben am Gerät.
+- **Rückgängig lässt den Seed in Ruhe:** Sonst würde es nach und nach die Startserien entfernen.
+- **Gym ist eine Serie mit `pluginRef = training/gym`:** Welcher Plan gilt, ergibt sich aus dem ursprünglichen Wochentag, auch wenn der Tag verschoben wurde.
+- **`app/assets/seed.json` ist ein Symlink auf `/seed`:** Flutter bündelt nur Dateien innerhalb der App.

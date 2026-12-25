@@ -1,13 +1,22 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite/sqflite.dart';
 
-void main() => runApp(const MiniclawApp());
+import 'kernel/actions.dart';
+import 'kernel/database.dart';
+import 'kernel/export.dart';
+import 'kernel/seed.dart';
+import 'kernel/ui/app.dart';
 
-class MiniclawApp extends StatelessWidget {
-  const MiniclawApp({super.key});
-
-  @override
-  Widget build(BuildContext context) => const MaterialApp(
-    title: 'miniclaw',
-    home: Scaffold(body: Center(child: Text('miniclaw'))),
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final db = await openKernelDatabase(
+    databaseFactory,
+    '${await getDatabasesPath()}/miniclaw.db',
   );
+  final actions = EntryActions(db);
+  await actions.seed(
+    parseSeed(await rootBundle.loadString('assets/seed.json')),
+  );
+  runApp(MiniclawApp(actions: actions, onExport: () => exportDatabase(db)));
 }

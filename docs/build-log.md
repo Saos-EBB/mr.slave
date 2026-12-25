@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 3: Kernel-UI
+- Was: Heute, Woche, Bearbeiten, Einstellungen mit Export, Rückgängig-Leiste, Seed aus `KEVIN.md`.
+- Nicht gebaut: Plugins an/aus (Step 5), Voice-URL und Token (Step 6), Export-Paket.
+
 ## Step 2: Kernel-Daten
 - Was: Schema v1, `Entry`, `Day` (Wien, sicher bei Zeitumstellung), `EntryActions` mit Changelog und Rückgängig, einzelne Serientage auslassen und verschieben.
 - Nicht gebaut: Event-Bus (Step 5), Seed und Export (Step 3), `uuid`-Paket.

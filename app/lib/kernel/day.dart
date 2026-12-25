@@ -12,24 +12,27 @@ extension type const Day._(String iso) {
   factory Day(int year, int month, int day) =>
       Day._(DateTime.utc(year, month, day).toIso8601String().substring(0, 10));
 
+  factory Day.today() => Day.fromDate(tz.TZDateTime.now(vienna));
+
   factory Day.parse(String iso) {
-    final day = Day._fromDate(DateTime.parse('${iso}T00:00:00Z'));
+    final day = Day.fromDate(DateTime.parse('${iso}T00:00:00Z'));
     if (day.iso != iso) throw FormatException('Ungültiger Tag', iso);
     return day;
   }
 
-  factory Day._fromDate(DateTime d) => Day(d.year, d.month, d.day);
+  /// Nimmt nur Jahr, Monat und Tag, so wie sie in [d] stehen.
+  factory Day.fromDate(DateTime d) => Day(d.year, d.month, d.day);
 
-  DateTime get _utc => DateTime.parse('${iso}T00:00:00Z');
+  DateTime get utc => DateTime.parse('${iso}T00:00:00Z');
 
   /// Montag = 1.
-  int get weekday => _utc.weekday;
+  int get weekday => utc.weekday;
 
-  Day addDays(int days) => Day._fromDate(_utc.add(Duration(days: days)));
+  Day addDays(int days) => Day.fromDate(utc.add(Duration(days: days)));
 
   /// Zeitpunkt von [time] (HH:MM) an diesem Tag in Wien.
   tz.TZDateTime at(String time) {
-    final d = _utc;
+    final d = utc;
     final [hour, minute] = time.split(':').map(int.parse).toList();
     return tz.TZDateTime(vienna, d.year, d.month, d.day, hour, minute);
   }
