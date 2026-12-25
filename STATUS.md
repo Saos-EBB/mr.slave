@@ -134,3 +134,10 @@ Commit: `92179b0`
 `flutter test` 139/139, keine Analyse-Funde. Am Note 8 installiert, der Dienst steht in den Eingabehilfen.
 
 **Nicht getestet:** die Taste selbst, und ob sich Bixby trotzdem mit öffnet.
+
+Commit: `b7e9a33`
+
+## Step 16: Befehle so annehmen, wie Whisper sie schreibt
+`flutter test` 146/146, keine Analyse-Funde, Release-Build ok. Whisper mit Computerstimme geprüft.
+
+**Offen:** Kevin meldet, am Handy gehen nur Termine und SAOS YT, und die Bixby-Taste öffnet Bixby. Noch nicht am Handy untersucht.

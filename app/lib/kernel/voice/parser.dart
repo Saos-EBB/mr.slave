@@ -61,9 +61,10 @@ String _name(String spoken) => spoken.replaceFirst(
   '',
 );
 
-/// Ohne Satzzeichen am Ende und doppelte Leerzeichen. Der Punkt in "am 3.1."
+/// Ohne Anführungszeichen, Satzzeichen am Ende und doppelte Leerzeichen. Der Punkt in "am 3.1."
 /// gehört zum Datum und bleibt.
 String cleanSpoken(String text) => text
+    .replaceAll(RegExp('[»«„“”"]'), '')
     .trim()
     .replaceAll(RegExp(r'\s+'), ' ')
     .replaceFirst(RegExp(r'[!?,;]+$'), '')

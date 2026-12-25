@@ -16,6 +16,7 @@ class PhonePlugin extends MiniclawPlugin {
   static tz.TZDateTime _now() => tz.TZDateTime.now(vienna);
 
   static const _whatsApp = 'com.whatsapp';
+  static const _browser = 'com.brave.browser';
   static const _saosYt = 'dev.saos.yt';
 
   /// Etwa eine Minute Vorlesen.
@@ -36,20 +37,20 @@ class PhonePlugin extends MiniclawPlugin {
       _readMessages,
     ),
     _command(
-      r'^(?:schreibe?|schicke?) (?:bitte )?(?:eine )?'
+      r'^(?:schreibe?|schicke?),? (?:bitte )?(?:eine )?'
       r'(?:(?:whats ?app|nachricht)(?:[- ]nachricht)? )?(?:an )?(.+)$',
       _writeMessage,
     ),
     // Musik läuft immer über SAOS YT.
     for (final (pattern, key, message) in const [
       (
-        r'(?:(?:musik|lied) )?(?:pause|stopp?)|(?:pausiere?|stoppe?) (?:die )?'
+        r'(?:(?:musik|lied)[- ]?)?(?:pause|stopp?)|(?:pausiere?|stoppe?) (?:die )?'
             r'musik|(?:mach )?(?:die )?musik (?:aus|anhalten)',
         MediaKey.pause,
         'Musik ist aus',
       ),
       (
-        r'(?:musik )?weiter(?:spielen)?|spiele? weiter',
+        r'(?:musik[- ]?)?weiter(?:spielen)?|spiele? weiter',
         MediaKey.play,
         'Musik läuft weiter',
       ),
@@ -69,7 +70,7 @@ class PhonePlugin extends MiniclawPlugin {
         return message;
       }),
     _command(
-      r'^(?:(?:spiele?|mach) (?:mir )?(?:bitte )?(?:die |etwas )?)?'
+      r'^(?:(?:spiele?|mach)[- ]?(?:mir )?(?:bitte )?(?:die |etwas )?)?'
       r'musik(?: (?:an|ab))?$',
       (_) => _openMusic(),
     ),
@@ -78,6 +79,15 @@ class PhonePlugin extends MiniclawPlugin {
       r'^(?:öffne|geh auf) (?:https?://)?(?:www\.|m\.|music\.)?youtube\.com$',
       (_) => _openMusic(),
     ),
+    for (final (pattern, app, name) in const [
+      ('whats ?app', _whatsApp, 'WhatsApp'),
+      ('browser|brave|internet', _browser, 'Der Browser'),
+    ])
+      _command('^(?:(?:öffne|starte) (?:den |das )?(?:$pattern)'
+          '|mach (?:den |das )?(?:$pattern) auf)\$', (_) async {
+        await phone.openApp(app);
+        return '$name ist offen';
+      }),
     // Whisper schreibt den Namen nach Gehör.
     _command(
       r'^(?:öffne|starte) (?:die )?(?:saos|saus|sauce|chaos|youtube|yt)'
@@ -97,7 +107,7 @@ class PhonePlugin extends MiniclawPlugin {
       return 'Suche nach ${m[1]}';
     }),
     _command(
-      '^(?:weck mich|(?:stelle? |mach |setze? )?(?:mir )?(?:bitte )?'
+      '^(?:weckt? mich|(?:stelle? |mach |setze? )?(?:mir )?(?:bitte )?'
       '(?:einen |den )?(?:wecker|alarm)(?: stellen)?)'
       '(?: (?:auf|für))?(?: (morgen)(?: früh)?)?(?: (?:um|auf))? '
       '(halb )?($numberPattern)(?:[:.](\\d{2}))?(?: uhr(?: (\\d{1,2}))?)?'
@@ -106,7 +116,7 @@ class PhonePlugin extends MiniclawPlugin {
     ),
     _command(
       '^(?:stelle? |mach |starte |setze? )?(?:mir )?(?:bitte )?(?:einen )?'
-      'timer (?:auf |für |von )?($numberPattern) '
+      '(?:timer|teimer?|taimer) (?:auf |für |von )?($numberPattern) '
       r'(sekunden?|minuten?|stunden?)(?: stellen)?$',
       _setTimer,
     ),

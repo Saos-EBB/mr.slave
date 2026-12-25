@@ -100,6 +100,17 @@ void main() {
     ('Schreibe Max auf WhatsApp hallo', '$wa/431234?text=Hallo'),
     ('Öffne SAOS YT.', 'app dev.saos.yt'),
     ('Öffne YouTube', 'app dev.saos.yt'),
+    // So schreibt Whisper die Befehle wirklich.
+    ('Teime eine Minute.', 'timer 60'),
+    ('Weckt mich um sieben Uhr.', 'alarm 7:0'),
+    (
+      '»Schreib, Mama, ich komme später.«',
+      '$wa/436641234567?text=Ich+komme+sp%C3%A4ter',
+    ),
+    ('Spielmusik', 'app dev.saos.yt'),
+    ('Musikpause.', 'key pause'),
+    ('Öffne WhatsApp.', 'app com.whatsapp'),
+    ('Mach den Browser auf.', 'app com.brave.browser'),
     ('Spiel Musik.', 'app dev.saos.yt'),
     ('Mach Musik an', 'app dev.saos.yt'),
     ('Spiel Rammstein', 'app dev.saos.yt'),

@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 16: Befehle so annehmen, wie Whisper sie schreibt
+- Was: "Teime", "Weckt mich", "Spielmusik", "Musikpause" und Anführungszeichen werden verstanden. Neu: "Öffne WhatsApp", "Mach den Browser auf".
+- Nicht gebaut: Raten bei falsch gehörten Webadressen ("orf.at" kam als "auf Art" an).
+
 ## Step 15: Bixby-Taste
 - Was: Die Bixby-Taste öffnet miniclaw und nimmt auf, der zweite Druck schickt ab. Einschalten in den Eingabehilfen, "miniclaw: Bixby-Taste".
 - Nicht gebaut: Sprechen bei gesperrtem Handy, lang drücken, doppelt drücken.
