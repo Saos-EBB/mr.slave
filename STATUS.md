@@ -6,6 +6,7 @@ Phase 1, Widget, Sprache, Handy-Befehle und Fragen an die KI sind gebaut. Offene
 - Neustart-Test, Issue #1
 - Sprache mit eigener Stimme testen
 - Testreste in der App löschen: "Testerinnerung" (25.12.) und "Müll rausbringen" (26.12., 8:00). In Downloads liegt `miniclaw-2026-12-25.db` vom Export-Test.
+Nächster Step: 1 (Gerüst)
 
 ## Step 0: Setup-Check
 Getestet mit `scripts/setup-check.sh`:
