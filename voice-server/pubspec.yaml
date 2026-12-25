@@ -1,0 +1,11 @@
+name: voice_server
+description: Sprache zu Text und Text zu Sprache für miniclaw.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
