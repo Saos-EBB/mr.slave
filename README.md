@@ -15,7 +15,7 @@ export PATH="$HOME/flutter/bin:$HOME/Android/Sdk/platform-tools:$PATH"
 scripts/setup-check.sh
 cd app
 flutter analyze && flutter test
-flutter build apk --debug --target-platform android-arm64
+flutter build apk --release --target-platform android-arm64
 ../scripts/install.sh
 ```
 

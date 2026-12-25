@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 10: Release-Build
+- Was: Am Handy läuft jetzt der Release-Build. `keep.xml` hält das Symbol der Benachrichtigung, das der Build sonst entfernt.
+- Nicht gebaut: eigener Signaturschlüssel (weiter der Debug-Schlüssel, deshalb bleiben die Daten beim Update erhalten).
+
 ## Step 9: Whisper
 - Was: whisper.cpp v1.9.6 mit Vulkan, Modell large-v3-turbo-q5_0, Parser versteht "am 3, Jänner", `install.sh` verbindet das Handy mit dem Voice-Server.
 - Nicht gebaut: Wortliste für Whisper (siehe Decisions), dauerhaft geladener `whisper-server`, Autostart des Voice-Servers.

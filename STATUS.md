@@ -3,7 +3,7 @@
 Phase 1 ist gebaut, alle Steps committet, nichts gepusht. Weiter mit dem Morgen-Check in `README.md`.
 
 **Offen für Kevin:**
-- Widget am Handy testen: `scripts/install.sh`, dann Einstellungen, "Widget hinzufügen"
+- Schauen, ob die Erinnerung heute (25.12.) um 22:30 kommt, die erste mit dem Release-Build
 - Neustart-Test, Issue #1
 - Sprache mit eigener Stimme testen, Tailscale einrichten
 - Testreste in der App löschen: "Testerinnerung" (25.12.) und "Müll rausbringen" (26.12., 8:00). In Downloads liegt `miniclaw-2026-12-25.db` vom Export-Test.
@@ -93,3 +93,10 @@ Commit: `675278b`
 Getestet: sechs Aufnahmen über den laufenden Server (`/stt`), je etwa 3 s, die fünf Sätze richtig, Stille ergibt "Amen." und landet im Formular. `flutter test` 87/87, voice-server 6/6, beide ohne Analyse-Funde.
 
 **Nicht getestet:** echte Stimme übers Handy-Mikro. Die Aufnahmen kamen von Piper. "Gym" und ein kurzes "Küche erledigt" wurden dabei falsch verstanden.
+
+Commit: `b1412c7`
+
+## Step 10: Release-Build
+Am Note 8 geprüft: Widget zeigt die offenen Einträge, Abhaken bei beendeter App (3 s), Tipp öffnet die App, 26 Erinnerungen geplant, Voice-Server erreichbar.
+
+**Nicht getestet:** ob eine Erinnerung mit dem Release-Build wirklich erscheint. Geplant ist sie.
