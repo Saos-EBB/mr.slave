@@ -16,3 +16,6 @@
 - **Rückgängig lässt den Seed in Ruhe:** Sonst würde es nach und nach die Startserien entfernen.
 - **Gym ist eine Serie mit `pluginRef = training/gym`:** Welcher Plan gilt, ergibt sich aus dem ursprünglichen Wochentag, auch wenn der Tag verschoben wurde.
 - **`app/assets/seed.json` ist ein Symlink auf `/seed`:** Flutter bündelt nur Dateien innerhalb der App.
+- **`flutter_local_notifications`:** exakte Planung, Knöpfe und Neuplanung nach Neustart in einem Paket. Verlangt `compileSdk` 37 und Desugaring.
+- **Erinnerungen einzeln für 14 Tage statt als Wiederholung:** Nur so stimmen ausgelassene, verschobene und erledigte Tage. Der Plan verlängert sich beim Öffnen der App und bei jedem Knopfdruck. Wer die App 14 Tage nicht anfasst, bekommt keine mehr.
+- **Vor einem Verkauf:** Ab Android 13 braucht es die Erlaubnis für Benachrichtigungen, ab 14 die für exakte Alarme.

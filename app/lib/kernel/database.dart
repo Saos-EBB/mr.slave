@@ -14,6 +14,13 @@ Future<Database> openKernelDatabase(DatabaseFactory factory, String path) =>
       ),
     );
 
+/// Die Datenbank der App. Nicht schließen: Android teilt sich eine Verbindung
+/// zwischen der App und dem Hintergrund der Benachrichtigungen.
+Future<Database> openAppDatabase() async => openKernelDatabase(
+  databaseFactory,
+  '${await getDatabasesPath()}/miniclaw.db',
+);
+
 const _schemaV1 = [
   '''
   CREATE TABLE entry (

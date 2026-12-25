@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 4: Erinnerungen
+- Was: exakte Benachrichtigungen für 14 Tage im Voraus, Knöpfe "Erledigt" und "10 min später" (auch bei beendeter App), Abgleich nach jeder Änderung. Uhrzeit zum Eintippen, Schrift nie unter Faktor 1,0.
+- Nicht gebaut: Berechtigungen für Android 13+, eigene Töne, Erinnerung ohne Uhrzeit.
+
 ## Step 3: Kernel-UI
 - Was: Heute, Woche, Bearbeiten, Einstellungen mit Export, Rückgängig-Leiste, Seed aus `KEVIN.md`.
 - Nicht gebaut: Plugins an/aus (Step 5), Voice-URL und Token (Step 6), Export-Paket.

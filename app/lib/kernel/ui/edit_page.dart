@@ -139,6 +139,9 @@ class _EditPageState extends State<EditPage> {
         .toList();
     final picked = await showTimePicker(
       context: context,
+      initialEntryMode: TimePickerEntryMode.input,
+      // Sonst muss man die vorbelegten Ziffern erst löschen.
+      emptyInitialInput: true,
       initialTime: TimeOfDay(hour: hour, minute: minute),
     );
     if (picked == null) return;

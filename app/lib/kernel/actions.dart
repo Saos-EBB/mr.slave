@@ -17,6 +17,9 @@ class EntryActions extends ChangeNotifier {
 
   static const seedSource = 'seed';
 
+  /// Nach Änderungen von außen (Benachrichtigung, neuer Tag) neu laden.
+  void reload() => notifyListeners();
+
   Future<Entry> createEntry(Entry entry, {required String source}) =>
       _change((txn) => _create(txn, entry, source));
 

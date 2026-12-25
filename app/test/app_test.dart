@@ -145,6 +145,30 @@ void main() {
     expect(find.text('Montag, 11.1.'), findsOneWidget);
   });
 
+  testWidgets('Uhrzeit eintippen, auch bei kleiner Systemschrift', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 0.8;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await start(tester);
+    await tap(tester, find.byTooltip('Neuer Eintrag'));
+    await tester.enterText(find.byType(TextField).first, 'Zahnarzt');
+    await tap(tester, find.text('Uhrzeit'));
+    final fields = find.descendant(
+      of: find.byType(TimePickerDialog),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(fields.first, '14');
+    await tester.enterText(fields.last, '05');
+    await tap(tester, find.text('OK'));
+    await tap(tester, find.text('Speichern'));
+    final saved = await on(tester, tuesday);
+    expect(
+      saved.firstWhere((o) => o.entry.title == 'Zahnarzt').entry.time,
+      '14:05',
+    );
+  });
+
   testWidgets('Export meldet das Ergebnis', (tester) async {
     await start(tester);
     await tap(tester, find.text('Einstellungen'));

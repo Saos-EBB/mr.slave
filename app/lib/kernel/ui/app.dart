@@ -31,6 +31,10 @@ class MiniclawApp extends StatelessWidget {
     locale: const Locale('de', 'AT'),
     supportedLocales: const [Locale('de', 'AT')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    // Kleinere Systemschrift würde unter 15 rutschen, und Flutters
+    // Uhrzeitauswahl stürzt damit ab.
+    builder: (context, child) =>
+        MediaQuery.withClampedTextScaling(minScaleFactor: 1, child: child!),
     home: _Home(actions: actions, onExport: onExport, today: today),
   );
 }
@@ -54,7 +58,12 @@ class _HomeState extends State<_Home> {
   static const _tabs = ['Heute', 'Woche', 'Einstellungen'];
 
   // Beim Zurückkommen kann ein neuer Tag sein.
-  late final _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  late final _lifecycle = AppLifecycleListener(
+    onResume: () {
+      setState(() {});
+      widget.actions.reload();
+    },
+  );
   int _tab = 0;
   int _weekOffset = 0;
   String? _undoMessage;

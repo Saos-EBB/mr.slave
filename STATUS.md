@@ -1,6 +1,8 @@
 # Status
 
-Nächster Step: 4 (Erinnerungen)
+Nächster Step: 5 (Plugin-API und Training)
+
+Offen aus Step 4: Neustart-Test am Handy, Kevin muss danach entsperren.
 
 ## Step 0: Setup-Check
 Getestet mit `scripts/setup-check.sh`:
@@ -40,3 +42,14 @@ Getestet:
 - `flutter analyze` ohne Funde, `flutter test` 25/25.
 - Am Note 8: Start ohne Absturz, Heute und Woche aus dem Seed, Abhaken und Rückgängig, Bearbeiten öffnen, Export. Die exportierte Datei besteht `integrity_check` und enthält alle 14 Serien.
 - Nicht am Handy getestet, nur per Widget-Test: Anlegen, Löschen, Auslassen. Verschieben nur in den Kernel-Tests.
+
+Commit: `bb64484`
+
+## Step 4: Erinnerungen
+Getestet:
+- `flutter analyze` ohne Funde, `flutter test` 32/32.
+- Am Note 8 mit `dumpsys alarm`: 26 Alarme aus dem Seed, alle exakt (`window=0`).
+- App beendet, Erinnerung für 03:01 kam um 03:01:01. "10 min später" setzte den Alarm auf 03:11:22, er überlebte ein App-Update.
+- Uhrzeit im Eintrag geändert: Alarm sofort auf 03:06 umgestellt. "Erledigt" bei offener App: abgehakt, Liste sofort aktuell, Alarm weg.
+
+**Nicht getestet:** Neustart (`adb reboot`), "Erledigt" bei beendeter App.

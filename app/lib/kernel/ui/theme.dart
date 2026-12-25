@@ -58,6 +58,12 @@ final ThemeData appTheme = () {
       elevation: 0,
       shape: square,
     ),
+    appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
+    datePickerTheme: const DatePickerThemeData(shape: square),
+    timePickerTheme: const TimePickerThemeData(
+      shape: square,
+      hourMinuteShape: square,
+    ),
     inputDecorationTheme: const InputDecorationThemeData(
       // Flutter verkleinert die Beschriftung über dem Feld auf 75 %, bleibt 15.
       floatingLabelStyle: TextStyle(fontSize: 20),
