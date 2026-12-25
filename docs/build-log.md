@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 7: APK und README
+- Was: Debug-APK gebaut, installiert, gestartet, README mit Morgen-Check.
+- Nicht gebaut: Release-Signierung.
+
 ## Step 6: Voice
 - Was: Voice-Server mit `/stt`, `/tts`, `/health` und Test-Modus, `LaptopVoice`, regelbasierter Parser, Mikro-Knopf, Vorlesen der Bestätigung, "Heute vorlesen", Sprachbefehl fürs Training.
 - Nicht gebaut: "halb neun" und Ähnliches (geht ins Formular), Dauer-Zuhören, Neuversuche im Hintergrund.

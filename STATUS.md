@@ -1,8 +1,11 @@
 # Status
 
-Nächster Step: 7 (APK und README)
+Phase 1 ist gebaut, alle Steps committet, nichts gepusht. Weiter mit dem Morgen-Check in `README.md`.
 
-Offen aus Step 4: Neustart-Test am Handy, siehe Issue #1.
+**Offen für Kevin:**
+- Neustart-Test, Issue #1
+- Whisper und Tailscale einrichten, dann Sprache echt testen
+- Testreste in der App löschen: "Testerinnerung" (25.12.) und "Müll rausbringen" (26.12., 8:00). In Downloads liegt `miniclaw-2026-12-25.db` vom Export-Test.
 
 ## Step 0: Setup-Check
 Getestet mit `scripts/setup-check.sh`:
@@ -70,3 +73,8 @@ Getestet:
 - Am Note 8 über USB (`adb reverse`), Medien stumm: aufnehmen, eintragen, bestätigen, Vorlesen läuft im Player. Server aus: Mikro grau, "Voice-Server nicht erreichbar".
 
 **Nicht getestet:** echte Spracherkennung (Whisper fehlt, Test-Modus antwortet fest mit "morgen um 8 Müll rausbringen"), Verbindung über Tailscale, Klang der Stimme am Handy.
+
+Commit: `b882e22`
+
+## Step 7: APK
+Getestet: App `flutter test` 85/85, Voice-Server `dart test` 6/6, beide Analysen ohne Funde, `flutter build apk --debug` ok. Am Note 8 installiert und gestartet: 0 Abstürze, 0 Flutter-Fehler im Log, 26 Alarme geplant.
