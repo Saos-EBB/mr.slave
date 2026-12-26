@@ -10,6 +10,7 @@ import 'kernel/plugin/plugin_host.dart';
 import 'kernel/reminders.dart';
 import 'kernel/partner.dart';
 import 'kernel/ui/app.dart';
+import 'kernel/voice/synonyms.dart';
 import 'kernel/voice/talk_key.dart';
 import 'kernel/voice/voice_commands.dart';
 import 'kernel/voice/voice_controller.dart';
@@ -25,7 +26,9 @@ Future<void> main() async {
     TrainingPlugin(),
     PhonePlugin(partner: partner),
   ]);
-  final voice = VoiceController(VoiceCommands(actions, plugins));
+  final voice = VoiceController(
+    VoiceCommands(actions, plugins, synonyms: await Synonyms.load()),
+  );
   unawaited(voice.load());
   final reminders = await Reminders.start(actions);
   actions.addListener(reminders.sync);

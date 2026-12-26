@@ -7,6 +7,7 @@ import '../plugin/plugin_host.dart';
 import '../partner.dart';
 import '../voice/voice.dart';
 import '../voice/voice_controller.dart';
+import 'synonyms_page.dart';
 import 'widgets.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -171,6 +172,19 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () => widget.voice.setSpeaksReplies(on),
             ),
         ],
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => SynonymsPage(
+              actions: widget.voice.commands.spokenActions,
+              synonyms: widget.voice.commands.synonyms,
+            ),
+          ),
+        ),
+        child: const Text('Befehle und Synonyme'),
       ),
       const SizedBox(height: 32),
       const Text('Voice-Server', style: _heading),

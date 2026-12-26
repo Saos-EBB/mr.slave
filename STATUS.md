@@ -205,3 +205,10 @@ Commit: `90b0051`
 App 198/198 Tests, Voice-Server 9/9, keine Analyse-Funde. Zeiten am laufenden Voice-Server gemessen, ohne den Weg zum Handy. Piper belegt dauerhaft etwa 370 MB RAM.
 
 **Nicht getestet:** die gefühlte Verzögerung am Handy.
+
+Commit: `1811a70`
+
+## Step 27: Synonyme
+App 241/241 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echter Stimme.

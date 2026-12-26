@@ -56,3 +56,5 @@
 - **Rufnamen nur für eine Person:** Bei allen anderen Kontakten reicht der gespeicherte Name. Ein Rufname geht vor einem gleich benannten Kontakt.
 - **Monat statt Woche:** Kevin will einen Kalender als Raster. Die Woche ist dort eine Zeile, eine eigene Wochenansicht wäre doppelt.
 - **Piper bleibt laufen:** Das Laden der Stimme kostet etwa eine Sekunde. Dafür belegt es dauerhaft etwa 370 MB RAM. Nach einem Absturz startet es beim nächsten Text neu.
+- **Synonyme als feste Liste, nicht über das Modell:** Sie wirken sofort, sind sichtbar und machen jedes Mal dasselbe. Eigene Wörter liegen in den App-Einstellungen, nicht in der Datenbank.
+- **Mit Tag oder Uhrzeit bleibt es meist ein Eintrag:** "Morgen Fotos löschen" löscht nichts.

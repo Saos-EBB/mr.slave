@@ -36,7 +36,8 @@ class VoiceController extends ChangeNotifier {
 
   static final _repliesCommand = RegExp(
     r'^(?:(?:mach|schalte?|stelle?) )?(?:die |deine )?(?:stimme|sprachausgabe) '
-    r'(?:(an|ein)|aus|ab)$',
+    r'(?:(an|ein)|aus|ab)$'
+    r'|^(?:(?:sprich|rede?) (?:(wieder)|nicht(?: mehr)?)|sei (?:still|leise|ruhig))$',
     caseSensitive: false,
   );
 
@@ -46,6 +47,8 @@ class VoiceController extends ChangeNotifier {
   /// Warum das Mikro grau ist.
   String get hint => _hint;
   String _hint = 'Voice-Server in den Einstellungen eintragen';
+
+  VoiceCommands get commands => _commands;
 
   /// Bekommt das Ergebnis jeder Aufnahme.
   void Function(VoiceOutcome outcome)? onOutcome;
@@ -133,7 +136,7 @@ class VoiceController extends ChangeNotifier {
       if (text.trim().isEmpty) return _fail('Nichts verstanden');
       final VoiceOutcome outcome;
       if (_repliesCommand.firstMatch(cleanSpoken(text)) case final m?) {
-        final on = m[1] != null;
+        final on = (m[1] ?? m[2]) != null;
         await setSpeaksReplies(on);
         outcome = VoiceDone(on ? 'Stimme ist an' : 'Stimme ist aus');
       } else {

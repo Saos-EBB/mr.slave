@@ -48,13 +48,19 @@ VoiceCommand? parseCommand(String text, tz.TZDateTime now) {
   if (_deletePattern.firstMatch(spoken) case final m?) {
     return DeleteCommand(_name(m[1]!));
   }
+  if (_createPattern.firstMatch(spoken) case final m?) {
+    final today = Entry(title: 'heute', date: Day.fromDate(now));
+    final entry = parseEntry(m[1]!, now, like: today);
+    return entry == null ? null : CreateCommand(entry);
+  }
   final entry = parseEntry(spoken, now);
   return entry == null ? null : CreateCommand(entry);
 }
 
-/// Nur neue Einträge, `null` wie bei [parseCommand].
-Entry? parseEntry(String text, tz.TZDateTime now) =>
-    _Sentence(cleanSpoken(text), now).toEntry();
+/// Nur neue Einträge, `null` wie bei [parseCommand]. Fehlt der Tag, gilt der
+/// von [like].
+Entry? parseEntry(String text, tz.TZDateTime now, {Entry? like}) =>
+    _Sentence(cleanSpoken(text), now).toEntry(like);
 
 /// Die Frage für die KI, oder `null`. Ein Fragezeichen allein reicht nicht,
 /// Whisper setzt es auch hinter "Zahnarzt morgen um 8".
@@ -213,6 +219,7 @@ final _deletePattern = RegExp(
   r'^(?:lösche?|streiche?) (.+)$',
   caseSensitive: false,
 );
+final _createPattern = RegExp(r'^eintrag[,:]? (.+)$', caseSensitive: false);
 final _remindPattern = _words(
   '^(?:bitte )?erinner[en]? mich(?: bitte)?(?: daran)?'
   '|^(?:(?:neue|eine) )?erinnerung(?: für)?',
@@ -254,7 +261,7 @@ class _Sentence {
   String _rest;
   final tz.TZDateTime _now;
 
-  Entry? toEntry() {
+  Entry? toEntry(Entry? like) {
     final today = Day.fromDate(_now);
     final remind = _take(_remindPattern) != null;
 
@@ -282,8 +289,14 @@ class _Sentence {
     var (:date, :time, :slot) = when;
 
     if (date == null && weekdays.isEmpty) {
-      if (time == null && slot == null) return null;
-      date = today;
+      if (like != null) {
+        date = like.date;
+        weekdays = like.weekdays;
+      } else if (time == null && slot == null) {
+        return null;
+      } else {
+        date = today;
+      }
     }
     if (date != null && time != null && !date.at(time).isAfter(_now)) {
       return null;

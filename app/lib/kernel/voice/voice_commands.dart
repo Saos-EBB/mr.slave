@@ -7,6 +7,7 @@ import '../plugin/plugin.dart';
 import '../plugin/plugin_host.dart';
 import 'parser.dart';
 import 'speech.dart';
+import 'synonyms.dart';
 import 'voice.dart';
 
 sealed class VoiceOutcome {
@@ -40,12 +41,14 @@ class VoiceUnclear extends VoiceOutcome {
   final String text;
 }
 
-/// Führt erkannten Text aus. Muster der Plugins kommen vor denen des Kernels.
+/// Führt erkannten Text aus. Synonyme kommen vor dem genauen Wortlaut, Muster der Plugins kommen vor denen des Kernels.
 class VoiceCommands {
-  const VoiceCommands(this._actions, this._plugins);
+  VoiceCommands(this._actions, this._plugins, {Synonyms? synonyms})
+    : synonyms = synonyms ?? Synonyms();
 
   final EntryActions _actions;
   final PluginHost _plugins;
+  final Synonyms synonyms;
 
   static const _source = 'voice';
 
@@ -55,16 +58,62 @@ class VoiceCommands {
   /// Diese Tage kennt die KI, heute mitgezählt.
   static const _agendaDays = 8;
 
+  /// Alle Befehle mit Synonymen, für die Liste in den Einstellungen.
+  List<SpokenAction> get spokenActions => [
+    ...kernelActions,
+    for (final plugin in _plugins.active) ...plugin.spokenActions,
+  ];
+
   Future<VoiceOutcome> run(
     String text,
     tz.TZDateTime now, {
     QuestionAnswering? ai,
   }) async {
-    final spoken = cleanSpoken(text);
+    final spoken = stripFillers(cleanSpoken(text));
+    VoiceOutcome? missed;
+    for (final (action, command) in _rewritten(spoken, now)) {
+      final outcome = kernelActions.contains(action)
+          ? await _runKernel(command, now, ai)
+          : await _runPlugins(command, now);
+      switch (outcome) {
+        case null:
+          break;
+        // Ein anderes Synonym kann besser passen.
+        case VoiceNotFound():
+          missed ??= outcome;
+        default:
+          return outcome;
+      }
+    }
+    return await _runPlugins(stripPolite(spoken), now) ??
+        await _runPlugins(spoken, now) ??
+        await _runKernel(spoken, now, ai) ??
+        missed ??
+        VoiceUnclear(spoken);
+  }
+
+  /// Was [spoken] mit anderen Wörtern heißen kann.
+  Iterable<(SpokenAction, String)> _rewritten(
+    String spoken,
+    tz.TZDateTime now,
+  ) sync* {
+    final request = stripPolite(spoken);
+    final isQuestion = parseQuestion(request) != null;
+    final isEntry = parseEntry(request, now) != null;
+    for (final action in spokenActions) {
+      if (isEntry && !action.evenWithTime) continue;
+      final command = synonyms.rewrite(action, request, exactOnly: isQuestion);
+      if (command != null) yield (action, command);
+    }
+  }
+
+  Future<VoiceOutcome?> _runPlugins(String spoken, tz.TZDateTime now) async {
     for (final plugin in _plugins.active) {
-      for (final VoicePattern(:pattern, :run, :aloud) in plugin.voicePatterns) {
+      for (final VoicePattern(:pattern, :run, :aloud, :unlessEntry)
+          in plugin.voicePatterns) {
         final match = pattern.firstMatch(spoken);
         if (match == null) continue;
+        if (unlessEntry && parseCommand(spoken, now) != null) continue;
         final reply = await run(match, _plugins.contextFor(plugin));
         if (reply == null) continue;
         _actions.reload();
@@ -81,12 +130,21 @@ class VoiceCommands {
         );
       }
     }
+    return null;
+  }
+
+  /// `null`, wenn nichts passt.
+  Future<VoiceOutcome?> _runKernel(
+    String spoken,
+    tz.TZDateTime now,
+    QuestionAnswering? ai,
+  ) async {
     final today = Day.fromDate(now);
-    if (parseQuestion(text) case final question? when ai != null) {
+    if (parseQuestion(spoken) case final question? when ai != null) {
       final answer = await ai.ask(question, context: await _agenda(now));
       return VoiceAnswer(question, answer);
     }
-    switch (parseCommand(text, now)) {
+    switch (parseCommand(spoken, now)) {
       case CreateCommand(:final entry):
         await _actions.createEntry(entry, source: _source);
         return VoiceDone(createdText(entry, today), undo: _actions.undoLast);
@@ -97,7 +155,7 @@ class VoiceCommands {
       case DeleteCommand(:final query):
         return _delete(query, today);
       case null:
-        return VoiceUnclear(spoken);
+        return null;
     }
   }
 

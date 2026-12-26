@@ -5,7 +5,9 @@ import '../../kernel/day.dart';
 import '../../kernel/partner.dart';
 import '../../kernel/plugin/plugin.dart';
 import '../../kernel/voice/parser.dart';
+import '../../kernel/voice/synonyms.dart';
 import 'phone.dart';
+import 'phone_actions.dart';
 
 /// Sprachbefehle, die das Handy selbst ausführt.
 class PhonePlugin extends MiniclawPlugin {
@@ -41,6 +43,9 @@ class PhonePlugin extends MiniclawPlugin {
   String get name => 'Handy';
 
   @override
+  List<SpokenAction> get spokenActions => phoneActions;
+
+  @override
   List<VoicePattern> get voicePatterns => [
     // Whisper schreibt "ruf" auch als "ruft" oder klebt den Namen dran.
     _command(
@@ -51,6 +56,7 @@ class PhonePlugin extends MiniclawPlugin {
       r'^(?:(?:kannst du|ich (?:will|möchte|muss)|bitte|jetzt) )*'
       r'(.+?) (?:bitte )?anrufen$',
       _callIfKnown,
+      unlessEntry: true,
     ),
     _command(r'^(?:anruf|telefonat) (?:bei|an|mit) (.+)$', _call),
     _command(
@@ -100,7 +106,9 @@ class PhonePlugin extends MiniclawPlugin {
     _command(
       r'^spiele? (?:mir )?(?:bitte )?(?:(?:das |den )?(?:lied|song|titel) )?'
       r'(.+?)(?: ab)?$',
+      // "Spiel mit dem Kleinen morgen um 10".
       _playTitle,
+      unlessEntry: true,
     ),
     _command(
       r'^(?:öffne|geh auf) (?:https?://)?(?:www\.|m\.|music\.)?youtube\.com$',
@@ -157,14 +165,20 @@ class PhonePlugin extends MiniclawPlugin {
     String pattern,
     Future<String?> Function(RegExpMatch m) run, {
     bool aloud = false,
-  }) => VoicePattern(RegExp(pattern, caseSensitive: false), (m, _) async {
-    try {
-      final message = await run(m);
-      return message == null ? null : (message: message, undo: null);
-    } on PlatformException catch (e) {
-      return (message: e.message ?? 'Das hat nicht geklappt', undo: null);
-    }
-  }, aloud: aloud);
+    bool unlessEntry = false,
+  }) => VoicePattern(
+    RegExp(pattern, caseSensitive: false),
+    (m, _) async {
+      try {
+        final message = await run(m);
+        return message == null ? null : (message: message, undo: null);
+      } on PlatformException catch (e) {
+        return (message: e.message ?? 'Das hat nicht geklappt', undo: null);
+      }
+    },
+    aloud: aloud,
+    unlessEntry: unlessEntry,
+  );
 
   Future<String> _openMusic() async {
     await phone.openApp(_saosYt);
@@ -172,8 +186,6 @@ class PhonePlugin extends MiniclawPlugin {
   }
 
   Future<String?> _playTitle(RegExpMatch m) async {
-    // "Spiel mit dem Kleinen morgen um 10" ist ein Eintrag.
-    if (parseCommand(m[0]!, now()) != null) return null;
     await phone.playSearch(_saosYt, m[1]!);
     return 'Spiele ${m[1]}';
   }
@@ -195,10 +207,8 @@ class PhonePlugin extends MiniclawPlugin {
     return '${_spokenName(found.single.name)}, zum Anrufen auf Grün tippen';
   }
 
-  /// "Mama anrufen" ruft an, "morgen Mama anrufen" und "Zahnarzt anrufen"
-  /// ohne passenden Kontakt sind Einträge.
+  /// Ohne passenden Kontakt ist "Zahnarzt anrufen" kein Anruf.
   Future<String?> _callIfKnown(RegExpMatch m) async {
-    if (parseCommand(m[0]!, now()) != null) return null;
     return _find(await phone.contacts(), m[1]!).isEmpty ? null : _call(m);
   }
 

@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miniclaw/kernel/actions.dart';
 import 'package:miniclaw/kernel/database.dart';
 import 'package:miniclaw/kernel/day.dart';
+import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/partner.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
+import 'package:miniclaw/kernel/voice/synonyms.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/plugins/phone/phone.dart';
 import 'package:miniclaw/plugins/phone/phone_plugin.dart';
@@ -85,6 +87,7 @@ void main() {
           now: () => now,
         ),
       ]),
+      synonyms: Synonyms({'phone.call': 'funk ... an, beam'}),
     );
   });
 
@@ -178,6 +181,80 @@ void main() {
       expect(phone.calls, [call]);
     });
   }
+
+  for (final (text, call) in const [
+    ('Klingel mal Mama an', 'dial +436641234567'),
+    ('Klingelt Mama an.', 'dial +436641234567'),
+    ('Hey, kannst du mal bei Mama anrufen?', 'dial +436641234567'),
+    ('Telefoniere mit meiner Frau', 'dial 0664 333'),
+    ('Kannst du mich mit Mama verbinden?', 'dial +436641234567'),
+    ('Okay, verbinde mich mit Mama', 'dial +436641234567'),
+    ('Sag Mama, ich komme um 8', '$wa/436641234567?text=Ich+komme+um+8'),
+    ('Gib Schatz Bescheid, bin da', '$wa/43664333?text=Bin+da'),
+    ('Schick Mama eine Nachricht: bin da', '$wa/436641234567?text=Bin+da'),
+    ('Mucke an!', 'app dev.saos.yt'),
+    ('Kannst du die Musik ausmachen?', 'key pause'),
+    ('Ruhe!', 'key pause'),
+    ('Skip', 'key next'),
+    ('Ich will Rammstein hören', 'play dev.saos.yt Rammstein'),
+    ('Leg Sonne auf', 'play dev.saos.yt Sonne'),
+    ('WhatsApp aufmachen', 'app com.whatsapp'),
+    ('Kannst du orf.at öffnen?', 'https://orf.at'),
+    ('Ich muss morgen um 7 Mama anrufen', null),
+    ('Hol mich um 7 Uhr aus dem Bett', 'alarm 7:0'),
+    ('Eieruhr 5 Minuten', 'timer 300'),
+    ('Funk Mama an', 'dial +436641234567'),
+    ('Beam Mama', 'dial +436641234567'),
+  ]) {
+    test('Synonym: $text', () async {
+      await say(text);
+      expect(phone.calls, [?call]);
+    });
+  }
+
+  for (final (text, message) in const [
+    ('Merk dir Milch kaufen', 'Eingetragen: Milch kaufen, heute'),
+    ('Trag Zahnarzt am Montag um 8 ein', 'Eingetragen: Zahnarzt, Montag 8 Uhr'),
+    ('Pack Milch kaufen auf die Liste.', 'Eingetragen: Milch kaufen, heute'),
+    ('Schreib Milch auf die Liste', 'Eingetragen: Milch, heute'),
+    ('Vergiss nicht: Müll rausbringen', 'Eingetragen: Müll rausbringen, heute'),
+    ('Vergiss nicht morgen um 8 Müll', 'Eingetragen: Müll, morgen 8 Uhr'),
+    ('Ich muss morgen zum Arzt', 'Eingetragen: Zum Arzt, morgen'),
+    (
+      'Morgen muss ich noch die Küche putzen',
+      'Eingetragen: Die Küche putzen, morgen',
+    ),
+    ('Ich hab die Küche gemacht', 'Erledigt: Küche'),
+    ('Hak Küche ab', 'Erledigt: Küche'),
+    ('Fertig mit der Küche', 'Erledigt: Küche'),
+    ('Küche auf Montag verschieben', 'Verschoben: Küche, Montag'),
+    ('Kannst du die Küche löschen?', 'Gelöscht: Küche, heute'),
+    ('Sag Küche ab', 'Gelöscht: Küche, heute'),
+    ('Weg mit Küche', 'Gelöscht: Küche, heute'),
+    ('Morgen Fotos löschen', 'Eingetragen: Fotos löschen, morgen'),
+    ('Fotos löschen', 'nicht gefunden: Nicht gefunden: Fotos'),
+    ('Sag Bescheid morgen', 'Eingetragen: Sag Bescheid, morgen'),
+    ('Milch', 'unklar: Milch'),
+  ]) {
+    test('Synonym: $text', () async {
+      await actions.createEntry(
+        Entry(title: 'Küche', date: Day.fromDate(now)),
+        source: 'tipp',
+      );
+      expect(await say(text), message);
+      expect(phone.calls, isEmpty);
+    });
+  }
+
+  test('Jedes eingebaute Synonym führt zu seinem Befehl', () {
+    final synonyms = Synonyms();
+    for (final action in commands.spokenActions) {
+      for (final phrase in action.synonyms) {
+        final spoken = phrase.replaceAll('…', 'Xaver');
+        expect(synonyms.rewrite(action, spoken), isNotNull, reason: phrase);
+      }
+    }
+  });
 
   test('mehrere Kontakte: fragt nach, statt zu raten', () async {
     expect(

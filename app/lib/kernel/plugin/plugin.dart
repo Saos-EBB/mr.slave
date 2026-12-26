@@ -4,6 +4,7 @@ import '../actions.dart';
 import '../day.dart';
 import '../entry.dart';
 import '../events.dart';
+import '../voice/synonyms.dart';
 import 'plugin_db.dart';
 
 /// SQL-Anweisungen einer Schema-Version. Nur eigene Tabellen (`p_<id>_...`).
@@ -36,12 +37,20 @@ typedef VoiceReply = ({String message, Future<void> Function()? undo});
 
 /// Eigener Sprachbefehl. [pattern] bekommt den Satz ohne Punkt am Ende.
 class VoicePattern {
-  const VoicePattern(this.pattern, this.run, {this.aloud = false});
+  const VoicePattern(
+    this.pattern,
+    this.run, {
+    this.aloud = false,
+    this.unlessEntry = false,
+  });
 
   final RegExp pattern;
 
   /// Vorlesen ist der Sinn des Befehls, auch wenn die Stimme sonst aus ist.
   final bool aloud;
+
+  /// Mit Tag oder Uhrzeit im Satz ist es ein Eintrag und nicht dieser Befehl.
+  final bool unlessEntry;
 
   /// `null`: doch nicht gemeint, der nächste Befehl ist dran.
   final Future<VoiceReply?> Function(RegExpMatch match, PluginContext context)
@@ -98,6 +107,9 @@ abstract class MiniclawPlugin {
   List<CompletionField> completionFields(Occurrence occurrence) => const [];
 
   List<VoicePattern> get voicePatterns => const [];
+
+  /// Andere Wörter für die eigenen Sprachbefehle.
+  List<SpokenAction> get spokenActions => const [];
 
   Future<void> onEvent(KernelEvent event, PluginContext context) async {}
 }

@@ -326,6 +326,33 @@ void main() {
     expect(find.text('Anna darf auf deine Liste schreiben'), findsOneWidget);
   });
 
+  testWidgets('Eigenes Synonym speichern', (tester) async {
+    final saved = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('home_widget'),
+      (call) async {
+        saved.add((call.arguments as Map)['data']);
+        return true;
+      },
+    );
+    await start(tester);
+    await tap(tester, find.bySemanticsLabel('Einstellungen'));
+    await tap(tester, find.text('Befehle und Synonyme'));
+    final field = find.widgetWithText(TextField, 'Eigene: Abhaken');
+    await tester.dragUntilVisible(
+      field,
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.enterText(field, 'zack ... weg');
+    await tap(tester, find.text('Speichern'));
+    expect(saved, ['{"complete":"zack ... weg"}']);
+    final outcome = await tester.runAsync(
+      () => voice.commands.run('Zack Gym weg', tuesday.at('10:00')),
+    );
+    expect((outcome! as VoiceDone).message, 'Erledigt: Gym');
+  });
+
   testWidgets('Export meldet das Ergebnis', (tester) async {
     await start(tester);
     await tap(tester, find.bySemanticsLabel('Einstellungen'));

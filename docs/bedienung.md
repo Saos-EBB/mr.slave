@@ -25,6 +25,19 @@ Plugin "Handy":
 - "Öffne orf.at", "Such nach Wetter Linz"
 - "Weck mich um 7 Uhr", "Timer 10 Minuten" (oder nur "10 Minuten")
 
+## Andere Wörter
+
+Du musst die Sätze oben nicht genau treffen:
+
+- "Hey, kannst du mal Mama anrufen", "Klingel Mama an", "Sag Mama, ich komme um 8"
+- "Merk dir Milch kaufen", "Vergiss nicht: Müll rausbringen", "Pack Milch auf die Liste" (ohne Tag gilt heute)
+- "Ich hab die Küche gemacht", "Hak Küche ab", "Weg mit Zahnarzt", "Zahnarzt auf Montag verschieben"
+- "Mucke an", "Ruhe", "Skip", "Ich will Rammstein hören"
+
+Die ganze Liste steht in den Einstellungen unter "Befehle und Synonyme". Dort trägst du bei "Eigene" weitere Wörter ein, mit Beistrich getrennt. Drei Punkte stehen für den Teil, der jedes Mal anders ist: "funk ... an".
+
+## Stimme und Unklares
+
 Stimme: "Stimme aus", "Stimme an" oder in den Einstellungen. Antworten stehen dann nur am Bildschirm. Was du ausdrücklich vorlesen lässt, spricht miniclaw weiterhin.
 
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.

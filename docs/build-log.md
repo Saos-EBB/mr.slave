@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 27: Synonyme
+- Was: Jeder Befehl hat eine Liste anderer Sätze ("Klingel Mama an", "Merk dir ...", "Mucke an"). Einstellungen, "Befehle und Synonyme" zeigt sie alle und nimmt eigene dazu. Füllwörter am Anfang ("Hey", "Kannst du mal", "Ich muss") stören nicht. "Merk dir Milch kaufen" landet ohne Tag bei heute.
+- Nicht gebaut: eingebaute Sätze ausblenden, Befehle durch das Modell erraten lassen.
+
 ## Step 26: Stimme schneller und abschaltbar
 - Was: Piper bleibt am Laptop laufen. Ein kurzer Satz ist nach 0,5 s fertig statt nach 1,6 s, ein langer nach 2,1 s statt 3,7 s. "Stimme aus" und "Stimme an", auch in den Einstellungen. "Lies WhatsApp vor" und "Heute vorlesen" sprechen immer.
 - Nicht gebaut: Stimme direkt am Handy, lange Texte satzweise abspielen.

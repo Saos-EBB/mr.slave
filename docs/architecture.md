@@ -11,3 +11,4 @@ UI, Voice, Plugins  ->  EntryActions  ->  SQLite (Eintrag + Changelog, eine Tran
 - `lib/kernel/reminder_plan.dart` rechnet, `reminders.dart` spricht mit Android.
 - `lib/kernel/plugin/`: API, Registry, `PluginDb` (nur Tabellen `p_<id>_*`).
 - `lib/plugins/`: Plugins. Nur `main.dart` kennt sie beim Namen.
+- `lib/kernel/voice/synonyms.dart`: macht aus anderen Wörtern die Befehle, die Kernel und Plugins kennen. Plugins liefern ihre Liste über `spokenActions`.
