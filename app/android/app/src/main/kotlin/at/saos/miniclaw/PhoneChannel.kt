@@ -25,6 +25,7 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         when (call.method) {
             "contacts" -> contacts(result)
             "whatsAppMessages" -> whatsAppMessages(result)
+            "allowNotifications" -> result.success(allowNotifications())
             "openUrl" -> start(
                 result,
                 Intent(Intent.ACTION_VIEW, Uri.parse(call.argument("url"))).setPackage(call.argument("app")),
@@ -110,14 +111,17 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         return contacts
     }
 
-    private fun whatsAppMessages(result: MethodChannel.Result) {
+    /** Öffnet die Einstellung, wenn der Zugriff auf Benachrichtigungen fehlt. */
+    private fun allowNotifications(): Boolean {
         val listener = ComponentName(activity, WhatsAppListener::class.java)
         val allowed = Settings.Secure.getString(activity.contentResolver, "enabled_notification_listeners")
             ?.split(":")?.any { ComponentName.unflattenFromString(it) == listener } ?: false
-        if (!allowed) {
-            activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            return result.success(null)
-        }
+        if (!allowed) activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        return allowed
+    }
+
+    private fun whatsAppMessages(result: MethodChannel.Result) {
+        if (!allowNotifications()) return result.success(null)
         val messages = WhatsAppListener.read()
             ?: return result.error("whatsapp", "WhatsApp ist noch nicht bereit, bitte gleich nochmal", null)
         result.success(messages)

@@ -48,9 +48,13 @@ VoiceCommand? parseCommand(String text, tz.TZDateTime now) {
   if (_deletePattern.firstMatch(spoken) case final m?) {
     return DeleteCommand(_name(m[1]!));
   }
-  final entry = _Sentence(spoken, now).toEntry();
+  final entry = parseEntry(spoken, now);
   return entry == null ? null : CreateCommand(entry);
 }
+
+/// Nur neue Einträge, `null` wie bei [parseCommand].
+Entry? parseEntry(String text, tz.TZDateTime now) =>
+    _Sentence(cleanSpoken(text), now).toEntry();
 
 /// Die Frage für die KI, oder `null`. Ein Fragezeichen allein reicht nicht,
 /// Whisper setzt es auch hinter "Zahnarzt morgen um 8".

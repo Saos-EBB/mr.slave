@@ -6,6 +6,7 @@ import '../actions.dart';
 import '../day.dart';
 import '../entry.dart';
 import '../plugin/plugin_host.dart';
+import '../todo_inbox.dart';
 import '../voice/speech.dart';
 import '../voice/voice_commands.dart';
 import '../voice/voice_controller.dart';
@@ -20,6 +21,7 @@ class MiniclawApp extends StatelessWidget {
     required this.actions,
     required this.plugins,
     required this.voice,
+    required this.todoInbox,
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
@@ -31,6 +33,7 @@ class MiniclawApp extends StatelessWidget {
   final EntryActions actions;
   final PluginHost plugins;
   final VoiceController voice;
+  final TodoInbox todoInbox;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
@@ -56,6 +59,7 @@ class MiniclawApp extends StatelessWidget {
         actions: actions,
         plugins: plugins,
         voice: voice,
+        todoInbox: todoInbox,
         onExport: onExport,
         onAddWidget: onAddWidget,
         onOpenPlan: onOpenPlan,
@@ -71,6 +75,7 @@ class _Home extends StatefulWidget {
     required this.actions,
     required this.plugins,
     required this.voice,
+    required this.todoInbox,
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
@@ -81,6 +86,7 @@ class _Home extends StatefulWidget {
   final EntryActions actions;
   final PluginHost plugins;
   final VoiceController voice;
+  final TodoInbox todoInbox;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
@@ -295,6 +301,7 @@ class _HomeState extends State<_Home> {
         _settings => SettingsPage(
           plugins: widget.plugins,
           voice: widget.voice,
+          todoInbox: widget.todoInbox,
           onExport: widget.onExport,
           onAddWidget: widget.onAddWidget,
           onOpenPlan: widget.onOpenPlan,

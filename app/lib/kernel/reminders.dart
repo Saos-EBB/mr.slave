@@ -12,6 +12,7 @@ import 'database.dart';
 import 'day.dart';
 import 'home_screen.dart';
 import 'reminder_plan.dart';
+import 'todo_inbox.dart';
 
 const _doneAction = 'done';
 const _snoozeAction = 'snooze';
@@ -47,7 +48,7 @@ class Reminders {
     final port = ReceivePort()..listen((_) => actions.reload());
     IsolateNameServer.removePortNameMapping(_reloadPort);
     IsolateNameServer.registerPortWithName(port.sendPort, _reloadPort);
-    await HomeWidget.registerInteractivityCallback(onWidgetDone);
+    await HomeWidget.registerInteractivityCallback(onBackgroundUri);
     return _create(actions);
   }
 
@@ -125,11 +126,21 @@ Future<void> onReminderAction(NotificationResponse response) =>
       }
     });
 
-/// Haken im Widget.
+/// Haken im Widget oder "./todo" aus WhatsApp.
 @pragma('vm:entry-point')
-Future<void> onWidgetDone(Uri? uri) => _inBackground((actions, _) async {
-  final {'entry': id, 'day': day} = uri!.queryParameters;
-  await actions.completeEntry(id, Day.parse(day), source: 'tipp');
+Future<void> onBackgroundUri(Uri? uri) => _inBackground((actions, _) async {
+  switch (uri!) {
+    case Uri(
+      host: 'done',
+      queryParameters: {'entry': final id, 'day': final day},
+    ):
+      await actions.completeEntry(id, Day.parse(day), source: 'tipp');
+    case Uri(host: 'todo', queryParameters: {'text': final text}):
+      await actions.createEntry(
+        parseTodo(text, tz.TZDateTime.now(vienna)),
+        source: TodoInbox.source,
+      );
+  }
 });
 
 /// Android startet für Knöpfe außerhalb der App einen eigenen Isolate, auch

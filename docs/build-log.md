@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 22: Liste per WhatsApp
+- Was: Schreibt die Person aus den Einstellungen "./todo Milch kaufen", steht es sofort auf der Liste, auch wenn die App zu ist. Tag und Uhrzeit werden wie bei der Sprache verstanden, sonst gilt heute.
+- Nicht gebaut: Antwort an die Person, mehrere Personen, Gruppen, Abhaken oder Löschen per WhatsApp.
+
 ## Step 21: Timer verstehen
 - Was: Whisper macht aus "Timer" oft "Teile", "Keime" oder "Keine". Steht nur so ein Wort mit einer Dauer im Satz, startet der Timer. Neu: "5 min", "halbe Stunde", "1 Stunde 30 Minuten", nur "5 Minuten".
 - Nicht gebaut: Wort-Hinweis an Whisper (`--prompt`). Er half nicht und erfand bei Stille Wörter.

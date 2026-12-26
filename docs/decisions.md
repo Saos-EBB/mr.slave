@@ -41,7 +41,7 @@
 - **Tailscale ohne root (`userspace-networking`):** Kein `sudo`, nichts global. Nachteil: Geräte im eigenen Tailnet erreichen auch andere Ports auf dem Laptop, die auf `127.0.0.1` lauschen. `--shields-up` sperrt auch `serve`, einschränken geht nur über die Zugriffsregeln im Tailscale-Konto.
 - **Kein eingebauter Startplan mehr:** Kevin will die App und die Module zuerst fertig haben und den Plan dann als JSON einspielen. "Alle löschen" ist ein Soft Delete, Verlauf und Trainingsdaten bleiben in der Datenbank.
 - **Anruf und WhatsApp nur vorbereiten:** Ein falsch verstandener Name soll niemanden anrufen oder anschreiben. Den letzten Tipp macht Kevin.
-- **WhatsApp lesen über die Benachrichtigungen:** Einen anderen Weg gibt es für Apps nicht. Gelesen wird nur auf Zuruf, gespeichert nichts. Der Text geht zum Vorlesen an den eigenen Laptop (Piper), sonst nirgends hin. Android gibt mit dem Zugriff technisch alle Benachrichtigungen frei, der Code filtert auf WhatsApp.
+- **WhatsApp lesen über die Benachrichtigungen:** Einen anderen Weg gibt es für Apps nicht. Vorgelesen wird nur auf Zuruf. Der Text geht zum Vorlesen an den eigenen Laptop (Piper), sonst nirgends hin. Android gibt mit dem Zugriff technisch alle Benachrichtigungen frei, der Code filtert auf WhatsApp.
 - **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
 - **Drei weitere Ziele für Sprache (KI, Harness):** Fragen beantwortet ein lokales Modell. Nur Aufträge ans Harness (Claude Code) gehen an Claude, und erst nach einem OK am Handy. Reihenfolge: Handy, KI, Harness.
 - **Musik läuft immer über SAOS YT.** "Spiel <Titel>" schickt den Suchbegriff über den Android-Standard `MEDIA_PLAY_FROM_SEARCH`. Pause und Weiter gehen als Medientaste an die App, die zuletzt gespielt hat.
@@ -50,3 +50,6 @@
 - **Fragen bleiben am Laptop:** Der Voice-Server nimmt für `LLM_URL` nur 127.0.0.1 an.
 - **Fragen erkennt eine feste Regel am Satzanfang.** Das Fragezeichen zählt nicht, Whisper setzt es auch hinter Termine.
 - **Das README ist die docmode-Übersicht.** Eine `docs/overview.md` daneben stünde nur doppelt da.
+- **"./todo" nur von einer eingetragenen Person:** Sonst könnte jeder mit der Nummer auf die Liste schreiben. Verglichen wird der Name aus der Benachrichtigung, ohne Emojis. Selbst gewählte Namen ("~Name") und Gruppen zählen nicht. Von selbst gespeichert werden nur "./todo"-Nachrichten dieser Person.
+- **"./todo" legt nur an:** "Lösche Gym" wird ein Eintrag und kein Befehl. Eine nicht verstandene Zeit landet wörtlich bei heute, weil niemand ein Formular ausfüllen kann.
+- **"./todo" läuft über den Hintergrundweg von `home_widget`:** Der startet Dart schon für den Haken im Widget, so geht auch das durch `EntryActions`.

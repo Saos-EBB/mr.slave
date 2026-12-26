@@ -8,6 +8,7 @@ import 'kernel/export.dart';
 import 'kernel/home_screen.dart';
 import 'kernel/plugin/plugin_host.dart';
 import 'kernel/reminders.dart';
+import 'kernel/todo_inbox.dart';
 import 'kernel/ui/app.dart';
 import 'kernel/voice/talk_key.dart';
 import 'kernel/voice/voice_commands.dart';
@@ -28,11 +29,13 @@ Future<void> main() async {
   final reminders = await Reminders.start(actions);
   actions.addListener(reminders.sync);
   unawaited(reminders.sync());
+  final todoInbox = await TodoInbox.load();
   runApp(
     MiniclawApp(
       actions: actions,
       plugins: plugins,
       voice: voice,
+      todoInbox: todoInbox,
       onExport: () => exportDatabase(db),
       onAddWidget: addToHomeScreen,
       onOpenPlan: openPlanFile,

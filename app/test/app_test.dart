@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miniclaw/kernel/actions.dart';
@@ -8,6 +9,7 @@ import 'package:miniclaw/kernel/day.dart';
 import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/plan_import.dart';
+import 'package:miniclaw/kernel/todo_inbox.dart';
 import 'package:miniclaw/kernel/ui/app.dart';
 import 'package:miniclaw/kernel/voice/audio.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
@@ -73,6 +75,7 @@ void main() {
         actions: actions,
         plugins: plugins,
         voice: voice,
+        todoInbox: TodoInbox(''),
         onExport: () async => true,
         onAddWidget: () {},
         onOpenPlan: () async => planFile,
@@ -263,6 +266,35 @@ void main() {
     expect(find.textContaining('Wie hoch?'), findsOneWidget);
     await tap(tester, find.text('Schließen'));
     expect(find.textContaining('Wie hoch?'), findsNothing);
+  });
+
+  testWidgets('Person für ./todo speichern', (tester) async {
+    final saved = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('home_widget'), (
+      call,
+    ) async {
+      saved.add((call.arguments as Map)['data']);
+      return true;
+    });
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('miniclaw/phone'),
+      (call) async => call.method == 'allowNotifications',
+    );
+    await start(tester);
+    await tap(tester, find.bySemanticsLabel('Einstellungen'));
+    await tester.dragUntilVisible(
+      find.text('Person speichern'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Name wie in WhatsApp'),
+      ' Anna ',
+    );
+    await tap(tester, find.text('Person speichern'));
+    expect(saved, ['Anna']);
+    expect(find.text('Anna darf auf deine Liste schreiben'), findsOneWidget);
   });
 
   testWidgets('Export meldet das Ergebnis', (tester) async {

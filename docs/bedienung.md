@@ -26,6 +26,16 @@ Plugin "Handy":
 
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 
+## Liste per WhatsApp
+
+Einstellungen, "Liste per WhatsApp": Namen der Person eintragen, wie er in WhatsApp steht, und den Zugriff auf Benachrichtigungen einschalten. Dann schreibt sie dir:
+
+- "./todo Milch kaufen" (heute)
+- "./todo morgen um 17 Uhr Kind abholen"
+- "./todo erinner mich um 18 Uhr an die Wäsche" (mit Erinnerung)
+
+Geht nur, wenn WhatsApp am Handy eine Benachrichtigung zeigt. Ist der Chat gerade offen, kommt nichts an.
+
 ## Plan als JSON
 
 Einstellungen, "Plan einspielen (JSON)". Vorhandene Einträge bleiben, bei einem Fehler wird nichts übernommen. Beispiel: [`seed/seed.json`](../seed/seed.json).

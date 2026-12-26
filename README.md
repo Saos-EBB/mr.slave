@@ -11,6 +11,7 @@
 | "Training Bankdrücken 3 mal 8 mit 60" | landet im Trainings-Tab |
 | "Ruf Mama an", "Lies WhatsApp vor", "Timer 10 Minuten" | macht das Handy |
 | "Was steht morgen an?" | beantwortet die KI am Laptop |
+| "./todo Milch kaufen" (deine Frau, per WhatsApp) | steht auf deiner [Liste](docs/bedienung.md#liste-per-whatsapp) |
 
 Alle Befehle: [Bedienung](docs/bedienung.md#sprachbefehle). Dazu ein [Widget](docs/bedienung.md#widget) und [Pläne als JSON](docs/bedienung.md#plan-als-json).
 
@@ -47,7 +48,7 @@ Handy: App  ── Tailscale ──>  Laptop: Voice-Server ──> Whisper  (Spr
 - **Alles bleibt auf eigenen Geräten:** Aufnahmen, Fragen und Termine gehen nur an den eigenen Laptop.
 - **Die KI hat kein Internet, kein Gedächtnis und verrechnet sich:** Im Test war 17 mal 23 falsch.
 - **Bixby-Taste:** Geht nur mit deaktiviertem Bixby und dem Recht, das Systemprotokoll zu lesen. [Einrichten und rückgängig machen](docs/einrichtung.md#bixby-taste)
-- **WhatsApp vorlesen:** Liest nur Nachrichten, die noch als Benachrichtigung am Handy stehen.
+- **WhatsApp:** Vorlesen und "./todo" sehen nur, was als Benachrichtigung am Handy ankommt.
 - **Musik läuft immer über SAOS YT**, eine eigene App.
 - **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
 

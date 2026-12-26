@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../actions.dart';
 import '../plan_import.dart';
 import '../plugin/plugin_host.dart';
+import '../todo_inbox.dart';
 import '../voice/voice.dart';
 import '../voice/voice_controller.dart';
 import 'widgets.dart';
@@ -12,6 +13,7 @@ class SettingsPage extends StatefulWidget {
   const SettingsPage({
     required this.plugins,
     required this.voice,
+    required this.todoInbox,
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
@@ -21,6 +23,7 @@ class SettingsPage extends StatefulWidget {
 
   final PluginHost plugins;
   final VoiceController voice;
+  final TodoInbox todoInbox;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
@@ -36,13 +39,16 @@ class _SettingsPageState extends State<SettingsPage> {
   String? _status;
   String? _planStatus;
   String? _voiceStatus;
+  String? _todoStatus;
   late final _url = TextEditingController(text: widget.voice.url);
+  late final _sender = TextEditingController(text: widget.todoInbox.sender);
   late final _token = TextEditingController(text: widget.voice.token);
 
   @override
   void dispose() {
     _url.dispose();
     _token.dispose();
+    _sender.dispose();
     super.dispose();
   }
 
@@ -58,6 +64,17 @@ class _SettingsPageState extends State<SettingsPage> {
       status = e.message;
     }
     if (mounted) setState(() => _voiceStatus = status);
+  }
+
+  Future<void> _saveSender() async {
+    final allowed = await widget.todoInbox.save(_sender.text);
+    final name = widget.todoInbox.sender;
+    final status = name.isEmpty
+        ? 'Aus'
+        : allowed
+        ? '$name darf auf deine Liste schreiben'
+        : 'Gespeichert. Schalte jetzt "miniclaw: WhatsApp" ein';
+    if (mounted) setState(() => _todoStatus = status);
   }
 
   Future<void> _export() async {
@@ -159,6 +176,26 @@ class _SettingsPageState extends State<SettingsPage> {
         child: const Text('Speichern und testen'),
       ),
       if (_voiceStatus case final status?)
+        Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
+      const SizedBox(height: 32),
+      const Text('Liste per WhatsApp', style: _heading),
+      const SizedBox(height: 8),
+      const Text(
+        'Schreibt dir diese Person "./todo Milch kaufen", steht es auf deiner '
+        'Liste. Leer heißt aus.',
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _sender,
+        autocorrect: false,
+        decoration: const InputDecoration(labelText: 'Name wie in WhatsApp'),
+      ),
+      const SizedBox(height: 16),
+      OutlinedButton(
+        onPressed: _saveSender,
+        child: const Text('Person speichern'),
+      ),
+      if (_todoStatus case final status?)
         Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
       const SizedBox(height: 32),
       const Text('Plan', style: _heading),

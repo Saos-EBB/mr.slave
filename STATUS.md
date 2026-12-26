@@ -170,3 +170,10 @@ Commit: `f8e6dad`
 App 167/167 Tests, mit echten Whisper-Texten.
 
 **Nicht getestet:** mit echter Stimme, und ob die Samsung-Uhr den Timer startet (per adb nicht erlaubt).
+
+Commit: `0104797`
+
+## Step 22: Liste per WhatsApp
+App 179/179 Tests, keine Analyse-Funde, am Note 8 installiert.
+
+**Nicht getestet:** eine echte WhatsApp-Nachricht. Der Zugriff auf Benachrichtigungen ist noch aus.
