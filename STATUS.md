@@ -275,3 +275,10 @@ Commit: `224c8f0`
 App 315/315, Voice-Server 20/20 Tests, keine Analyse-Funde. Aufgabensuche mit echtem Gemma an vier erfundenen Beispielen geprüft: alle richtig, 1 bis 9 s.
 
 **Nicht getestet:** mit echten Nachrichten und echter Stimme.
+
+Commit: `f82db2f`
+
+## Step 37: Bericht nur über Sprachnachrichten
+App 321/321 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echten Sprachnachrichten.

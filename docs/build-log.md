@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 37: Bericht nur über Sprachnachrichten
+- Was: "Mach mir einen Bericht über die Sprachnachrichten". Geht genauso mit Mails, Chats oder einer Person.
+- Nicht gebaut: —
+
 ## Step 36: Bericht
 - Was: Modul `report`. Auf Zuruf Termine, Aufgaben aus Nachrichten, neue Chats, neue Mails und Aufträge an Claude, vorgelesen und als Seite. Jedes Modul liefert seinen Teil selbst.
 - Nicht gebaut: Bericht zu einer festen Uhrzeit, Aufgaben daraus mit einem Tipp eintragen.

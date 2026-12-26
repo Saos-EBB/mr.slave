@@ -26,7 +26,7 @@ class MessageFilter {
       if (mentions(r'\bsms\b|chat')) MessageApp.sms,
     };
     if (named.isEmpty &&
-        !mentions(r'nachricht|\balles\b|\bneue[sn]?\b|\bwichtig')) {
+        !mentions(r'nachricht|voice|\balles\b|\bneue[sn]?\b|\bwichtig')) {
       return null;
     }
     return MessageFilter._(

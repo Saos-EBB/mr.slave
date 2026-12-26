@@ -52,12 +52,11 @@ class ReportPlugin extends MiniclawPlugin {
         r'^(?:(?:mach|gib|erstell|sag|zeig|lies)e?(?: mir)?(?: bitte| mal)*'
         r'(?: einen?| den| meinen| ein)? )?(?:kurzen )?'
         r'(?:tages|lage)?(?:bericht|briefing|update)'
-        r'(?:,? (?:über|was|von|vor|für heute)\b.*)?$',
+        r'(?:,? was\b.*| (?:über|von|für) (?:heute|alles|allem|den tag)| vor)?$',
         caseSensitive: false,
       ),
       (_, context) => _report(context),
       aloud: true,
-      unlessEntry: true,
     ),
   ];
 

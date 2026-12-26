@@ -72,6 +72,8 @@ miniclaw sieht nur, was als Benachrichtigung am Handy ankommt, und merkt es sich
 
 Sprachnachrichten von WhatsApp liest miniclaw als Text vor, auch in der Zusammenfassung: "Nachrichten lesen", "Hör die Sprachnachrichten ab". Aufgeschrieben werden sie am Laptop. In der Datei steht kein Absender, zugeordnet wird nach Länge und Uhrzeit. Passen zwei, sagt miniclaw "Absender nicht sicher".
 
+Nur die Sprachnachrichten zusammengefasst: "Mach mir einen Bericht über die Sprachnachrichten", "Was steht in den Voicemessages?"
+
 ## Aufträge an Claude
 
 - "Claude, schau in saosgone, was offen ist", "Auftrag für Claude: ...", "Sag Claude, er soll ..."

@@ -549,6 +549,32 @@ void main() {
       expect(transcribed, 2);
     });
 
+    for (final text in const [
+      'Mach mir einen Bericht, was in den Voicemessages steht.',
+      'Kannst du mir einen Bericht machen, was in den Voice Messages steht?',
+      'Mach mir einen Bericht über die Sprachnachrichten',
+      'Was steht in den Sprachnachrichten?',
+      'Fass die Sprachnachrichten von Mama zusammen',
+    ]) {
+      test(text, () async {
+        await file(1, 5, ago(30));
+        phone.all = [
+          voice('Mama', ' (0:05)', ago(30)),
+          (
+            app: MessageApp.whatsApp,
+            sender: 'Mama',
+            text: 'getippt',
+            time: ago(20),
+            isNew: true,
+          ),
+        ];
+        final answer =
+            await commands.run(text, now, ai: _FakeAi()) as VoiceAnswer;
+        expect(answer.answer, '1 Zeilen');
+        expect(answer.details, endsWith('Mama: Sprachnachricht: Ton 1'));
+      });
+    }
+
     test('zwei gleich lange: nicht sicher', () async {
       await file(1, 5, ago(30));
       await file(2, 5, ago(29));
@@ -616,6 +642,7 @@ void main() {
       'What to do?',
       'Kannst du mir einen Bericht machen?',
       'Gib mir ein Update',
+      'Mach mir einen Bericht über heute',
     ]) {
       test(text, () async => expect((await report(text)).page, isNotNull));
     }
@@ -624,6 +651,10 @@ void main() {
       expect(
         await say('Morgen Bericht schreiben'),
         'Eingetragen: Bericht schreiben, morgen',
+      );
+      expect(
+        await say('Bericht von Max lesen morgen um 8'),
+        startsWith('Eingetragen'),
       );
       phone.all = [message('Shop', 'Rabatt')];
       expect(await say('Welche Mails sind neu?'), 'Shop: Rabatt.');
