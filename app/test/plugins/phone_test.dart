@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miniclaw/kernel/actions.dart';
 import 'package:miniclaw/kernel/database.dart';
 import 'package:miniclaw/kernel/day.dart';
+import 'package:miniclaw/kernel/partner.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/plugins/phone/phone.dart';
@@ -21,6 +22,7 @@ class FakePhone extends Phone {
     (name: 'Mama', number: '0732999'),
     (name: 'Anna Berger', number: '0664 111'),
     (name: 'Anna Huber', number: '0664 222'),
+    (name: '<3', number: '0664 333'),
     (name: 'Max Muster', number: '0043 1 234'),
   ];
 
@@ -77,7 +79,11 @@ void main() {
     commands = VoiceCommands(
       actions,
       await PluginHost.start(db, actions, [
-        PhonePlugin(phone: phone, now: () => now),
+        PhonePlugin(
+          partner: Partner(name: '<3'),
+          phone: phone,
+          now: () => now,
+        ),
       ]),
     );
   });
@@ -103,6 +109,13 @@ void main() {
       '$wa/43664111?text=Bin+gleich+da',
     ),
     ('Schreibe Max auf WhatsApp hallo', '$wa/431234?text=Hallo'),
+    ('Ruf Schatz an', 'dial 0664 333'),
+    ('Ruf Schatzi an.', 'dial 0664 333'),
+    ('Ruf meine Frau an', 'dial 0664 333'),
+    ('Ruf die Hübsche an', 'dial 0664 333'),
+    ('Schreib Schatz: bin gleich da', '$wa/43664333?text=Bin+gleich+da'),
+    ('Schreib der Hübschen, hallo', '$wa/43664333?text=Hallo'),
+    ('Schreib meiner Frau ich komme', '$wa/43664333?text=Ich+komme'),
     ('Öffne SAOS YT.', 'app dev.saos.yt'),
     ('Öffne YouTube', 'app dev.saos.yt'),
     // So schreibt Whisper die Befehle wirklich.
@@ -211,5 +224,16 @@ void main() {
   test('Fehler vom Handy kommt als Meldung', () async {
     phone.broken = true;
     expect(await say('Öffne YouTube'), 'fehlt');
+  });
+
+  test('Partner: vorgelesen wird der Rufname, nicht "<3"', () async {
+    expect(await say('Ruf Schatzi an'), startsWith('Schatz,'));
+    phone.messages = ['<3: Bist du da?', 'Max: ja'];
+    expect(await say('Lies WhatsApp vor'), 'Schatz: Bist du da? Max: ja.');
+  });
+
+  test('Partner: ohne Namen gelten die Rufnamen nicht', () {
+    expect(Partner().isCalled('Schatz'), isFalse);
+    expect(Partner(name: '<3').isCalled('Frau Müller'), isFalse);
   });
 }

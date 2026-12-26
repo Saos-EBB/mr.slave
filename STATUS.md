@@ -177,3 +177,10 @@ Commit: `0104797`
 App 179/179 Tests, keine Analyse-Funde, am Note 8 installiert.
 
 **Nicht getestet:** eine echte WhatsApp-Nachricht. Der Zugriff auf Benachrichtigungen ist noch aus.
+
+Commit: `1711bdc`
+
+## Step 23: Rufnamen für den Partner
+App 188/188 Tests, keine Analyse-Funde, am Note 8 installiert.
+
+**Nicht getestet:** mit echter Stimme, und eine echte "./todo"-Nachricht.

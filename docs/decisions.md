@@ -53,3 +53,4 @@
 - **"./todo" nur von einer eingetragenen Person:** Sonst könnte jeder mit der Nummer auf die Liste schreiben. Verglichen wird der Name aus der Benachrichtigung, ohne Emojis. Selbst gewählte Namen ("~Name") und Gruppen zählen nicht. Von selbst gespeichert werden nur "./todo"-Nachrichten dieser Person.
 - **"./todo" legt nur an:** "Lösche Gym" wird ein Eintrag und kein Befehl. Eine nicht verstandene Zeit landet wörtlich bei heute, weil niemand ein Formular ausfüllen kann.
 - **"./todo" läuft über den Hintergrundweg von `home_widget`:** Der startet Dart schon für den Haken im Widget, so geht auch das durch `EntryActions`.
+- **Rufnamen nur für eine Person:** Bei allen anderen Kontakten reicht der gespeicherte Name. Ein Rufname geht vor einem gleich benannten Kontakt.

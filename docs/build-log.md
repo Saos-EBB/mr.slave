@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 23: Rufnamen für den Partner
+- Was: Der Kontakt darf "<3" heißen, gesprochen gelten "Schatz", "Schatzi", "Frau" und "die Hübsche", auch als "meine Frau" oder "der Hübschen". Vorgelesen wird der erste Rufname. Einstellungen, "Partner".
+- Nicht gebaut: Rufnamen für andere Kontakte.
+
 ## Step 22: Liste per WhatsApp
 - Was: Schreibt die Person aus den Einstellungen "./todo Milch kaufen", steht es sofort auf der Liste, auch wenn die App zu ist. Tag und Uhrzeit werden wie bei der Sprache verstanden, sonst gilt heute.
 - Nicht gebaut: Antwort an die Person, mehrere Personen, Gruppen, Abhaken oder Löschen per WhatsApp.

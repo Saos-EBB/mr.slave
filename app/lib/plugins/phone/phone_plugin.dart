@@ -2,13 +2,20 @@ import 'package:flutter/services.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../kernel/day.dart';
+import '../../kernel/partner.dart';
 import '../../kernel/plugin/plugin.dart';
 import '../../kernel/voice/parser.dart';
 import 'phone.dart';
 
 /// Sprachbefehle, die das Handy selbst ausführt.
 class PhonePlugin extends MiniclawPlugin {
-  PhonePlugin({this.phone = const Phone(), this.now = _now});
+  PhonePlugin({
+    required this.partner,
+    this.phone = const Phone(),
+    this.now = _now,
+  });
+
+  final Partner partner;
 
   final Phone phone;
   final tz.TZDateTime Function() now;
@@ -159,11 +166,21 @@ class PhonePlugin extends MiniclawPlugin {
     return 'Spiele ${m[1]}';
   }
 
+  List<Contact> _find(List<Contact> contacts, String spoken) =>
+      findContact(contacts, partner.isCalled(spoken) ? partner.name : spoken);
+
+  /// Einen Namen wie "<3" kann niemand vorlesen.
+  String _spokenName(String name) =>
+      partner.nicknames.isNotEmpty &&
+          name.toLowerCase() == partner.name.toLowerCase()
+      ? partner.nicknames.split(',').first.trim()
+      : name;
+
   Future<String> _call(RegExpMatch m) async {
-    final found = findContact(await phone.contacts(), m[1]!);
+    final found = _find(await phone.contacts(), m[1]!);
     if (found.length != 1) return _unclear(m[1]!, found);
     await phone.dial(found.single.number);
-    return '${found.single.name}, zum Anrufen auf Grün tippen';
+    return '${_spokenName(found.single.name)}, zum Anrufen auf Grün tippen';
   }
 
   Future<String?> _writeMessage(RegExpMatch m) async {
@@ -172,7 +189,7 @@ class PhonePlugin extends MiniclawPlugin {
     // Der Name kann mehrere Wörter haben, der längste Treffer gilt.
     for (var n = words.length < 4 ? words.length : 4; n > 0; n--) {
       final name = words.take(n).join(' ').replaceFirst(RegExp(r'[,:]$'), '');
-      final found = findContact(contacts, name);
+      final found = _find(contacts, name);
       if (found.isEmpty) continue;
       if (found.length > 1) return _unclear(name, found);
       final text = words
@@ -192,7 +209,7 @@ class PhonePlugin extends MiniclawPlugin {
         }),
         app: _whatsApp,
       );
-      return 'Nachricht an ${found.single.name}, bitte prüfen und senden';
+      return 'Nachricht an ${_spokenName(found.single.name)}, bitte prüfen und senden';
     }
     // "Schreib Bewerbung morgen um 8" ist ein Eintrag, keine Nachricht.
     final meant = RegExp('whats ?app|nachricht', caseSensitive: false);
@@ -201,8 +218,15 @@ class PhonePlugin extends MiniclawPlugin {
         : null;
   }
 
+  String _spokenMessage(String message) {
+    final sender = message.split(': ').first;
+    return _spokenName(sender) + message.substring(sender.length);
+  }
+
   Future<String> _readMessages(RegExpMatch _) async {
-    final messages = await phone.whatsAppMessages();
+    final messages = (await phone.whatsAppMessages())
+        ?.map(_spokenMessage)
+        .toList();
     if (messages == null) {
       return 'Bitte miniclaw in dieser Liste einschalten, dann nochmal fragen';
     }

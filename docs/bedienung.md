@@ -19,6 +19,7 @@ Plugin "Handy":
 
 - "Ruf Mama an" (öffnet das Telefon, auf Grün tippst du)
 - "Schreib Mama: Ich komme später" (öffnet WhatsApp mit dem Text, senden tust du)
+- "Ruf Schatz an", "Schreib meiner Frau: Bin gleich da" (Rufnamen unter Einstellungen, "Partner")
 - "Lies WhatsApp vor" (neue Nachrichten, braucht einmal den Benachrichtigungszugriff)
 - "Spiel Rammstein Sonne" (erster Treffer), "Spiel Musik", "Pause", "Musik weiter", "Nächstes Lied" (immer über SAOS YT)
 - "Öffne orf.at", "Such nach Wetter Linz"
@@ -28,7 +29,7 @@ Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 
 ## Liste per WhatsApp
 
-Einstellungen, "Liste per WhatsApp": Namen der Person eintragen, wie er in WhatsApp steht, und den Zugriff auf Benachrichtigungen einschalten. Dann schreibt sie dir:
+Einstellungen, "Partner": Namen der Person eintragen, wie er in den Kontakten steht (auch "<3"), und den Zugriff auf Benachrichtigungen einschalten. Dann schreibt sie dir:
 
 - "./todo Milch kaufen" (heute)
 - "./todo morgen um 17 Uhr Kind abholen"

@@ -138,7 +138,7 @@ Future<void> onBackgroundUri(Uri? uri) => _inBackground((actions, _) async {
     case Uri(host: 'todo', queryParameters: {'text': final text}):
       await actions.createEntry(
         parseTodo(text, tz.TZDateTime.now(vienna)),
-        source: TodoInbox.source,
+        source: todoSource,
       );
   }
 });

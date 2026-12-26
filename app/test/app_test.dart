@@ -9,7 +9,7 @@ import 'package:miniclaw/kernel/day.dart';
 import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/plan_import.dart';
-import 'package:miniclaw/kernel/todo_inbox.dart';
+import 'package:miniclaw/kernel/partner.dart';
 import 'package:miniclaw/kernel/ui/app.dart';
 import 'package:miniclaw/kernel/voice/audio.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
@@ -75,7 +75,7 @@ void main() {
         actions: actions,
         plugins: plugins,
         voice: voice,
-        todoInbox: TodoInbox(''),
+        partner: Partner(),
         onExport: () async => true,
         onAddWidget: () {},
         onOpenPlan: () async => planFile,
@@ -289,11 +289,11 @@ void main() {
       const Offset(0, -200),
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Name wie in WhatsApp'),
+      find.widgetWithText(TextField, 'Name wie in den Kontakten'),
       ' Anna ',
     );
     await tap(tester, find.text('Person speichern'));
-    expect(saved, ['Anna']);
+    expect(saved, ['Anna', 'Schatz, Schatzi, Frau, die Hübsche']);
     expect(find.text('Anna darf auf deine Liste schreiben'), findsOneWidget);
   });
 

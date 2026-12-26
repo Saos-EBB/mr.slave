@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../actions.dart';
 import '../plan_import.dart';
 import '../plugin/plugin_host.dart';
-import '../todo_inbox.dart';
+import '../partner.dart';
 import '../voice/voice.dart';
 import '../voice/voice_controller.dart';
 import 'widgets.dart';
@@ -13,7 +13,7 @@ class SettingsPage extends StatefulWidget {
   const SettingsPage({
     required this.plugins,
     required this.voice,
-    required this.todoInbox,
+    required this.partner,
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
@@ -23,7 +23,7 @@ class SettingsPage extends StatefulWidget {
 
   final PluginHost plugins;
   final VoiceController voice;
-  final TodoInbox todoInbox;
+  final Partner partner;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
@@ -41,7 +41,8 @@ class _SettingsPageState extends State<SettingsPage> {
   String? _voiceStatus;
   String? _todoStatus;
   late final _url = TextEditingController(text: widget.voice.url);
-  late final _sender = TextEditingController(text: widget.todoInbox.sender);
+  late final _sender = TextEditingController(text: widget.partner.name);
+  late final _nicknames = TextEditingController(text: widget.partner.nicknames);
   late final _token = TextEditingController(text: widget.voice.token);
 
   @override
@@ -49,6 +50,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _url.dispose();
     _token.dispose();
     _sender.dispose();
+    _nicknames.dispose();
     super.dispose();
   }
 
@@ -67,8 +69,8 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _saveSender() async {
-    final allowed = await widget.todoInbox.save(_sender.text);
-    final name = widget.todoInbox.sender;
+    final allowed = await widget.partner.save(_sender.text, _nicknames.text);
+    final name = widget.partner.name;
     final status = name.isEmpty
         ? 'Aus'
         : allowed
@@ -178,17 +180,28 @@ class _SettingsPageState extends State<SettingsPage> {
       if (_voiceStatus case final status?)
         Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
       const SizedBox(height: 32),
-      const Text('Liste per WhatsApp', style: _heading),
+      const Text('Partner', style: _heading),
       const SizedBox(height: 8),
       const Text(
-        'Schreibt dir diese Person "./todo Milch kaufen", steht es auf deiner '
-        'Liste. Leer heißt aus.',
+        'Schreibt dir diese Person per WhatsApp "./todo Milch kaufen", steht '
+        'es auf deiner Liste. Beim Sprechen gelten die Rufnamen: "Ruf Schatz '
+        'an". Ohne Namen ist beides aus.',
       ),
       const SizedBox(height: 16),
       TextField(
         controller: _sender,
         autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Name wie in WhatsApp'),
+        decoration: const InputDecoration(
+          labelText: 'Name wie in den Kontakten',
+        ),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _nicknames,
+        autocorrect: false,
+        decoration: const InputDecoration(
+          labelText: 'Rufnamen, mit Beistrich getrennt',
+        ),
       ),
       const SizedBox(height: 16),
       OutlinedButton(
