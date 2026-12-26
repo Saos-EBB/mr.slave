@@ -303,3 +303,10 @@ Commit: `e86131a`
 Voice-Server 24/24 Tests, keine Analyse-Funde.
 
 **Nicht getestet:** ein echter Scrape vom Handy aus.
+
+Commit: `303ee44`
+
+## Step 41: Modul Befehle
+App 335/335, Voice-Server 24/24 Tests, keine Analyse-Funde. Über den laufenden Server startet `npm run scrape` im echten Projekt, geprüft mit einem abgeschalteten und einem unbekannten Portal.
+
+**Nicht getestet:** am Handy, echter Scrape.

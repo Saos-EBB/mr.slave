@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 41: Modul Befehle
+- Was: "Starte den Jobbot" öffnet eine Seite mit OK, danach Meldung mit dem Ergebnis. Auch über die Einstellungen. Die Auftragsliste liegt jetzt im Kernel, weil zwei Module sie brauchen.
+- Nicht gebaut: eigener Tab, Status "braucht Antwort" bei Claude.
+
 ## Step 40: Feste Befehle am Laptop
 - Was: Der Voice-Server startet Befehle aus `commands.json` direkt im Projekt, ohne Claude. Aufs Handy kommt eine Kurzfassung der Ausgabe. Derselbe Befehl läuft nie zweimal zugleich, Anhalten beendet auch die Unterprogramme.
 - Nicht gebaut: weitere Befehle, Zeitplan, Rückfragen.

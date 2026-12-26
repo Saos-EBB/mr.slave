@@ -18,6 +18,8 @@ UI, Voice, Plugins  ->  EntryActions  ->  SQLite (Eintrag + Changelog, eine Tran
 - `voice-server/lib/jobs.dart`: Aufträge an Claude Code, gespeichert in `voice-server/jobs/` (nicht im Repo).
 - `voice-server/lib/commands.dart`: feste Befehle aus `commands.json` (nicht im Repo). Sie laufen in derselben Warteschlange wie die Aufträge.
 - `lib/plugins/claude/`: Aufträge an Claude Code. Spricht über `VoiceController.send` mit dem Laptop. Steht in `main.dart` vor Nachrichten, sonst wäre "Sag Claude ..." eine Nachricht.
+- `lib/kernel/laptop/`: Aufträge am Laptop, für die Module Claude und Befehle.
+- `lib/plugins/commands/`: feste Befehle. Steht in `main.dart` vor Claude, sonst wäre "Claude, starte den Jobbot" ein Auftrag.
 - `lib/kernel/notices.dart`: Meldungen der Module, getrennt von den Erinnerungen.
 - `lib/plugins/messages/voice_notes.dart`: findet die Tondatei zu einer Sprachnachricht. Der Voice-Server wandelt Ogg Opus mit `ffmpeg` in WAV um.
 - `lib/plugins/report/`: baut den Bericht. Andere Module tragen über `MiniclawPlugin.report` bei, `main.dart` verbindet beides.

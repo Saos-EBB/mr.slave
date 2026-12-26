@@ -85,6 +85,16 @@ Ist ein Auftrag fertig, meldet sich das Handy. Dafür muss miniclaw im Hintergru
 
 Claude ändert nie das Projekt selbst, sondern eine Kopie auf dem Zweig `miniclaw/<Nummer>`. Er geht vom letzten Commit aus und pusht nichts. Passt es dir, holst du es im Projekt mit `git merge miniclaw/<Nummer>`. Die Kopien liegen in `voice-server/jobs/`, weg kommen sie mit `git worktree remove <Ordner>`.
 
+## Feste Befehle
+
+- "Starte den Jobbot", "Such neue Jobs", "Jobbot Scrape"
+
+Es geht eine Seite auf, die zeigt, was am Laptop startet. Erst "Starten" schickt es los. Am Ende kommt eine Meldung mit dem Ergebnis, etwa wie viele Jobs neu sind. Auf derselben Seite stehen der letzte Lauf und "Anhalten". Ohne Sprache: Einstellungen, "Befehle".
+
+Der Befehl läuft im echten Projekt, ohne Claude, und wartet, wenn gerade ein Auftrag läuft. Welche es gibt, steht am Laptop: [Einrichtung](einrichtung.md#feste-befehle).
+
+"Scrape" versteht Whisper schlecht, die ersten zwei Sätze gehen sicherer.
+
 ## Falsch verstanden
 
 Hat miniclaw dich falsch gehört, tipp auf "Falsch verstanden" (unten in der Leiste oder oben im Formular) und schreib, was du gemeint hast. Das Falsche wird zurückgenommen, das Richtige ausgeführt. Was schon draußen ist, etwa ein gestarteter Timer, bleibt.

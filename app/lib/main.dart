@@ -6,6 +6,7 @@ import 'kernel/actions.dart';
 import 'kernel/database.dart';
 import 'kernel/export.dart';
 import 'kernel/home_screen.dart';
+import 'kernel/laptop/job_board.dart';
 import 'kernel/notices.dart';
 import 'kernel/plugin/plugin_host.dart';
 import 'kernel/reminders.dart';
@@ -16,7 +17,8 @@ import 'kernel/voice/talk_key.dart';
 import 'kernel/voice/voice_commands.dart';
 import 'kernel/voice/voice_controller.dart';
 import 'plugins/claude/claude_plugin.dart';
-import 'plugins/claude/job_board.dart';
+import 'plugins/commands/commands.dart';
+import 'plugins/commands/commands_plugin.dart';
 import 'plugins/glossary/glossary.dart';
 import 'plugins/glossary/glossary_plugin.dart';
 import 'plugins/messages/messages_plugin.dart';
@@ -35,14 +37,19 @@ Future<void> main() async {
     send: (method, path, [body]) => voice.send(method, path, body),
     onFinished: (job) => showNotice(
       tag: 'claude-${job.id}',
-      title: 'Claude ${job.state.label}: ${job.project}',
+      title: job.command == null
+          ? 'Claude ${job.state.label}: ${job.project}'
+          : '${job.command} ${job.state.label}',
       body: job.result,
     ),
   );
+  final commands = await LaptopCommands.load(board);
   late final PluginHost plugins;
   plugins = await PluginHost.start(db, actions, [
     ReportPlugin(others: (ai) => plugins.report(ai)),
     TrainingPlugin(),
+    // Vor Claude: "Claude, starte den Jobbot" ist der feste Befehl.
+    CommandsPlugin(commands, board),
     // Vor den Nachrichten, sonst wäre "Sag Claude ..." eine.
     ClaudePlugin(board),
     // Nachrichten zuerst: In einer Nachricht darf "Timer" vorkommen.
@@ -62,6 +69,7 @@ Future<void> main() async {
   actions.addListener(reminders.sync);
   unawaited(reminders.sync());
   unawaited(board.load());
+  unawaited(commands.refresh());
   runApp(
     MiniclawApp(
       actions: actions,

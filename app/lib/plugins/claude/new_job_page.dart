@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../kernel/laptop/job_board.dart';
 import '../../kernel/ui/theme.dart';
 import '../../kernel/ui/widgets.dart';
 import '../../kernel/voice/voice.dart';
-import 'job.dart';
-import 'job_board.dart';
+import 'project.dart';
 
 /// Das OK am Handy: Erst "Starten" schickt den Auftrag los. Gibt beim
 /// Schließen die Meldung zurück.
