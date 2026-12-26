@@ -4,12 +4,14 @@ import 'package:miniclaw/kernel/actions.dart';
 import 'package:miniclaw/kernel/database.dart';
 import 'package:miniclaw/kernel/day.dart';
 import 'package:miniclaw/kernel/entry.dart';
+import 'package:miniclaw/kernel/device/phone.dart';
 import 'package:miniclaw/kernel/partner.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/voice/synonyms.dart';
 import 'package:miniclaw/kernel/voice/voice.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
-import 'package:miniclaw/plugins/phone/phone.dart';
+import 'package:miniclaw/plugins/messages/messages_plugin.dart';
+import 'package:miniclaw/plugins/music/music_plugin.dart';
 import 'package:miniclaw/plugins/phone/phone_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -83,6 +85,7 @@ void main() {
   late FakePhone phone;
   late EntryActions actions;
   late VoiceCommands commands;
+  late PluginHost plugins;
 
   setUp(() async {
     final db = await openKernelDatabase(
@@ -92,15 +95,15 @@ void main() {
     addTearDown(db.close);
     phone = FakePhone();
     actions = EntryActions(db);
+    final partner = Partner(name: '<3');
+    plugins = await PluginHost.start(db, actions, [
+      MessagesPlugin(partner: partner, phone: phone),
+      MusicPlugin(phone: phone),
+      PhonePlugin(partner: partner, phone: phone, now: () => now),
+    ]);
     commands = VoiceCommands(
       actions,
-      await PluginHost.start(db, actions, [
-        PhonePlugin(
-          partner: Partner(name: '<3'),
-          phone: phone,
-          now: () => now,
-        ),
-      ]),
+      plugins,
       synonyms: Synonyms({'phone.call': 'funk ... an, beam'}),
     );
   });
@@ -436,6 +439,21 @@ void main() {
     test('"Fass den Bericht zusammen" ist keine Nachricht', () async {
       expect(await ask('Fass den Bericht zusammen'), isA<VoiceUnclear>());
     });
+  });
+
+  test('Module lassen sich einzeln abschalten', () async {
+    Future<void> turnOff(String id) => plugins.setEnabled(
+      plugins.plugins.singleWhere((plugin) => plugin.id == id),
+      false,
+    );
+    await turnOff('music');
+    expect(await say('Mucke an'), 'unklar: Mucke an');
+    await say('Ruf Mama an');
+    await turnOff('messages');
+    expect(await say('Schreib Mama: hallo'), startsWith('unklar'));
+    await turnOff('phone');
+    expect(await say('Ruf Mama an'), startsWith('unklar'));
+    expect(phone.calls, ['dial +436641234567']);
   });
 
   test('Jedes eingebaute Synonym führt zu seinem Befehl', () {

@@ -15,7 +15,7 @@ Fragen an die KI am Laptop:
 
 - "Was steht morgen an?", "Wie hoch ist der Großglockner?", "Erklär mir ...", "Frag die KI ..."
 
-Plugin "Handy":
+Module "Handy", "Musik" und "Nachrichten" (einzeln abschaltbar):
 
 - "Ruf Mama an", "Mama anrufen" (öffnet das Telefon, auf Grün tippst du)
 - "Schreib Mama: Ich komme später" (öffnet WhatsApp mit dem Text, senden tust du)

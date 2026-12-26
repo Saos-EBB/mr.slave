@@ -64,3 +64,4 @@
 - **Nachrichten können nichts auslösen:** Das Modell liefert nur Text zurück, Anweisungen in einer Nachricht haben also keine Wirkung.
 - **Glossar nach Whisper statt als Hinweis davor:** Der Hinweis (`--prompt`) half beim Timer nicht und erfand bei Stille Wörter. Korrekturen danach wirken sofort und immer gleich.
 - **Das Glossar lernt nur auf Tipp:** Ein Verhörer lässt sich nicht sicher von einem neuen Wort unterscheiden.
+- **Module kennen einander nicht:** Was mehrere brauchen, liegt in `lib/kernel/device/`. Die Schlüssel der Synonyme heißen weiter `phone.*`, sonst gingen eigene Wörter verloren.

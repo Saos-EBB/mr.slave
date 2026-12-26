@@ -233,3 +233,10 @@ Commit: `0acd424`
 App 276/276 Tests, keine Analyse-Funde.
 
 **Nicht getestet:** mit echter Stimme.
+
+Commit: `48cc475`
+
+## Step 31: Handy-Plugin in Module getrennt
+App 277/277 Tests, keine Analyse-Funde. Alle bisherigen Befehle laufen unverändert durch dieselben Tests.
+
+**Nicht getestet:** mit echter Stimme.

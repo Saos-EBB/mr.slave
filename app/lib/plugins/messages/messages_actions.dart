@@ -1,0 +1,70 @@
+import '../../kernel/voice/synonyms.dart';
+
+/// Andere Wörter für die Befehle des Moduls "Nachrichten".
+/// Die Schlüssel heißen noch "phone.", weil daran die eigenen Wörter hängen.
+const messagesActions = [
+  SpokenAction(
+    id: 'phone.write',
+    label: 'WhatsApp schreiben',
+    command: 'schreib …',
+    // "Sag Mama, ich komme um 8".
+    evenWithTime: true,
+    takesRest: true,
+    synonyms: [
+      'gib … bescheid …',
+      'schick … eine nachricht …',
+      'schick … eine whatsapp …',
+      'schreib … eine nachricht …',
+      'nachricht an …',
+      'whatsapp an …',
+      'antwort …',
+      'text …',
+      'sag …',
+    ],
+  ),
+  SpokenAction(
+    id: 'phone.read',
+    label: 'WhatsApp vorlesen',
+    command: 'lies whatsapp vor',
+    synonyms: [
+      'neue nachrichten',
+      'hab ich neue nachrichten',
+      'hat wer geschrieben',
+      'hat jemand geschrieben',
+      'hat mir jemand geschrieben',
+      'wer hat geschrieben',
+      'wer hat mir geschrieben',
+      'nachrichten vorlesen',
+      'whatsapp vorlesen',
+    ],
+  ),
+  SpokenAction(
+    id: 'phone.important',
+    label: 'Neues zusammenfassen',
+    command: 'fass alles zusammen',
+    synonyms: [
+      'was hab ich verpasst',
+      'was ist wichtig',
+      'ist was wichtiges dabei',
+      'gibt es was wichtiges',
+      "gibt's was wichtiges",
+      'gibt es was neues',
+      "gibt's was neues",
+      'was gibt es neues',
+      "was gibt's neues",
+      'überblick',
+      'zusammenfassung',
+    ],
+  ),
+  SpokenAction(
+    id: 'phone.summary',
+    label: 'Chats oder Mails zusammenfassen',
+    command: 'fass … zusammen',
+    synonyms: [
+      '… zusammenfassen',
+      'zusammenfassung von …',
+      'überblick über …',
+      'check …',
+    ],
+  ),
+];

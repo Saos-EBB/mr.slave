@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 31: Handy-Plugin in Module getrennt
+- Was: Aus "Handy" wurden "Handy" (anrufen, öffnen, suchen, Wecker, Timer), "Musik" und "Nachrichten" (WhatsApp, Zusammenfassen). Jedes lässt sich einzeln abschalten. Die Verbindung zu Android und die Kontaktsuche liegen gemeinsam im Kernel.
+- Nicht gebaut: "./todo" und Rufnamen als Modul (beide hängen am Kernel).
+
 ## Step 30: Glossar für Verhörer
 - Was: "Falsch verstanden" nach dem Sprechen oder im Formular. Du schreibst, was du gemeint hast. miniclaw nimmt das Falsche zurück, führt das Richtige aus und bessert den Verhörer beim nächsten Mal selbst aus. Eigenes Modul, Liste zum Löschen in den Einstellungen.
 - Nicht gebaut: Einträge von Hand anlegen, automatisch lernen ohne Tipp, Whisper mit der eigenen Stimme nachtrainieren.

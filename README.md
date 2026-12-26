@@ -12,6 +12,7 @@
 | "Ruf Mama an", "Lies WhatsApp vor", "Timer 10 Minuten" | macht das Handy |
 | "Morgen um 8 Zahnarzt, dann ruf Mama an" | [mehrere Aufgaben](docs/bedienung.md#mehrere-aufgaben-auf-einmal) auf einmal |
 | "Was hab ich verpasst?" | fasst neue [Chats und Mails](docs/bedienung.md#chats-und-mails-zusammenfassen) zusammen |
+| "Falsch verstanden" antippen | [Glossar](docs/bedienung.md#falsch-verstanden) merkt sich den Verhörer |
 | "Was steht morgen an?" | beantwortet die KI am Laptop |
 | "./todo Milch kaufen" (deine Frau, per WhatsApp) | steht auf deiner [Liste](docs/bedienung.md#liste-per-whatsapp) |
 
@@ -40,7 +41,7 @@ Handy: App  ── Tailscale ──>  Laptop: Voice-Server ──> Whisper  (Spr
 | Teil | Was es macht | Details |
 |---|---|---|
 | [`app/lib/kernel/`](app/lib/kernel) | Einträge, Erinnerungen, Oberfläche, Sprachbefehle | [Architektur](docs/architecture.md) |
-| [`app/lib/plugins/`](app/lib/plugins) | Training und Handy-Befehle, einzeln abschaltbar | [Architektur](docs/architecture.md) |
+| [`app/lib/plugins/`](app/lib/plugins) | Module, einzeln abschaltbar: Training, Handy, Musik, Nachrichten, Glossar | [Architektur](docs/architecture.md) |
 | [`voice-server/`](voice-server) | Verbindet die App mit Whisper, Gemma und Piper | [Einrichtung](docs/einrichtung.md#voice-server) |
 | [`scripts/`](scripts) | Setup prüfen, App installieren, Token erzeugen | |
 

@@ -16,6 +16,8 @@ import 'kernel/voice/voice_commands.dart';
 import 'kernel/voice/voice_controller.dart';
 import 'plugins/glossary/glossary.dart';
 import 'plugins/glossary/glossary_plugin.dart';
+import 'plugins/messages/messages_plugin.dart';
+import 'plugins/music/music_plugin.dart';
 import 'plugins/phone/phone_plugin.dart';
 import 'plugins/training/training_plugin.dart';
 
@@ -26,6 +28,9 @@ Future<void> main() async {
   final partner = await Partner.load();
   final plugins = await PluginHost.start(db, actions, [
     TrainingPlugin(),
+    // Nachrichten zuerst: In einer Nachricht darf "Timer" vorkommen.
+    MessagesPlugin(partner: partner),
+    MusicPlugin(),
     PhonePlugin(partner: partner),
     GlossaryPlugin(await Glossary.load()),
   ]);

@@ -1,6 +1,6 @@
 import '../../kernel/voice/synonyms.dart';
 
-/// Andere Wörter für die Befehle des Handy-Plugins.
+/// Andere Wörter für die Befehle des Moduls "Handy".
 const phoneActions = [
   SpokenAction(
     id: 'phone.call',
@@ -21,130 +21,6 @@ const phoneActions = [
       'bei … anrufen',
       '… anklingeln',
     ],
-  ),
-  SpokenAction(
-    id: 'phone.write',
-    label: 'WhatsApp schreiben',
-    command: 'schreib …',
-    // "Sag Mama, ich komme um 8".
-    evenWithTime: true,
-    takesRest: true,
-    synonyms: [
-      'gib … bescheid …',
-      'schick … eine nachricht …',
-      'schick … eine whatsapp …',
-      'schreib … eine nachricht …',
-      'nachricht an …',
-      'whatsapp an …',
-      'antwort …',
-      'text …',
-      'sag …',
-    ],
-  ),
-  SpokenAction(
-    id: 'phone.read',
-    label: 'WhatsApp vorlesen',
-    command: 'lies whatsapp vor',
-    synonyms: [
-      'neue nachrichten',
-      'hab ich neue nachrichten',
-      'hat wer geschrieben',
-      'hat jemand geschrieben',
-      'hat mir jemand geschrieben',
-      'wer hat geschrieben',
-      'wer hat mir geschrieben',
-      'nachrichten vorlesen',
-      'whatsapp vorlesen',
-    ],
-  ),
-  SpokenAction(
-    id: 'phone.important',
-    label: 'Neues zusammenfassen',
-    command: 'fass alles zusammen',
-    synonyms: [
-      'was hab ich verpasst',
-      'was ist wichtig',
-      'ist was wichtiges dabei',
-      'gibt es was wichtiges',
-      "gibt's was wichtiges",
-      'gibt es was neues',
-      "gibt's was neues",
-      'was gibt es neues',
-      "was gibt's neues",
-      'überblick',
-      'zusammenfassung',
-    ],
-  ),
-  SpokenAction(
-    id: 'phone.summary',
-    label: 'Chats oder Mails zusammenfassen',
-    command: 'fass … zusammen',
-    synonyms: [
-      '… zusammenfassen',
-      'zusammenfassung von …',
-      'überblick über …',
-      'check …',
-    ],
-  ),
-  SpokenAction(
-    id: 'phone.pause',
-    label: 'Musik aus',
-    command: 'pause',
-    synonyms: [
-      'ruhe',
-      'mucke aus',
-      'mach die mucke aus',
-      'halt die musik an',
-      'musik stopp',
-      'musik ausmachen',
-      'die musik ausmachen',
-    ],
-  ),
-  SpokenAction(
-    id: 'phone.resume',
-    label: 'Musik weiter',
-    command: 'musik weiter',
-    synonyms: ['mach weiter', 'mucke weiter', 'weiter gehts', "weiter geht's"],
-  ),
-  SpokenAction(
-    id: 'phone.next',
-    label: 'Nächstes Lied',
-    command: 'nächstes lied',
-    synonyms: [
-      'skip',
-      'überspringen',
-      'anderes lied',
-      'nächster song',
-      'nächster track',
-      'das nächste',
-    ],
-  ),
-  SpokenAction(
-    id: 'phone.previous',
-    label: 'Voriges Lied',
-    command: 'voriges lied',
-    synonyms: ['lied zurück', 'ein lied zurück', 'das lied davor'],
-  ),
-  SpokenAction(
-    id: 'phone.music',
-    label: 'Musik an',
-    command: 'spiel musik',
-    synonyms: [
-      'mucke',
-      'mucke an',
-      'mach mucke',
-      'mach mucke an',
-      'mach die mucke an',
-      'leg musik auf',
-      'dreh die musik auf',
-      'musik anmachen',
-    ],
-  ),
-  SpokenAction(
-    id: 'phone.play',
-    label: 'Lied spielen',
-    command: 'spiel …',
-    synonyms: ['leg … auf', 'lass … laufen', '… hören', '… abspielen'],
   ),
   SpokenAction(
     id: 'phone.open',
