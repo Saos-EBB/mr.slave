@@ -54,3 +54,4 @@
 - **"./todo" legt nur an:** "Lösche Gym" wird ein Eintrag und kein Befehl. Eine nicht verstandene Zeit landet wörtlich bei heute, weil niemand ein Formular ausfüllen kann.
 - **"./todo" läuft über den Hintergrundweg von `home_widget`:** Der startet Dart schon für den Haken im Widget, so geht auch das durch `EntryActions`.
 - **Rufnamen nur für eine Person:** Bei allen anderen Kontakten reicht der gespeicherte Name. Ein Rufname geht vor einem gleich benannten Kontakt.
+- **Monat statt Woche:** Kevin will einen Kalender als Raster. Die Woche ist dort eine Zeile, eine eigene Wochenansicht wäre doppelt.

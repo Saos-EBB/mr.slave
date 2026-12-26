@@ -13,7 +13,7 @@
 | "Was steht morgen an?" | beantwortet die KI am Laptop |
 | "./todo Milch kaufen" (deine Frau, per WhatsApp) | steht auf deiner [Liste](docs/bedienung.md#liste-per-whatsapp) |
 
-Alle Befehle: [Bedienung](docs/bedienung.md#sprachbefehle). Dazu ein [Widget](docs/bedienung.md#widget) und [Pläne als JSON](docs/bedienung.md#plan-als-json).
+Alle Befehle: [Bedienung](docs/bedienung.md#sprachbefehle). Dazu ein [Monatskalender](docs/bedienung.md#kalender), ein [Widget](docs/bedienung.md#widget) und [Pläne als JSON](docs/bedienung.md#plan-als-json).
 
 ## Loslegen
 

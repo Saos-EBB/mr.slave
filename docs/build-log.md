@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 25: Kalender als Monatsraster
+- Was: Der Tab "Kalender" ersetzt "Woche". Punkte zeigen, was eingetragen (blau) und erledigt (grün) ist. Ein Tipp auf den Tag zeigt darunter seine Einträge, "+" trägt an diesem Tag ein.
+- Nicht gebaut: Wischen zwischen Monaten, eigenes Wochenraster, Titel im Raster (bei Schriftgröße 15 passen nur etwa sechs Zeichen).
+
 ## Step 24: Anrufen verstehen
 - Was: Whisper schreibt "ruft meine Frau an", das ging ins Formular. Jetzt gehen auch "ruft", "Ruf mal ... an", "Schatz anrufen", "Kannst du ... anrufen" und "Anruf bei ...". Mit Zeitangabe bleibt es ein Eintrag.
 - Nicht gebaut: direkt wählen ohne Tipp auf Grün.

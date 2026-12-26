@@ -167,14 +167,43 @@ void main() {
     expect(await on(tester, tuesday.addDays(7)), hasLength(6));
   });
 
-  testWidgets('Woche beginnt am Montag und lässt sich blättern', (
+  testWidgets('Kalender: Monat blättern, Tag antippen, dort eintragen', (
     tester,
   ) async {
     await start(tester);
-    await tap(tester, find.text('Woche'));
-    expect(find.text('Montag, 4.1.'), findsOneWidget);
-    await tap(tester, find.byTooltip('Nächste Woche'));
-    expect(find.text('Montag, 11.1.'), findsOneWidget);
+    Finder cell(String iso) => find.byKey(ValueKey(iso));
+    await tap(tester, find.text('Kalender'));
+    expect(find.text('Jänner 2027'), findsOneWidget);
+    // Volle Wochen: 28.12. bis 31.1.
+    expect(cell('2026-12-28'), findsOneWidget);
+    expect(cell('2026-12-27'), findsNothing);
+    expect(cell('2027-01-31'), findsOneWidget);
+    expect(cell('2027-02-01'), findsNothing);
+    expect(find.text('Dienstag, 5.1.'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Dienstag, 5.1., 6 eingetragen'),
+      findsOneWidget,
+    );
+
+    await tap(tester, find.byTooltip('Nächster Monat'));
+    expect(find.text('Februar 2027'), findsOneWidget);
+    expect(find.text('Montag, 1.2.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Voriger Monat'));
+    expect(find.text('Dienstag, 5.1.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Voriger Monat'));
+    expect(find.text('Dezember 2026'), findsOneWidget);
+
+    await tap(tester, cell('2026-12-30'));
+    expect(find.text('Mittwoch, 30.12.'), findsOneWidget);
+    final before = (await on(tester, Day(2026, 12, 30))).length;
+    await tap(tester, find.byTooltip('Neuer Eintrag'));
+    await tester.enterText(find.byType(TextField).first, 'Zahnarzt');
+    await tap(tester, find.text('Speichern'));
+    expect(await on(tester, Day(2026, 12, 30)), hasLength(before + 1));
+    expect(
+      find.bySemanticsLabel('Mittwoch, 30.12., ${before + 1} eingetragen'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Uhrzeit eintippen, auch bei kleiner Systemschrift', (

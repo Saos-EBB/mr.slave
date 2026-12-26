@@ -27,6 +27,10 @@ Plugin "Handy":
 
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 
+## Kalender
+
+Der Monat als Raster. Blaue Punkte sind offene Einträge, grüne erledigte, mehr als vier werden nicht gezeigt. Tag antippen zeigt darunter seine Einträge, "+" trägt an diesem Tag ein. Die Pfeile oben blättern, ein Tipp auf "Kalender" springt zurück zu heute.
+
 ## Liste per WhatsApp
 
 Einstellungen, "Partner": Namen der Person eintragen, wie er in den Kontakten steht (auch "<3"), und den Zugriff auf Benachrichtigungen einschalten. Dann schreibt sie dir:

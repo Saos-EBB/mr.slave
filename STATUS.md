@@ -191,3 +191,10 @@ Commit: `ae47f96`
 Handy-Plugin 73/73 Tests. Ursache mit echtem Whisper nachgestellt.
 
 **Nicht getestet:** mit Kevins Stimme.
+
+Commit: `bfea27a`
+
+## Step 25: Kalender als Monatsraster
+App 197/197 Tests, keine Analyse-Funde. Am Note 8 angesehen: Dezember mit drei Punkten bei heute, Einträge darunter. Dabei gesehen: Ein echtes "./todo" (Step 22) ist angekommen.
+
+**Nicht getestet:** Blättern und Antippen am Handy, nur im Test.

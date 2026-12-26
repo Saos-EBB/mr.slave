@@ -15,6 +15,7 @@ class DayList extends StatefulWidget {
     required this.today,
     required this.onToggle,
     required this.onOpen,
+    this.header,
     super.key,
   });
 
@@ -23,6 +24,9 @@ class DayList extends StatefulWidget {
   final Day today;
   final void Function(Occurrence) onToggle;
   final void Function(Occurrence) onOpen;
+
+  /// Scrollt mit den Einträgen mit.
+  final Widget? header;
 
   @override
   State<DayList> createState() => _DayListState();
@@ -63,6 +67,7 @@ class _DayListState extends State<DayList> {
   @override
   Widget build(BuildContext context) => ListView(
     children: [
+      ?widget.header,
       for (final (day, occurrences) in _sections) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),

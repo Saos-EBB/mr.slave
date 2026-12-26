@@ -13,6 +13,8 @@ import '../voice/voice_controller.dart';
 import 'completion_page.dart';
 import 'day_list.dart';
 import 'edit_page.dart';
+import 'labels.dart';
+import 'month_grid.dart';
 import 'settings_page.dart';
 import 'theme.dart';
 
@@ -99,7 +101,7 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> {
   static const _today = 'Heute';
-  static const _week = 'Woche';
+  static const _calendar = 'Kalender';
   static const _settings = 'Einstellungen';
 
   // Beim Zurückkommen kann ein neuer Tag sein.
@@ -112,7 +114,9 @@ class _HomeState extends State<_Home> {
     },
   );
   String _tab = _today;
-  int _weekOffset = 0;
+
+  /// Ausgewählter Tag im Kalender, `null` ist heute.
+  Day? _selected;
   String? _message;
 
   /// Frage und Antwort der KI, bis Kevin sie schließt.
@@ -198,6 +202,11 @@ class _HomeState extends State<_Home> {
     await widget.voice.speak(todayText(open));
   }
 
+  /// Im aktuellen Monat ist heute ausgewählt, sonst der Erste.
+  void _showMonth(Day first) => setState(
+    () => _selected = first == widget.today().firstOfMonth ? null : first,
+  );
+
   Future<void> _toggle(Occurrence o) async {
     const source = 'tipp';
     if (o.done) {
@@ -232,7 +241,8 @@ class _HomeState extends State<_Home> {
       MaterialPageRoute(
         builder: (_) => EditPage(
           actions: widget.actions,
-          day: widget.today(),
+          // Ein neuer Eintrag landet am Tag, der im Kalender ausgewählt ist.
+          day: _selected ?? widget.today(),
           occurrence: occurrence,
           title: title,
         ),
@@ -244,15 +254,16 @@ class _HomeState extends State<_Home> {
   @override
   Widget build(BuildContext context) {
     final today = widget.today();
-    final monday = today.addDays(1 - today.weekday + 7 * _weekOffset);
+    final selected = _selected ?? today;
     final pluginTabs = {
       for (final plugin in widget.plugins.active)
         plugin.name: ?plugin.buildTab(widget.plugins.contextFor(plugin)),
     };
-    DayList days(List<Day> days) => DayList(
+    DayList entries(Day day, {Widget? header}) => DayList(
       key: ValueKey(_tab),
       actions: widget.actions,
-      days: days,
+      header: header,
+      days: [day],
       today: today,
       onToggle: _toggle,
       onOpen: (o) => _edit(occurrence: o),
@@ -260,17 +271,17 @@ class _HomeState extends State<_Home> {
     final voice = widget.voice.state;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_tab),
+        title: Text(_tab == _calendar ? monthLabel(selected) : _tab),
         actions: [
-          if (_tab == _week) ...[
+          if (_tab == _calendar) ...[
             IconButton(
-              tooltip: 'Vorige Woche',
-              onPressed: () => setState(() => _weekOffset--),
+              tooltip: 'Voriger Monat',
+              onPressed: () => _showMonth(selected.addMonths(-1)),
               icon: const Icon(Icons.chevron_left),
             ),
             IconButton(
-              tooltip: 'Nächste Woche',
-              onPressed: () => setState(() => _weekOffset++),
+              tooltip: 'Nächster Monat',
+              onPressed: () => _showMonth(selected.addMonths(1)),
               icon: const Icon(Icons.chevron_right),
             ),
           ],
@@ -296,8 +307,16 @@ class _HomeState extends State<_Home> {
         ],
       ),
       body: switch (_tab) {
-        _today => days([today]),
-        _week => days([for (var i = 0; i < 7; i++) monday.addDays(i)]),
+        _today => entries(today),
+        _calendar => entries(
+          selected,
+          header: MonthGrid(
+            actions: widget.actions,
+            selected: selected,
+            today: today,
+            onSelect: (day) => setState(() => _selected = day),
+          ),
+        ),
         _settings => SettingsPage(
           plugins: widget.plugins,
           voice: widget.voice,
@@ -343,7 +362,7 @@ class _HomeState extends State<_Home> {
               ]),
             Row(
               children: [
-                for (final tab in [_today, _week, ...pluginTabs.keys])
+                for (final tab in [_today, _calendar, ...pluginTabs.keys])
                   Expanded(child: _tabButton(tab, Text(tab, maxLines: 1))),
                 SizedBox(
                   width: 64,
@@ -393,7 +412,7 @@ class _HomeState extends State<_Home> {
       child: InkWell(
         onTap: () => setState(() {
           _tab = tab;
-          _weekOffset = 0;
+          _selected = null;
         }),
         child: Container(
           height: 56,
