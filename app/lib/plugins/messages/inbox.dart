@@ -3,10 +3,16 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../kernel/day.dart';
 import '../../kernel/device/contacts.dart';
 import '../../kernel/device/phone.dart';
+import 'voice_notes.dart';
 
 /// Was mit "meine Mails" oder "die letzte Nachricht von Mama" gemeint ist.
 class MessageFilter {
-  MessageFilter._(this.apps, this.sender, {required this.onlyLast});
+  MessageFilter._(
+    this.apps,
+    this.sender, {
+    required this.onlyLast,
+    required this.onlyVoice,
+  });
 
   /// `null`, wenn es nicht um Nachrichten geht. [mails]: "Nachrichten" ohne App
   /// meint auch Mails.
@@ -34,6 +40,7 @@ class MessageFilter {
         r'\b(?:von|mit) (.+)$',
         caseSensitive: false,
       ).firstMatch(wanted)?[1],
+      onlyVoice: mentions('sprach|voice'),
       onlyLast: mentions(r'\bletzten? (?!24|tag)'),
     );
   }
@@ -41,6 +48,7 @@ class MessageFilter {
   final Set<MessageApp> apps;
   final String? sender;
   final bool onlyLast;
+  final bool onlyVoice;
 
   /// Die neuen, oder alle vom letzten Tag, wenn nichts neu ist.
   ({List<PhoneMessage> messages, bool areNew}) select(
@@ -49,7 +57,8 @@ class MessageFilter {
   ) {
     final found = [
       for (final message in all)
-        if (apps.contains(message.app))
+        if (apps.contains(message.app) &&
+            (!onlyVoice || VoiceNotes.isVoice(message)))
           if (sender == null || contacts.isNamed(message.sender, sender!))
             message,
     ];

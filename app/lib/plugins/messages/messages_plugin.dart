@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -10,19 +11,33 @@ import '../../kernel/plugin/plugin.dart';
 import '../../kernel/voice/synonyms.dart';
 import 'inbox.dart';
 import 'messages_actions.dart';
+import 'voice_notes.dart';
 
 /// WhatsApp schreiben und vorlesen, neue Chats und Mails zusammenfassen.
 class MessagesPlugin extends MiniclawPlugin {
-  MessagesPlugin({required this.partner, this.phone = const Phone()});
+  MessagesPlugin({
+    required this.partner,
+    required Future<String> Function(Uint8List audio) transcribe,
+    this.phone = const Phone(),
+    Directory? voiceNotes,
+  }) : _voiceNotes = VoiceNotes(
+         phone: phone,
+         transcribe: transcribe,
+         root: voiceNotes,
+       );
 
   final Partner partner;
   final Phone phone;
+  final VoiceNotes _voiceNotes;
   late final _contacts = Contacts(phone, partner);
 
   static const _whatsApp = 'com.whatsapp';
 
   /// Etwa eine Minute Vorlesen.
   static const _maxSpoken = 900;
+
+  /// Eine lange Sprachnachricht soll ganz drankommen.
+  static const _maxSpokenVoice = 3000;
 
   /// Zeichen für das Modell. Es liest höchstens 4096 Wortteile auf einmal.
   static const _maxSummarized = 7000;
@@ -123,17 +138,19 @@ class MessagesPlugin extends MiniclawPlugin {
     final (:messages, :areNew) = filter.select(all, _contacts);
     if (messages.isEmpty) return _nothing;
     // Schon Gesehenes nur kurz: die letzten paar.
-    final spoken = areNew
+    final chosen = areNew
         ? messages
-        : messages.skip(max(0, messages.length - _maxSeen));
+        : messages.skip(max(0, messages.length - _maxSeen)).toList();
+    final spoken = await _voiceNotes.writeOut(chosen, all);
+    final limit = chosen.any(VoiceNotes.isVoice) ? _maxSpokenVoice : _maxSpoken;
     final text = [
       if (!areNew) 'Nichts Neues. Zuletzt:',
       for (final message in spoken)
         '${_contacts.spokenName(message.sender)}: ${_sentence(message.text)}',
     ].join(' ');
-    return text.length <= _maxSpoken
+    return text.length <= limit
         ? text
-        : '${text.substring(0, _maxSpoken)} und so weiter';
+        : '${text.substring(0, limit)} und so weiter';
   }
 
   static String _sentence(String text) =>
@@ -152,7 +169,10 @@ class MessagesPlugin extends MiniclawPlugin {
     if (all == null) return VoiceReply(_allowFirst);
     final (:messages, :areNew) = filter.select(all, _contacts);
     if (messages.isEmpty) return VoiceReply(_nothing);
-    final lines = [for (final m in messages) messageLine(m, _contacts)];
+    final lines = [
+      for (final m in await _voiceNotes.writeOut(messages, all))
+        messageLine(m, _contacts),
+    ];
     // Die neuesten zählen, wenn nicht alle hineinpassen.
     var start = lines.length;
     for (var length = 0; start > 0; start--) {

@@ -54,6 +54,8 @@ Wichtiges kommt zuerst, von Werbung nur die Absender. Vorgelesen wird die Zusamm
 
 miniclaw sieht nur, was als Benachrichtigung am Handy ankommt, und merkt es sich 24 Stunden. Zuerst zählt, was noch neu ist. Ist ein Chat beim Ankommen gerade offen, fehlt die Nachricht. Von Mails gibt es Betreff und Anfang.
 
+Sprachnachrichten von WhatsApp liest miniclaw als Text vor, auch in der Zusammenfassung: "Nachrichten lesen", "Hör die Sprachnachrichten ab". Aufgeschrieben werden sie am Laptop. In der Datei steht kein Absender, zugeordnet wird nach Länge und Uhrzeit. Passen zwei, sagt miniclaw "Absender nicht sicher".
+
 ## Aufträge an Claude
 
 - "Claude, schau in saosgone, was offen ist", "Auftrag für Claude: ...", "Sag Claude, er soll ..."

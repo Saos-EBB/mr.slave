@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 35: Sprachnachrichten
+- Was: Sprachnachrichten von WhatsApp werden am Laptop zu Text, beim Vorlesen und beim Zusammenfassen. Braucht das Recht "Speicher".
+- Nicht gebaut: Telegram, Originalton abspielen, Texte über einen Neustart der App hinaus merken.
+
 ## Step 34: Modul Claude
 - Was: Aufträge einsprechen, prüfen, Projekt wählen, starten, anhalten. Eigener Tab, Meldung am Handy, wenn einer fertig ist. Verhörer wie "Klaude" und "Cloud" sind ausgebessert.
 - Nicht gebaut: Weiterreden mit Claude, Änderungen am Handy ansehen, Meldung bei weggewischter App.

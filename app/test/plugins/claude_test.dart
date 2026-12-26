@@ -132,7 +132,7 @@ void main() {
         actions,
         await PluginHost.start(db, actions, [
           ClaudePlugin(board),
-          MessagesPlugin(partner: Partner()),
+          MessagesPlugin(partner: Partner(), transcribe: (_) async => ''),
         ]),
       );
     });

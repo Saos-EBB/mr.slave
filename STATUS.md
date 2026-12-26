@@ -261,3 +261,10 @@ Commit: `4494004`
 App 302/302 Tests, keine Analyse-Funde. Am Note 8 mit echtem Claude Code geprüft: Frage an `mr.slave` gestartet, App im Hintergrund, Meldung nach rund 15 s, keine Kopie übrig.
 
 **Nicht getestet:** mit echter Stimme, Meldung bei langem Auftrag und ausgeschaltetem Bildschirm.
+
+Commit: `02d5ece`
+
+## Step 35: Sprachnachrichten
+App 305/305, Voice-Server 19/19 Tests, keine Analyse-Funde. Eine Opus-Datei mit Computerstimme kam über den laufenden Server richtig als Text zurück, in 14 s, während Brave die Grafikeinheit zu rund 77 % belegte.
+
+**Nicht getestet:** echte Sprachnachricht samt Text der Benachrichtigung.

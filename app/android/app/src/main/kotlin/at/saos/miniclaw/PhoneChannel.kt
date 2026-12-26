@@ -19,11 +19,23 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Führt aus, was `phone.dart` verlangt. */
 class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHandler {
-    private var pendingContacts: MethodChannel.Result? = null
+    private class Pending(val result: MethodChannel.Result, val denied: String, val run: () -> Any?)
+
+    private var pending: Pending? = null
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "contacts" -> contacts(result)
+            "contacts" -> withPermission(
+                Manifest.permission.READ_CONTACTS,
+                "Dafür braucht miniclaw Zugriff auf die Kontakte",
+                result,
+                ::readContacts,
+            )
+            "allowStorage" -> withPermission(
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                "Dafür braucht miniclaw Zugriff auf den Speicher",
+                result,
+            ) { null }
             "messages" -> messages(result)
             "allowNotifications" -> result.success(allowNotifications())
             "openUrl" -> start(
@@ -77,24 +89,26 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         }
     }
 
-    private fun contacts(result: MethodChannel.Result) {
-        if (activity.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
-            return result.success(readContacts())
+    /** Fragt nach [permission], wenn es fehlt, und macht danach mit [run] weiter. */
+    private fun withPermission(permission: String, denied: String, result: MethodChannel.Result, run: () -> Any?) {
+        if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            return result.success(run())
         }
-        pendingContacts?.let(::denied)
-        pendingContacts = result
-        activity.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), CONTACTS_REQUEST)
+        pending?.let { it.result.error("permission", it.denied, null) }
+        pending = Pending(result, denied, run)
+        activity.requestPermissions(arrayOf(permission), PERMISSION_REQUEST)
     }
 
     fun onPermissionResult(requestCode: Int, results: IntArray) {
-        if (requestCode != CONTACTS_REQUEST) return
-        val result = pendingContacts ?: return
-        pendingContacts = null
-        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) result.success(readContacts()) else denied(result)
+        if (requestCode != PERMISSION_REQUEST) return
+        val asked = pending ?: return
+        pending = null
+        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            asked.result.success(asked.run())
+        } else {
+            asked.result.error("permission", asked.denied, null)
+        }
     }
-
-    private fun denied(result: MethodChannel.Result) =
-        result.error("contacts", "Dafür braucht miniclaw Zugriff auf die Kontakte", null)
 
     private fun readContacts(): List<Map<String, String>> {
         val columns = arrayOf(Phone.DISPLAY_NAME, Phone.NORMALIZED_NUMBER, Phone.NUMBER)
@@ -128,6 +142,6 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
     }
 
     private companion object {
-        const val CONTACTS_REQUEST = 4713
+        const val PERMISSION_REQUEST = 4713
     }
 }

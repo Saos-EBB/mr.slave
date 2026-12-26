@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 abstract interface class SpeechToText {
-  /// [wav]: 16 kHz, mono, 16 Bit.
-  Future<String> transcribe(Uint8List wav);
+  /// [audio]: WAV mit 16 kHz, mono, 16 Bit, oder Ogg Opus.
+  Future<String> transcribe(Uint8List audio);
 }
 
 abstract interface class TextToSpeech {

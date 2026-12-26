@@ -43,7 +43,10 @@ Future<void> main() async {
     // Vor den Nachrichten, sonst wäre "Sag Claude ..." eine.
     ClaudePlugin(board),
     // Nachrichten zuerst: In einer Nachricht darf "Timer" vorkommen.
-    MessagesPlugin(partner: partner),
+    MessagesPlugin(
+      partner: partner,
+      transcribe: (audio) => voice.transcribe(audio),
+    ),
     MusicPlugin(),
     PhonePlugin(partner: partner),
     GlossaryPlugin(await Glossary.load()),

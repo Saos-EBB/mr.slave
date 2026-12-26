@@ -26,7 +26,7 @@ const messagesActions = [
     id: 'phone.read',
     label: 'Nachrichten vorlesen',
     command: 'lies … vor',
-    synonyms: ['… vorlesen', '… lesen', 'check …'],
+    synonyms: ['… vorlesen', '… lesen', 'check …', '… abhören', 'hör … ab'],
   ),
   SpokenAction(
     id: 'phone.readAll',
@@ -34,6 +34,7 @@ const messagesActions = [
     command: 'lies nachrichten vor',
     synonyms: [
       'nachrichten',
+      'nachrichten abhören',
       'neue nachrichten',
       'was steht in den nachrichten',
       'hab ich neue nachrichten',

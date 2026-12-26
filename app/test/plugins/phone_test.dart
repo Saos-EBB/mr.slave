@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miniclaw/kernel/actions.dart';
@@ -33,6 +36,12 @@ class FakePhone extends Phone {
 
   @override
   Future<List<PhoneMessage>?> messages() async => all;
+
+  @override
+  Future<void> allowStorage() async {
+    if (!broken) return;
+    throw PlatformException(code: 'permission', message: 'Kein Recht');
+  }
 
   @override
   Future<void> openUrl(Uri url, {String? app}) async =>
@@ -82,6 +91,9 @@ void main() {
   late EntryActions actions;
   late VoiceCommands commands;
   late PluginHost plugins;
+  late Directory voiceNotes;
+  late int transcribed;
+  late bool laptopDown;
 
   setUp(() async {
     final db = await openKernelDatabase(
@@ -90,10 +102,23 @@ void main() {
     );
     addTearDown(db.close);
     phone = FakePhone();
+    transcribed = 0;
+    laptopDown = false;
+    voiceNotes = await Directory.systemTemp.createTemp('voice-notes-');
+    addTearDown(() => voiceNotes.delete(recursive: true));
     actions = EntryActions(db);
     final partner = Partner(name: '<3');
     plugins = await PluginHost.start(db, actions, [
-      MessagesPlugin(partner: partner, phone: phone),
+      MessagesPlugin(
+        partner: partner,
+        phone: phone,
+        voiceNotes: voiceNotes,
+        transcribe: (audio) async {
+          transcribed++;
+          if (laptopDown) throw const VoiceException('Laptop weg');
+          return 'Ton ${audio.first}';
+        },
+      ),
       MusicPlugin(phone: phone),
       PhonePlugin(partner: partner, phone: phone, now: () => now),
     ]);
@@ -474,6 +499,63 @@ void main() {
   test('"morgen" für einen Wecker, der heute noch läuten würde', () async {
     expect(await say('Weck mich morgen um 23 Uhr'), contains('24 Stunden'));
     expect(phone.calls, isEmpty);
+  });
+
+  group('Sprachnachrichten', () {
+    /// Ogg mit [seconds] Länge. Das erste Byte sagt, welche Datei es ist.
+    Future<void> file(int id, double seconds, DateTime time) async {
+      final week = await Directory('${voiceNotes.path}/202652').create();
+      final samples = ByteData(8)
+        ..setInt64(0, (seconds * 48000).round(), Endian.little);
+      final file = File('${week.path}/PTT-$id.opus');
+      await file.writeAsBytes([
+        ...[id, ...'OggS'.codeUnits, 0, 4, ...samples.buffer.asUint8List()],
+        ...List.filled(20, 0),
+      ]);
+      await file.setLastModified(time);
+    }
+
+    PhoneMessage voice(String sender, String length, DateTime time) => (
+      app: MessageApp.whatsApp,
+      sender: sender,
+      text: '🎤 Sprachnachricht$length',
+      time: time,
+      isNew: true,
+    );
+    DateTime ago(int minutes) => now.subtract(Duration(minutes: minutes));
+
+    test('findet die Datei über Länge und Uhrzeit, hört sie einmal', () async {
+      await file(1, 12.4, ago(300));
+      await file(2, 5.2, ago(30));
+      await file(3, 12.6, ago(29));
+      phone.all = [voice('<3', ' (0:12)', ago(30)), voice('Mama', '', ago(29))];
+      expect(
+        await say('Nachrichten lesen'),
+        'Schatz: Sprachnachricht: Ton 3. Mama: Sprachnachricht: Ton 2.',
+      );
+      await say('Hör die Sprachnachrichten ab');
+      expect(transcribed, 2);
+    });
+
+    test('zwei gleich lange: nicht sicher', () async {
+      await file(1, 5, ago(30));
+      await file(2, 5, ago(29));
+      phone.all = [voice('Mama', ' (0:05)', ago(30))];
+      expect(
+        await say('Was hat Mama geschrieben?'),
+        'Mama: Sprachnachricht, Absender nicht sicher: Ton 1.',
+      );
+    });
+
+    test('Datei fehlt, Laptop weg, kein Recht', () async {
+      phone.all = [voice('Mama', ' (0:05)', ago(30))];
+      expect(await say('Nachrichten lesen'), contains('noch nicht da'));
+      await file(1, 5, ago(30));
+      laptopDown = true;
+      expect(await say('Nachrichten lesen'), contains('Laptop weg'));
+      phone.broken = true;
+      expect(await say('Nachrichten lesen'), contains('Kein Recht'));
+    });
   });
 
   group('Vorlesen', () {

@@ -16,6 +16,19 @@ Stt whisper({required String binary, required String model}) =>
       return out.replaceAll(RegExp(r'\s+'), ' ').trim();
     });
 
+/// WhatsApp speichert Sprachnachrichten als Ogg Opus, Whisper will WAV.
+Future<Uint8List> oggToWav(Uint8List ogg) => _inTempDir((dir) async {
+  final input = File('${dir.path}/in.ogg');
+  final output = File('${dir.path}/out.wav');
+  await input.writeAsBytes(ogg);
+  await _run('ffmpeg', [
+    ...['-nostdin', '-v', 'error', '-protocol_whitelist', 'file'],
+    ...['-f', 'ogg', '-i', input.path],
+    ...['-t', '900', '-ac', '1', '-ar', '16000', output.path],
+  ]);
+  return output.readAsBytes();
+});
+
 /// Piper bleibt laufen: Das Laden der Stimme dauert länger als das Sprechen.
 Tts piper({required String binary, required String voice}) {
   Future<_Piper>? running;

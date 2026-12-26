@@ -26,13 +26,14 @@ class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
   Future<void> check() => _send('GET', 'health', const Duration(seconds: 8));
 
   @override
-  Future<String> transcribe(Uint8List wav) async {
+  Future<String> transcribe(Uint8List audio) async {
     final body = await _send(
       'POST',
       'stt',
       const Duration(seconds: 70),
-      body: wav,
-      type: ContentType('audio', 'wav'),
+      body: audio,
+      // Der Server erkennt WAV und Ogg am Inhalt.
+      type: ContentType.binary,
     );
     final json = jsonDecode(utf8.decode(body)) as Map<String, Object?>;
     return json['text']! as String;

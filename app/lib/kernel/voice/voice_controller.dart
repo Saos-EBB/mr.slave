@@ -105,6 +105,16 @@ class VoiceController extends ChangeNotifier {
     }
   }
 
+  /// Schreibt eine Tondatei für ein Modul auf, WAV oder Ogg Opus.
+  Future<String> transcribe(Uint8List audio) async {
+    await _loading;
+    final voice = _voice;
+    if (voice == null) {
+      throw const VoiceException('Der Laptop ist nicht verbunden');
+    }
+    return voice.transcribe(audio);
+  }
+
   /// Anfrage eines Moduls an den Laptop.
   Future<Map<String, Object?>> send(
     String method,

@@ -71,3 +71,5 @@
 - **Wer das Token hat, kann Claude am Laptop starten:** Das OK fragt nur die App ab. Deshalb bleibt der Server auf Tailscale beschränkt.
 - **Nach einem Neustart läuft kein Auftrag von selbst weiter:** Er gilt als gescheitert und braucht ein neues OK.
 - **Das Handy fragt alle 15 Sekunden nach, statt einen Push-Dienst zu nutzen:** Push ginge über fremde Server. Dafür kommt keine Meldung, solange die App weggewischt ist.
+- **Zuordnung über Länge und Uhrzeit:** Die Datei nennt keinen Absender, die Benachrichtigung keine Datei. Eigene Aufnahmen liegen im selben Ordner, die Länge hält sie auseinander.
+- **Rechte erst, wenn etwas sie braucht:** Kevin erlaubt miniclaw, alles am Handy zu lesen. Dazu kommt trotzdem nur "Speicher".

@@ -105,3 +105,7 @@ CLAUDE_PROJECTS=/home/DU/dev
 ```
 
 Danach `systemctl --user restart miniclaw-voice`. Leer heißt: aus. Claude darf nur in Git-Projekten direkt in diesem Ordner arbeiten.
+
+## Sprachnachrichten
+
+Braucht `ffmpeg` am Laptop. Das Handy fragt beim ersten Mal nach dem Recht "Speicher".

@@ -54,7 +54,7 @@ Handy: App  ── Tailscale ──>  Laptop: Voice-Server ──> Whisper  (Spr
 - **Claude arbeitet nie im Projekt selbst,** sondern in einer Kopie auf einem eigenen Zweig. Unfertiges sieht er nicht, zusammenführen musst du. [Mehr](docs/bedienung.md#aufträge-an-claude)
 - **Die KI hat kein Internet, kein Gedächtnis und verrechnet sich:** Im Test war 17 mal 23 falsch.
 - **Bixby-Taste:** Geht nur mit deaktiviertem Bixby und dem Recht, das Systemprotokoll zu lesen. [Einrichten und rückgängig machen](docs/einrichtung.md#bixby-taste)
-- **Chats und Mails:** Vorlesen, Zusammenfassen und "./todo" sehen nur, was als Benachrichtigung am Handy ankommt.
+- **Chats und Mails:** Vorlesen, Zusammenfassen und "./todo" sehen nur, was als Benachrichtigung am Handy ankommt. Sprachnachrichten schreibt der Laptop auf, den Absender erkennt miniclaw an Länge und Uhrzeit.
 - **Musik läuft immer über SAOS YT**, eine eigene App.
 - **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
 

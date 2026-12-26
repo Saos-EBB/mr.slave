@@ -62,10 +62,14 @@ class VoiceServer {
       case ('GET', '/health'):
         _json(request.response, {'ok': true});
       case ('POST', '/stt'):
-        final wav = await _body(request, _maxAudio);
-        if (!_isWav(wav)) {
-          throw const _HttpError(HttpStatus.badRequest, 'WAV erwartet');
+        final audio = await _body(request, _maxAudio);
+        if (!_isWav(audio) && !_isOgg(audio)) {
+          throw const _HttpError(
+            HttpStatus.badRequest,
+            'WAV oder Ogg erwartet',
+          );
         }
+        final wav = _isOgg(audio) ? await oggToWav(audio) : audio;
         _json(request.response, {'text': await stt(wav)});
       case ('POST', '/tts'):
         final audio = await tts(_text(_object(await _body(request, _maxText))));
@@ -144,6 +148,10 @@ class VoiceServer {
     }
     return bytes.takeBytes();
   }
+
+  static bool _isOgg(Uint8List b) =>
+      b.length > 44 &&
+      ascii.decode(b.sublist(0, 4), allowInvalid: true) == 'OggS';
 
   static bool _isWav(Uint8List b) =>
       b.length > 44 &&

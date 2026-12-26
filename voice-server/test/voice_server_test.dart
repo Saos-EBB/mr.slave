@@ -62,6 +62,20 @@ void main() {
     expect((await send('POST', '/stt', body: [1, 2, 3])).$1, 400);
   });
 
+  test('stt: Sprachnachricht als Ogg Opus', () async {
+    final result = await Process.run('ffmpeg', [
+      ...['-v', 'error', '-f', 'lavfi', '-i', 'sine=duration=1'],
+      ...['-c:a', 'libopus', '-f', 'ogg', 'pipe:1'],
+    ], stdoutEncoding: null);
+    final ogg = result.stdout as List<int>;
+    final (status, body) = await send('POST', '/stt', body: ogg);
+    expect(status, 200);
+    expect(jsonDecode(utf8.decode(body)), {
+      'text': 'morgen um 8 Müll rausbringen',
+    });
+    expect((await send('POST', '/stt', body: [...ogg.take(60)])).$1, 500);
+  });
+
   test('tts: Text rein, WAV raus', () async {
     final (status, body) = await send(
       'POST',

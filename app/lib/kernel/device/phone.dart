@@ -71,6 +71,9 @@ class Phone {
           ];
   }
 
+  /// Zugriff auf Dateien. Fragt beim ersten Mal, wirft bei Nein.
+  Future<void> allowStorage() => _channel.invokeMethod('allowStorage');
+
   Future<void> openUrl(Uri url, {String? app}) =>
       _channel.invokeMethod('openUrl', {'url': '$url', 'app': app});
 
