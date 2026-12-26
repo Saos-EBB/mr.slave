@@ -103,6 +103,22 @@ class ClaudePlugin extends MiniclawPlugin {
     ),
   ];
 
+  @override
+  Future<List<ReportPart>> report(PluginContext context) async {
+    await board.refresh();
+    final lines = [
+      for (final job in board.jobs.take(5))
+        if (job.state.isOpen)
+          '${job.project} ${job.state.label}'
+        else if (job.branch != null)
+          '${job.project} ${job.state.label}, Änderungen auf ${job.branch}',
+    ];
+    return [
+      if (lines.isNotEmpty)
+        (title: 'Aufträge an Claude', lines: lines, details: null),
+    ];
+  }
+
   Future<String> _status() async {
     await board.refresh();
     if (board.error case final error?) return error;

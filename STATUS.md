@@ -268,3 +268,10 @@ Commit: `02d5ece`
 App 305/305, Voice-Server 19/19 Tests, keine Analyse-Funde. Eine Opus-Datei mit Computerstimme kam über den laufenden Server richtig als Text zurück, in 14 s, während Brave die Grafikeinheit zu rund 77 % belegte.
 
 **Nicht getestet:** echte Sprachnachricht samt Text der Benachrichtigung.
+
+Commit: `224c8f0`
+
+## Step 36: Bericht
+App 315/315, Voice-Server 20/20 Tests, keine Analyse-Funde. Aufgabensuche mit echtem Gemma an vier erfundenen Beispielen geprüft: alle richtig, 1 bis 9 s.
+
+**Nicht getestet:** mit echten Nachrichten und echter Stimme.

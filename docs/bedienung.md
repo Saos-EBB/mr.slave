@@ -44,6 +44,22 @@ Die ganze Liste steht in den Einstellungen unter "Befehle und Synonyme". Dort tr
 
 Mit "dann", "danach" oder "außerdem" teilst du sicher. "Milch, Brot und Eier kaufen" bleibt eine Aufgabe. Eine Nachricht oder eine Frage gehört ans Ende, weil alles danach dazuzählt. Von mehreren Anrufen oder Apps bleibt nur das letzte Fenster vorne.
 
+## Bericht
+
+- "Mach mir einen Bericht", "Was ist los?", "Was muss ich machen?", "What to do?"
+
+miniclaw liest vor und zeigt auf einer Seite:
+
+- **Termine und Aufgaben:** heute noch offen und morgen
+- **Zu tun aus Nachrichten:** worum dich jemand in den letzten 24 Stunden gebeten hat, Rechnungen, Fristen
+- **Neue Chats:** zusammengefasst
+- **Neue Mails:** Absender und Betreff
+- **Aufträge an Claude:** was läuft und wo Änderungen warten
+
+Unten stehen die Originale zum Nachprüfen, denn die KI kann etwas übersehen. Beim Schließen hört das Vorlesen auf. Was du schon erledigt hast, weiß miniclaw nur, wenn es in den Nachrichten steht.
+
+Nur die Mails: "Welche Mails sind neu?"
+
 ## Chats und Mails zusammenfassen
 
 - "Was hab ich verpasst?", "Was ist wichtig?", "Fass alles zusammen"

@@ -134,6 +134,31 @@ void main() {
     expect(clean('Mama grüßt.'), 'Mama grüßt.');
   });
 
+  test(
+    'tasks: eine Zeile pro Aufgabe, erfundene Absender fallen weg',
+    () async {
+      const messages =
+          'WhatsApp 26.12. 14:05, Anna: Hol bitte um 17:30 Milch\n'
+          'Mail 26.12. 14:06, Wien Energie: Rechnung';
+      expect(
+        parseTasks(
+          '- Anna: um 17:30 Milch holen\nOma: anrufen\n\n'
+          '2. Wien Energie: Rechnung zahlen\nkeine',
+          messages,
+        ),
+        ['Anna: um 17:30 Milch holen', 'Wien Energie: Rechnung zahlen'],
+      );
+      expect(parseTasks('keine', messages), isEmpty);
+      final (status, body) = await send(
+        'POST',
+        '/tasks',
+        body: utf8.encode('{"text":"Mama: Hallo"}'),
+      );
+      expect(status, 200);
+      expect((jsonDecode(utf8.decode(body)) as Map)['tasks'], isList);
+    },
+  );
+
   test('localLlm: nur dieser Rechner, Antwort ohne Markdown', () async {
     expect(
       () => localLlm(Uri.parse('http://10.0.0.2:1')),

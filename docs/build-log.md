@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 36: Bericht
+- Was: Modul `report`. Auf Zuruf Termine, Aufgaben aus Nachrichten, neue Chats, neue Mails und Aufträge an Claude, vorgelesen und als Seite. Jedes Modul liefert seinen Teil selbst.
+- Nicht gebaut: Bericht zu einer festen Uhrzeit, Aufgaben daraus mit einem Tipp eintragen.
+
 ## Step 35: Sprachnachrichten
 - Was: Sprachnachrichten von WhatsApp werden am Laptop zu Text, beim Vorlesen und beim Zusammenfassen. Braucht das Recht "Speicher".
 - Nicht gebaut: Telegram, Originalton abspielen, Texte über einen Neustart der App hinaus merken.

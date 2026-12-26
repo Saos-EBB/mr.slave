@@ -9,6 +9,7 @@ import '../../kernel/device/phone_command.dart';
 import '../../kernel/partner.dart';
 import '../../kernel/plugin/plugin.dart';
 import '../../kernel/voice/synonyms.dart';
+import '../../kernel/voice/voice.dart';
 import 'inbox.dart';
 import 'messages_actions.dart';
 import 'voice_notes.dart';
@@ -44,6 +45,8 @@ class MessagesPlugin extends MiniclawPlugin {
 
   /// So viele schon gesehene Nachrichten liest miniclaw vor.
   static const _maxSeen = 3;
+  static const _maxMails = 8;
+  static const _maxSubject = 80;
   static const _nothing = 'In den letzten 24 Stunden ist dazu nichts gekommen';
 
   static const _allowFirst =
@@ -173,22 +176,105 @@ class MessagesPlugin extends MiniclawPlugin {
       for (final m in await _voiceNotes.writeOut(messages, all))
         messageLine(m, _contacts),
     ];
-    // Die neuesten zählen, wenn nicht alle hineinpassen.
-    var start = lines.length;
-    for (var length = 0; start > 0; start--) {
-      length += lines[start - 1].length + 1;
-      if (length > _maxSummarized) break;
-    }
-    final text = lines.skip(start).join('\n');
+    final (:text, :skipped) = _fitting(lines);
     final ai = context.ai;
     if (ai == null) return VoiceReply('Die KI am Laptop ist nicht verbunden');
     return VoiceReply(
       [
         if (!areNew) 'Nichts Neues. Aus den letzten 24 Stunden:',
         await ai.summarize(text),
-        if (start > 0) '$start ältere fehlen.',
+        if (skipped > 0) '$skipped ältere fehlen.',
       ].join(' '),
       details: text,
     );
+  }
+
+  /// Die neuesten zählen, wenn nicht alle hineinpassen.
+  static ({String text, int skipped}) _fitting(List<String> lines) {
+    var start = lines.length;
+    for (var length = 0; start > 0; start--) {
+      length += lines[start - 1].length + 1;
+      if (length > _maxSummarized) break;
+    }
+    return (text: lines.skip(start).join('\n'), skipped: start);
+  }
+
+  @override
+  Future<List<ReportPart>> report(PluginContext context) async {
+    List<ReportPart> only(String line) => [
+      (title: 'Nachrichten', lines: [line], details: null),
+    ];
+    final List<PhoneMessage> all;
+    try {
+      final known = await phone.messages();
+      if (known == null) return only(_allowFirst);
+      all = await _voiceNotes.writeOut(known, known);
+    } on PlatformException catch (e) {
+      return only(e.message ?? 'Nicht lesbar');
+    }
+    final fresh = [
+      for (final m in all)
+        if (m.isNew) m,
+    ];
+    String lines(Iterable<PhoneMessage> messages) =>
+        _fitting([for (final m in messages) messageLine(m, _contacts)]).text;
+    final chats = lines(fresh.where((m) => m.app != MessageApp.gmail));
+    final mails = [
+      for (final m in fresh.reversed)
+        if (m.app == MessageApp.gmail) '${m.sender}: ${_subject(m.text)}',
+    ];
+    final everything = lines(all);
+    final ai = context.ai;
+    Future<List<String>> think(Future<List<String>> Function() ask) async {
+      try {
+        return await ask();
+      } on VoiceException catch (e) {
+        return [e.message];
+      }
+    }
+
+    const offline = 'Die KI am Laptop ist nicht verbunden';
+    return [
+      (
+        title: 'Zu tun aus Nachrichten',
+        lines: everything.isEmpty
+            ? const ['Nichts']
+            : ai == null
+            ? const [offline]
+            : await think(() async {
+                final tasks = await ai.findTasks(everything);
+                return tasks.isEmpty ? const ['Nichts'] : tasks;
+              }),
+        details: null,
+      ),
+      (
+        title: 'Neue Chats',
+        lines: chats.isEmpty
+            ? const ['Keine']
+            : ai == null
+            ? const [offline]
+            : await think(() async => [await ai.summarize(chats)]),
+        details: null,
+      ),
+      (
+        title: 'Neue Mails',
+        lines: mails.isEmpty
+            ? const ['Keine']
+            : [
+                ...mails.take(_maxMails),
+                if (mails.length > _maxMails)
+                  'und ${mails.length - _maxMails} weitere',
+              ],
+        details: everything.isEmpty ? null : everything,
+      ),
+    ];
+  }
+
+  /// Gmail schreibt den Betreff in die erste Zeile.
+  static String _subject(String text) {
+    final line = text.trim().split('\n').first.trim();
+    return line.length <= _maxSubject
+        ? line
+        : '${line.substring(0, _maxSubject)} ...';
   }
 }

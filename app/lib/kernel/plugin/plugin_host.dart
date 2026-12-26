@@ -96,11 +96,24 @@ class PluginHost extends ChangeNotifier {
     _enabled.add(plugin.id);
   }
 
+  /// Was die aktiven Plugins zum Bericht beitragen.
+  Future<List<ReportPart>> report(QuestionAnswering? ai) async {
+    final parts = <ReportPart>[];
+    await _each(
+      (plugin) async =>
+          parts.addAll(await plugin.report(contextFor(plugin, ai: ai))),
+    );
+    return parts;
+  }
+
+  Future<void> _dispatch(KernelEvent event) =>
+      _each((plugin) => plugin.onEvent(event, contextFor(plugin)));
+
   /// Ein kaputtes Plugin darf den Kernel nicht aufhalten.
-  Future<void> _dispatch(KernelEvent event) async {
+  Future<void> _each(Future<void> Function(MiniclawPlugin plugin) run) async {
     for (final plugin in active) {
       try {
-        await plugin.onEvent(event, contextFor(plugin));
+        await run(plugin);
       } catch (error, stack) {
         FlutterError.reportError(
           FlutterErrorDetails(

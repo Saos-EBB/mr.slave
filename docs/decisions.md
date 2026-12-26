@@ -73,3 +73,4 @@
 - **Das Handy fragt alle 15 Sekunden nach, statt einen Push-Dienst zu nutzen:** Push ginge über fremde Server. Dafür kommt keine Meldung, solange die App weggewischt ist.
 - **Zuordnung über Länge und Uhrzeit:** Die Datei nennt keinen Absender, die Benachrichtigung keine Datei. Eigene Aufnahmen liegen im selben Ordner, die Länge hält sie auseinander.
 - **Rechte erst, wenn etwas sie braucht:** Kevin erlaubt miniclaw, alles am Handy zu lesen. Dazu kommt trotzdem nur "Speicher".
+- **Mails im Bericht ohne KI:** Absender und Betreff stehen direkt da, so kann nichts erfunden sein. Die KI fasst nur Chats zusammen und sucht Aufgaben.

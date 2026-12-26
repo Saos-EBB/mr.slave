@@ -11,6 +11,7 @@
 | "Training Bankdrücken 3 mal 8 mit 60" | landet im Trainings-Tab |
 | "Ruf Mama an", "Lies WhatsApp vor", "Timer 10 Minuten" | macht das Handy |
 | "Morgen um 8 Zahnarzt, dann ruf Mama an" | [mehrere Aufgaben](docs/bedienung.md#mehrere-aufgaben-auf-einmal) auf einmal |
+| "Mach mir einen Bericht", "Was ist los?" | [Bericht](docs/bedienung.md#bericht): Termine, was zu tun ist, neue Chats und Mails |
 | "Was hab ich verpasst?" | fasst neue [Chats und Mails](docs/bedienung.md#chats-und-mails-zusammenfassen) zusammen |
 | "Claude, schau in saosgone, was offen ist" | wird nach deinem OK ein [Auftrag an Claude Code](docs/bedienung.md#aufträge-an-claude) am Laptop |
 | "Falsch verstanden" antippen | [Glossar](docs/bedienung.md#falsch-verstanden) merkt sich den Verhörer |
@@ -43,7 +44,7 @@ Handy: App  ── Tailscale ──>  Laptop: Voice-Server ──> Whisper  (Spr
 | Teil | Was es macht | Details |
 |---|---|---|
 | [`app/lib/kernel/`](app/lib/kernel) | Einträge, Erinnerungen, Oberfläche, Sprachbefehle | [Architektur](docs/architecture.md) |
-| [`app/lib/plugins/`](app/lib/plugins) | Module, einzeln abschaltbar: Training, Handy, Musik, Nachrichten, Glossar, Claude | [Architektur](docs/architecture.md) |
+| [`app/lib/plugins/`](app/lib/plugins) | Module, einzeln abschaltbar: Training, Handy, Musik, Nachrichten, Glossar, Claude, Bericht | [Architektur](docs/architecture.md) |
 | [`voice-server/`](voice-server) | Verbindet die App mit Whisper, Gemma, Piper und Claude Code | [Einrichtung](docs/einrichtung.md#voice-server) |
 | [`scripts/`](scripts) | Setup prüfen, App installieren, Token erzeugen | |
 

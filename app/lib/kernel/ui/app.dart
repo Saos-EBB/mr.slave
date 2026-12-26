@@ -188,6 +188,8 @@ class _HomeState extends State<_Home> {
       context,
       MaterialPageRoute(builder: (_) => page),
     );
+    // Wer die Seite schließt, will auch nichts mehr davon hören.
+    unawaited(widget.voice.stopSpeaking());
     if (message != null && mounted) _show(message);
   }
 

@@ -46,6 +46,21 @@ const messagesActions = [
     ],
   ),
   SpokenAction(
+    id: 'phone.mails',
+    label: 'Mails vorlesen',
+    command: 'lies mails vor',
+    synonyms: [
+      'mails',
+      'neue mails',
+      'welche mails sind neu',
+      'welche mails neu',
+      'welche neuen mails hab ich',
+      'hab ich neue mails',
+      'gibt es neue mails',
+      'was ist in den mails',
+    ],
+  ),
+  SpokenAction(
     id: 'phone.important',
     label: 'Neues zusammenfassen',
     command: 'fass alles zusammen',

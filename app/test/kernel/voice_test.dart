@@ -16,6 +16,9 @@ import 'package:miniclaw/plugins/training/training_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _FakeAi implements QuestionAnswering {
+  @override
+  Future<List<String>> findTasks(String messages) async => const [];
+
   String? question;
   var context = '';
 

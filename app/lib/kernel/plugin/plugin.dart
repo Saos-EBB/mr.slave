@@ -45,6 +45,10 @@ class VoiceReply {
   final Widget? page;
 }
 
+/// Beitrag eines Moduls zum Bericht. [lines] wird vorgelesen, [details] steht
+/// nur auf der Seite.
+typedef ReportPart = ({String title, List<String> lines, String? details});
+
 /// Eigener Sprachbefehl. [pattern] bekommt den Satz ohne Punkt am Ende.
 class VoicePattern {
   const VoicePattern(
@@ -140,6 +144,9 @@ abstract class MiniclawPlugin {
 
   /// Andere Wörter für die eigenen Sprachbefehle.
   List<SpokenAction> get spokenActions => const [];
+
+  /// Was das Modul zum Bericht beiträgt.
+  Future<List<ReportPart>> report(PluginContext context) async => const [];
 
   Future<void> onEvent(KernelEvent event, PluginContext context) async {}
 }

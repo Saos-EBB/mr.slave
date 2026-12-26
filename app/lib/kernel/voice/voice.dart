@@ -15,6 +15,9 @@ abstract interface class QuestionAnswering {
 
   /// [messages]: neue Chats und Mails, eine pro Zeile.
   Future<String> summarize(String messages);
+
+  /// Was laut [messages] zu tun ist, als "Absender: Aufgabe".
+  Future<List<String>> findTasks(String messages);
 }
 
 /// Meldung ist für die Anzeige gedacht.

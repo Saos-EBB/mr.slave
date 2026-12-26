@@ -19,3 +19,4 @@ UI, Voice, Plugins  ->  EntryActions  ->  SQLite (Eintrag + Changelog, eine Tran
 - `lib/plugins/claude/`: Aufträge an Claude Code. Spricht über `VoiceController.send` mit dem Laptop. Steht in `main.dart` vor Nachrichten, sonst wäre "Sag Claude ..." eine Nachricht.
 - `lib/kernel/notices.dart`: Meldungen der Module, getrennt von den Erinnerungen.
 - `lib/plugins/messages/voice_notes.dart`: findet die Tondatei zu einer Sprachnachricht. Der Voice-Server wandelt Ogg Opus mit `ffmpeg` in WAV um.
+- `lib/plugins/report/`: baut den Bericht. Andere Module tragen über `MiniclawPlugin.report` bei, `main.dart` verbindet beides.

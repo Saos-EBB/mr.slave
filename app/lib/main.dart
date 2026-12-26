@@ -22,6 +22,7 @@ import 'plugins/glossary/glossary_plugin.dart';
 import 'plugins/messages/messages_plugin.dart';
 import 'plugins/music/music_plugin.dart';
 import 'plugins/phone/phone_plugin.dart';
+import 'plugins/report/report_plugin.dart';
 import 'plugins/training/training_plugin.dart';
 
 Future<void> main() async {
@@ -38,7 +39,9 @@ Future<void> main() async {
       body: job.result,
     ),
   );
-  final plugins = await PluginHost.start(db, actions, [
+  late final PluginHost plugins;
+  plugins = await PluginHost.start(db, actions, [
+    ReportPlugin(others: (ai) => plugins.report(ai)),
     TrainingPlugin(),
     // Vor den Nachrichten, sonst wäre "Sag Claude ..." eine.
     ClaudePlugin(board),

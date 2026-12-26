@@ -88,6 +88,10 @@ class VoiceServer {
         final text = _text(_object(await _body(request, _maxText)));
         final summary = await _llm(summaryInstructions, text);
         _json(request.response, {'text': dropUnknownSenders(summary, text)});
+      case ('POST', '/tasks'):
+        final text = _text(_object(await _body(request, _maxText)));
+        final answer = await _llm(taskInstructions, text);
+        _json(request.response, {'tasks': parseTasks(answer, text)});
       default:
         await _routeJobs(request);
     }

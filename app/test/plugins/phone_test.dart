@@ -16,6 +16,8 @@ import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/plugins/messages/messages_plugin.dart';
 import 'package:miniclaw/plugins/music/music_plugin.dart';
 import 'package:miniclaw/plugins/phone/phone_plugin.dart';
+import 'package:miniclaw/plugins/report/report_page.dart';
+import 'package:miniclaw/plugins/report/report_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -75,6 +77,12 @@ class FakePhone extends Phone {
 
 class _FakeAi implements QuestionAnswering {
   @override
+  Future<List<String>> findTasks(String messages) async => [
+    for (final line in messages.split('\n'))
+      if (line.contains('Bitte')) line.split(', ').last,
+  ];
+
+  @override
   Future<String> ask(String question, {required String context}) async => 'KI';
 
   @override
@@ -109,6 +117,10 @@ void main() {
     actions = EntryActions(db);
     final partner = Partner(name: '<3');
     plugins = await PluginHost.start(db, actions, [
+      ReportPlugin(
+        others: (ai) => plugins.report(ai),
+        today: () => Day.fromDate(now),
+      ),
       MessagesPlugin(
         partner: partner,
         phone: phone,
@@ -555,6 +567,66 @@ void main() {
       expect(await say('Nachrichten lesen'), contains('Laptop weg'));
       phone.broken = true;
       expect(await say('Nachrichten lesen'), contains('Kein Recht'));
+    });
+  });
+
+  group('Bericht', () {
+    PhoneMessage message(String sender, String text, {bool isNew = true}) => (
+      app: sender == 'Shop' ? MessageApp.gmail : MessageApp.whatsApp,
+      sender: sender,
+      text: text,
+      time: now,
+      isNew: isNew,
+    );
+    Future<VoiceDone> report(String text, {QuestionAnswering? ai}) async =>
+        await commands.run(text, now, ai: ai) as VoiceDone;
+
+    test('Termine, Aufgaben, Chats, Mails', () async {
+      await say('Zahnarzt morgen um 14 Uhr');
+      phone.all = [
+        message('Mama', 'Bitte anrufen', isNew: false),
+        message('<3', 'Bin da'),
+        message('Shop', 'Rabatt\nNur heute'),
+      ];
+      final done = await report('Mach mir einen Bericht', ai: _FakeAi());
+      expect(
+        done.message,
+        'Termine und Aufgaben. Für heute ist alles erledigt. '
+        'Morgen: 14 Uhr: Zahnarzt. '
+        'Zu tun aus Nachrichten. Mama: Bitte anrufen. '
+        'Neue Chats. 1 Zeilen. Neue Mails. Shop: Rabatt.',
+      );
+      expect(done.aloud, isTrue);
+      final page = done.page! as ReportPage;
+      expect(page.parts.last.details, contains('Schatz: Bin da'));
+    });
+
+    test('nichts los, KI weg', () async {
+      phone.all = [];
+      expect((await report('Was ist los?')).message, contains('Keine'));
+      phone.all = [message('Mama', 'Bitte anrufen')];
+      expect((await report('Was ist los?')).message, contains('nicht verb'));
+    });
+
+    for (final text in const [
+      'Bericht',
+      'Gib mir bitte den Tagesbericht.',
+      'Mach mir einen Bericht, was ist los und welche Mails sind neu.',
+      'Was muss ich machen?',
+      'What to do?',
+      'Kannst du mir einen Bericht machen?',
+      'Gib mir ein Update',
+    ]) {
+      test(text, () async => expect((await report(text)).page, isNotNull));
+    }
+
+    test('ein Eintrag bleibt ein Eintrag', () async {
+      expect(
+        await say('Morgen Bericht schreiben'),
+        'Eingetragen: Bericht schreiben, morgen',
+      );
+      phone.all = [message('Shop', 'Rabatt')];
+      expect(await say('Welche Mails sind neu?'), 'Shop: Rabatt.');
     });
   });
 

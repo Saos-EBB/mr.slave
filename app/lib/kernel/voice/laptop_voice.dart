@@ -49,14 +49,22 @@ class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
   );
 
   @override
-  Future<String> ask(String question, {required String context}) =>
-      _askModel('ask', {'text': question, 'context': context});
+  Future<String> ask(String question, {required String context}) async =>
+      (await _askModel('ask', {'text': question, 'context': context}))['text']!
+          as String;
 
   @override
-  Future<String> summarize(String messages) =>
-      _askModel('summary', {'text': messages});
+  Future<String> summarize(String messages) async =>
+      (await _askModel('summary', {'text': messages}))['text']! as String;
 
-  Future<String> _askModel(String path, Map<String, String> request) async {
+  @override
+  Future<List<String>> findTasks(String messages) async =>
+      ((await _askModel('tasks', {'text': messages}))['tasks']! as List).cast();
+
+  Future<Map<String, Object?>> _askModel(
+    String path,
+    Map<String, String> request,
+  ) async {
     // Nach einer Pause lädt der Laptop zuerst das Modell.
     final body = await _send(
       'POST',
@@ -65,8 +73,7 @@ class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
       body: utf8.encode(jsonEncode(request)),
       type: ContentType.json,
     );
-    final json = jsonDecode(utf8.decode(body)) as Map<String, Object?>;
-    return json['text']! as String;
+    return jsonDecode(utf8.decode(body)) as Map<String, Object?>;
   }
 
   /// Für Module, die am Laptop mehr brauchen als Sprache.
