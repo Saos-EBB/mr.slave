@@ -17,7 +17,7 @@ Fragen an die KI am Laptop:
 
 Plugin "Handy":
 
-- "Ruf Mama an" (öffnet das Telefon, auf Grün tippst du)
+- "Ruf Mama an", "Mama anrufen" (öffnet das Telefon, auf Grün tippst du)
 - "Schreib Mama: Ich komme später" (öffnet WhatsApp mit dem Text, senden tust du)
 - "Ruf Schatz an", "Schreib meiner Frau: Bin gleich da" (Rufnamen unter Einstellungen, "Partner")
 - "Lies WhatsApp vor" (neue Nachrichten, braucht einmal den Benachrichtigungszugriff)

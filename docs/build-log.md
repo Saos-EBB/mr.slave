@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 24: Anrufen verstehen
+- Was: Whisper schreibt "ruft meine Frau an", das ging ins Formular. Jetzt gehen auch "ruft", "Ruf mal ... an", "Schatz anrufen", "Kannst du ... anrufen" und "Anruf bei ...". Mit Zeitangabe bleibt es ein Eintrag.
+- Nicht gebaut: direkt wählen ohne Tipp auf Grün.
+
 ## Step 23: Rufnamen für den Partner
 - Was: Der Kontakt darf "<3" heißen, gesprochen gelten "Schatz", "Schatzi", "Frau" und "die Hübsche", auch als "meine Frau" oder "der Hübschen". Vorgelesen wird der erste Rufname. Einstellungen, "Partner".
 - Nicht gebaut: Rufnamen für andere Kontakte.

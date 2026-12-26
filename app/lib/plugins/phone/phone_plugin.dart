@@ -42,7 +42,17 @@ class PhonePlugin extends MiniclawPlugin {
 
   @override
   List<VoicePattern> get voicePatterns => [
-    _command(r'^(?:bitte )?rufe? (?:bitte )?(.+?) an$', _call),
+    // Whisper schreibt "ruf" auch als "ruft" oder klebt den Namen dran.
+    _command(
+      r'^(?:bitte )?ruf(?:[et]? |-)?(?:(?:bitte|mal|jetzt),? )*(.+?) an$',
+      _call,
+    ),
+    _command(
+      r'^(?:(?:kannst du|ich (?:will|möchte|muss)|bitte|jetzt) )*'
+      r'(.+?) (?:bitte )?anrufen$',
+      _callIfKnown,
+    ),
+    _command(r'^(?:anruf|telefonat) (?:bei|an|mit) (.+)$', _call),
     _command(
       r'^(?:lies|lese|les)(?: mir)?(?: bitte)?(?: meine| die)?(?: neuen?)? '
       r'(?:whats ?app|nachrichten)(?:[- ]?nachrichten)?(?: vor)?$',
@@ -181,6 +191,13 @@ class PhonePlugin extends MiniclawPlugin {
     if (found.length != 1) return _unclear(m[1]!, found);
     await phone.dial(found.single.number);
     return '${_spokenName(found.single.name)}, zum Anrufen auf Grün tippen';
+  }
+
+  /// "Mama anrufen" ruft an, "morgen Mama anrufen" und "Zahnarzt anrufen"
+  /// ohne passenden Kontakt sind Einträge.
+  Future<String?> _callIfKnown(RegExpMatch m) async {
+    if (parseCommand(m[0]!, now()) != null) return null;
+    return _find(await phone.contacts(), m[1]!).isEmpty ? null : _call(m);
   }
 
   Future<String?> _writeMessage(RegExpMatch m) async {

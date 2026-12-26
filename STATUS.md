@@ -184,3 +184,10 @@ Commit: `1711bdc`
 App 188/188 Tests, keine Analyse-Funde, am Note 8 installiert.
 
 **Nicht getestet:** mit echter Stimme, und eine echte "./todo"-Nachricht.
+
+Commit: `ae47f96`
+
+## Step 24: Anrufen verstehen
+Handy-Plugin 73/73 Tests. Ursache mit echtem Whisper nachgestellt.
+
+**Nicht getestet:** mit Kevins Stimme.

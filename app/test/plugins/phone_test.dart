@@ -110,6 +110,14 @@ void main() {
     ),
     ('Schreibe Max auf WhatsApp hallo', '$wa/431234?text=Hallo'),
     ('Ruf Schatz an', 'dial 0664 333'),
+    ('ruft meine Frau an.', 'dial 0664 333'),
+    ('Rufschatz an.', 'dial 0664 333'),
+    ('Rufe Schatz an!', 'dial 0664 333'),
+    ('Ruf mal bitte Schatzi an', 'dial 0664 333'),
+    ('Schatz anrufen.', 'dial 0664 333'),
+    ('Kannst du meine Frau anrufen?', 'dial 0664 333'),
+    ('Ich will Mama anrufen', 'dial +436641234567'),
+    ('Anruf bei Mama', 'dial +436641234567'),
     ('Ruf Schatzi an.', 'dial 0664 333'),
     ('Ruf meine Frau an', 'dial 0664 333'),
     ('Ruf die Hübsche an', 'dial 0664 333'),
@@ -230,6 +238,13 @@ void main() {
     expect(await say('Ruf Schatzi an'), startsWith('Schatz,'));
     phone.messages = ['<3: Bist du da?', 'Max: ja'];
     expect(await say('Lies WhatsApp vor'), 'Schatz: Bist du da? Max: ja.');
+  });
+
+  test('Anrufen mit Zeit oder ohne Kontakt ist kein Anruf', () async {
+    await say('Morgen um 8 Mama anrufen');
+    await say('Erinner mich in 20 Minuten Mama anrufen');
+    expect(await say('Zahnarzt anrufen'), 'unklar: Zahnarzt anrufen');
+    expect(phone.calls, isEmpty);
   });
 
   test('Partner: ohne Namen gelten die Rufnamen nicht', () {
