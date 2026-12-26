@@ -198,3 +198,10 @@ Commit: `bfea27a`
 App 197/197 Tests, keine Analyse-Funde. Am Note 8 angesehen: Dezember mit drei Punkten bei heute, Einträge darunter. Dabei gesehen: Ein echtes "./todo" (Step 22) ist angekommen.
 
 **Nicht getestet:** Blättern und Antippen am Handy, nur im Test.
+
+Commit: `90b0051`
+
+## Step 26: Stimme schneller und abschaltbar
+App 198/198 Tests, Voice-Server 9/9, keine Analyse-Funde. Zeiten am laufenden Voice-Server gemessen, ohne den Weg zum Handy. Piper belegt dauerhaft etwa 370 MB RAM.
+
+**Nicht getestet:** die gefühlte Verzögerung am Handy.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -15,15 +16,95 @@ Stt whisper({required String binary, required String model}) =>
       return out.replaceAll(RegExp(r'\s+'), ' ').trim();
     });
 
-Tts piper({required String binary, required String voice}) =>
-    (text) => _inTempDir((dir) async {
-      final output = File('${dir.path}/out.wav');
-      // Piper liest pro Zeile einen Text.
-      await _run(binary, [
-        ...['--model', voice, '--output_file', output.path],
-      ], input: text.replaceAll(RegExp(r'\s+'), ' '));
-      return output.readAsBytes();
-    });
+/// Piper bleibt laufen: Das Laden der Stimme dauert länger als das Sprechen.
+Tts piper({required String binary, required String voice}) {
+  Future<_Piper>? running;
+  Future<void> queue = Future.value();
+
+  Future<Uint8List> speak(String text) async {
+    final piper = await (running ??= _Piper.start(binary, voice));
+    try {
+      return await piper.speak(text);
+    } catch (_) {
+      // Der nächste Text bekommt einen frischen Prozess.
+      piper.close();
+      running = null;
+      rethrow;
+    }
+  }
+
+  return (text) {
+    // Ein Text nach dem anderen, sonst sind die Antworten nicht zuzuordnen.
+    final result = queue.then((_) => speak(text));
+    queue = result.then((_) {}, onError: (_) {});
+    return result;
+  };
+}
+
+class _Piper {
+  _Piper(this._binary, this._process, this._dir) {
+    _process.stderr
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .transform(const LineSplitter())
+        .listen(_onLog, onDone: _onExit);
+    _process.stdout.drain<void>();
+    // Ein beendeter Prozess meldet sich über [_onExit].
+    _process.stdin.done.ignore();
+  }
+
+  static Future<_Piper> start(String binary, String voice) async {
+    final dir = await Directory.systemTemp.createTemp('miniclaw-piper-');
+    try {
+      final process = await Process.start(binary, [
+        ...['--model', voice, '--output_dir', dir.path],
+      ]);
+      return _Piper(binary, process, dir);
+    } catch (_) {
+      await dir.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  final String _binary;
+  final Process _process;
+  final Directory _dir;
+  Completer<String>? _written;
+  var _lastLog = '';
+  var _exited = false;
+
+  Future<Uint8List> speak(String text) async {
+    if (_exited) throw _failed();
+    final written = _written = Completer();
+    // Piper liest pro Zeile einen Text und nennt danach die fertige Datei.
+    _process.stdin.writeln(text.replaceAll(RegExp(r'\s+'), ' '));
+    await _process.stdin.flush();
+    final file = File(
+      await written.future.timeout(const Duration(seconds: 60)),
+    );
+    final wav = await file.readAsBytes();
+    await file.delete();
+    return wav;
+  }
+
+  void close() => _process.kill(ProcessSignal.sigkill);
+
+  void _onLog(String line) {
+    _lastLog = line;
+    final path = RegExp(r'Wrote (.+\.wav)$').firstMatch(line)?[1];
+    if (path != null && _written?.isCompleted == false) {
+      _written!.complete(path);
+    }
+  }
+
+  void _onExit() {
+    _exited = true;
+    if (_written?.isCompleted == false) _written!.completeError(_failed());
+    _dir.delete(recursive: true).ignore();
+  }
+
+  ProcessException _failed() =>
+      ProcessException(_binary, const [], 'Piper ist beendet: $_lastLog');
+}
 
 /// Feste Antworten, solange Whisper oder Piper fehlen.
 Future<String> testStt(Uint8List wav) async => 'morgen um 8 Müll rausbringen';
@@ -63,13 +144,12 @@ Future<T> _inTempDir<T>(Future<T> Function(Directory dir) action) async {
   }
 }
 
-Future<String> _run(String binary, List<String> args, {String? input}) async {
+Future<String> _run(String binary, List<String> args) async {
   final process = await Process.start(binary, args);
   final out = process.stdout.transform(utf8.decoder).join();
   final err = process.stderr
       .transform(const Utf8Decoder(allowMalformed: true))
       .join();
-  if (input != null) process.stdin.writeln(input);
   await process.stdin.close();
   final code = await process.exitCode.timeout(
     const Duration(seconds: 60),

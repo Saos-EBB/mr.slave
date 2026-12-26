@@ -158,6 +158,21 @@ class _SettingsPageState extends State<SettingsPage> {
         child: const Text('Widget hinzufügen'),
       ),
       const SizedBox(height: 32),
+      const Text('Stimme', style: _heading),
+      const SizedBox(height: 8),
+      Row(
+        spacing: 8,
+        children: [
+          const Expanded(child: Text('Antworten vorlesen')),
+          for (final (on, label) in [(true, 'An'), (false, 'Aus')])
+            Choice(
+              label: label,
+              selected: widget.voice.speaksReplies == on,
+              onTap: () => widget.voice.setSpeaksReplies(on),
+            ),
+        ],
+      ),
+      const SizedBox(height: 32),
       const Text('Voice-Server', style: _heading),
       const SizedBox(height: 16),
       TextField(

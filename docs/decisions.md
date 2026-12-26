@@ -55,3 +55,4 @@
 - **"./todo" läuft über den Hintergrundweg von `home_widget`:** Der startet Dart schon für den Haken im Widget, so geht auch das durch `EntryActions`.
 - **Rufnamen nur für eine Person:** Bei allen anderen Kontakten reicht der gespeicherte Name. Ein Rufname geht vor einem gleich benannten Kontakt.
 - **Monat statt Woche:** Kevin will einen Kalender als Raster. Die Woche ist dort eine Zeile, eine eigene Wochenansicht wäre doppelt.
+- **Piper bleibt laufen:** Das Laden der Stimme kostet etwa eine Sekunde. Dafür belegt es dauerhaft etwa 370 MB RAM. Nach einem Absturz startet es beim nächsten Text neu.

@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 26: Stimme schneller und abschaltbar
+- Was: Piper bleibt am Laptop laufen. Ein kurzer Satz ist nach 0,5 s fertig statt nach 1,6 s, ein langer nach 2,1 s statt 3,7 s. "Stimme aus" und "Stimme an", auch in den Einstellungen. "Lies WhatsApp vor" und "Heute vorlesen" sprechen immer.
+- Nicht gebaut: Stimme direkt am Handy, lange Texte satzweise abspielen.
+
 ## Step 25: Kalender als Monatsraster
 - Was: Der Tab "Kalender" ersetzt "Woche". Punkte zeigen, was eingetragen (blau) und erledigt (grün) ist. Ein Tipp auf den Tag zeigt darunter seine Einträge, "+" trägt an diesem Tag ein.
 - Nicht gebaut: Wischen zwischen Monaten, eigenes Wochenraster, Titel im Raster (bei Schriftgröße 15 passen nur etwa sechs Zeichen).

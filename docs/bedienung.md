@@ -25,6 +25,8 @@ Plugin "Handy":
 - "Öffne orf.at", "Such nach Wetter Linz"
 - "Weck mich um 7 Uhr", "Timer 10 Minuten" (oder nur "10 Minuten")
 
+Stimme: "Stimme aus", "Stimme an" oder in den Einstellungen. Antworten stehen dann nur am Bildschirm. Was du ausdrücklich vorlesen lässt, spricht miniclaw weiterhin.
+
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 
 ## Kalender

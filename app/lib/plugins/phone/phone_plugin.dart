@@ -57,6 +57,7 @@ class PhonePlugin extends MiniclawPlugin {
       r'^(?:lies|lese|les)(?: mir)?(?: bitte)?(?: meine| die)?(?: neuen?)? '
       r'(?:whats ?app|nachrichten)(?:[- ]?nachrichten)?(?: vor)?$',
       _readMessages,
+      aloud: true,
     ),
     _command(
       r'^(?:schreibe?|schicke?),? (?:bitte )?(?:eine )?'
@@ -154,15 +155,16 @@ class PhonePlugin extends MiniclawPlugin {
 
   VoicePattern _command(
     String pattern,
-    Future<String?> Function(RegExpMatch m) run,
-  ) => VoicePattern(RegExp(pattern, caseSensitive: false), (m, _) async {
+    Future<String?> Function(RegExpMatch m) run, {
+    bool aloud = false,
+  }) => VoicePattern(RegExp(pattern, caseSensitive: false), (m, _) async {
     try {
       final message = await run(m);
       return message == null ? null : (message: message, undo: null);
     } on PlatformException catch (e) {
       return (message: e.message ?? 'Das hat nicht geklappt', undo: null);
     }
-  });
+  }, aloud: aloud);
 
   Future<String> _openMusic() async {
     await phone.openApp(_saosYt);

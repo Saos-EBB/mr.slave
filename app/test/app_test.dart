@@ -260,7 +260,7 @@ void main() {
   ) async {
     await start(tester);
     await tap(tester, find.bySemanticsLabel('Einstellungen'));
-    await tap(tester, find.text('Aus'));
+    await tap(tester, find.text('Aus').first);
     expect(find.text('Training'), findsOneWidget);
 
     await tap(tester, find.text('Heute'));

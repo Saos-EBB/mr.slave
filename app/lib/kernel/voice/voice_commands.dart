@@ -14,8 +14,11 @@ sealed class VoiceOutcome {
 }
 
 class VoiceDone extends VoiceOutcome {
-  const VoiceDone(this.message, this.undo);
+  const VoiceDone(this.message, {this.undo, this.aloud = false});
   final String message;
+
+  /// Vorlesen war verlangt, auch wenn die Stimme sonst aus ist.
+  final bool aloud;
   final Future<void> Function()? undo;
 }
 
@@ -59,7 +62,7 @@ class VoiceCommands {
   }) async {
     final spoken = cleanSpoken(text);
     for (final plugin in _plugins.active) {
-      for (final VoicePattern(:pattern, :run) in plugin.voicePatterns) {
+      for (final VoicePattern(:pattern, :run, :aloud) in plugin.voicePatterns) {
         final match = pattern.firstMatch(spoken);
         if (match == null) continue;
         final reply = await run(match, _plugins.contextFor(plugin));
@@ -68,7 +71,8 @@ class VoiceCommands {
         final undo = reply.undo;
         return VoiceDone(
           reply.message,
-          undo == null
+          aloud: aloud,
+          undo: undo == null
               ? null
               : () async {
                   await undo();
@@ -85,7 +89,7 @@ class VoiceCommands {
     switch (parseCommand(text, now)) {
       case CreateCommand(:final entry):
         await _actions.createEntry(entry, source: _source);
-        return VoiceDone(createdText(entry, today), _actions.undoLast);
+        return VoiceDone(createdText(entry, today), undo: _actions.undoLast);
       case CompleteCommand(:final query):
         return _complete(query, today);
       case MoveCommand(:final query, :final to):
@@ -114,7 +118,7 @@ class VoiceCommands {
     }
     final Occurrence(:entry, :day) = matches.single;
     await _actions.completeEntry(entry.id, day, source: _source);
-    return VoiceDone('Erledigt: ${entry.title}', _actions.undoLast);
+    return VoiceDone('Erledigt: ${entry.title}', undo: _actions.undoLast);
   }
 
   Future<VoiceOutcome> _move(String query, When to, tz.TZDateTime now) async {
@@ -132,7 +136,7 @@ class VoiceCommands {
       await _actions.moveOccurrence(entry.id, day, toDay, source: _source);
       return VoiceDone(
         'Verschoben: ${entry.title}, ${dayText(toDay, today)}',
-        _actions.undoLast,
+        undo: _actions.undoLast,
       );
     }
     final newTime = to.time != null || to.slot != null;
@@ -156,7 +160,7 @@ class VoiceCommands {
     await _actions.updateEntry(moved, source: _source);
     return VoiceDone(
       'Verschoben: ${whenText(moved, today)}',
-      _actions.undoLast,
+      undo: _actions.undoLast,
     );
   }
 
@@ -173,7 +177,7 @@ class VoiceCommands {
     final what = entry.isSeries ? 'Fällt aus' : 'Gelöscht';
     return VoiceDone(
       '$what: ${entry.title}, ${dayText(shownOn, today)}',
-      _actions.undoLast,
+      undo: _actions.undoLast,
     );
   }
 

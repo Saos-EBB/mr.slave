@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../day.dart';
 import 'audio.dart';
 import 'laptop_voice.dart';
+import 'parser.dart';
 import 'voice.dart';
 import 'voice_commands.dart';
 
@@ -20,6 +21,7 @@ class VoiceController extends ChangeNotifier {
   static const _storage = FlutterSecureStorage();
   static const _urlKey = 'voice.url';
   static const _tokenKey = 'voice.token';
+  static const _repliesKey = 'voice.replies';
   static const _maxRecording = Duration(seconds: 30);
 
   final VoiceCommands _commands;
@@ -27,6 +29,16 @@ class VoiceController extends ChangeNotifier {
   LaptopVoice? _voice;
   Timer? _limit;
   var _speechTurn = 0;
+
+  /// Ob Antworten vorgelesen werden. Aus heißt: Sie stehen nur am Bildschirm.
+  bool get speaksReplies => _speaksReplies;
+  var _speaksReplies = true;
+
+  static final _repliesCommand = RegExp(
+    r'^(?:(?:mach|schalte?|stelle?) )?(?:die |deine )?(?:stimme|sprachausgabe) '
+    r'(?:(an|ein)|aus|ab)$',
+    caseSensitive: false,
+  );
 
   var _state = VoiceState.offline;
   VoiceState get state => _state;
@@ -50,10 +62,18 @@ class VoiceController extends ChangeNotifier {
   }
 
   Future<void> _readSettings() async {
+    _speaksReplies = await _storage.read(key: _repliesKey) != 'off';
     final url = await _storage.read(key: _urlKey);
     final token = await _storage.read(key: _tokenKey);
     if (url == null || token == null) return;
     _voice = LaptopVoice(url: Uri.parse(url), token: token);
+  }
+
+  Future<void> setSpeaksReplies(bool on) async {
+    _speaksReplies = on;
+    notifyListeners();
+    if (!on) unawaited(stopSpeaking());
+    await _storage.write(key: _repliesKey, value: on ? 'on' : 'off');
   }
 
   /// Wirft [VoiceException] bei einer ungültigen Adresse.
@@ -111,18 +131,25 @@ class VoiceController extends ChangeNotifier {
     try {
       final text = await _voice!.transcribe(await _audio.stopRecording());
       if (text.trim().isEmpty) return _fail('Nichts verstanden');
-      final outcome = await _commands.run(
-        text,
-        tz.TZDateTime.now(vienna),
-        ai: _voice,
-      );
+      final VoiceOutcome outcome;
+      if (_repliesCommand.firstMatch(cleanSpoken(text)) case final m?) {
+        final on = m[1] != null;
+        await setSpeaksReplies(on);
+        outcome = VoiceDone(on ? 'Stimme ist an' : 'Stimme ist aus');
+      } else {
+        outcome = await _commands.run(
+          text,
+          tz.TZDateTime.now(vienna),
+          ai: _voice,
+        );
+      }
       _set(VoiceState.ready);
       onOutcome?.call(outcome);
       switch (outcome) {
-        case VoiceDone(:final message):
-          await speak(message);
+        case VoiceDone(:final message, :final aloud):
+          if (_speaksReplies || aloud) await speak(message);
         case VoiceAnswer(:final answer):
-          await speak(answer);
+          if (_speaksReplies) await speak(answer);
         case VoiceNotFound() || VoiceUnclear():
           break;
       }

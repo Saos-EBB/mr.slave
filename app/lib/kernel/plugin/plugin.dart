@@ -36,9 +36,12 @@ typedef VoiceReply = ({String message, Future<void> Function()? undo});
 
 /// Eigener Sprachbefehl. [pattern] bekommt den Satz ohne Punkt am Ende.
 class VoicePattern {
-  const VoicePattern(this.pattern, this.run);
+  const VoicePattern(this.pattern, this.run, {this.aloud = false});
 
   final RegExp pattern;
+
+  /// Vorlesen ist der Sinn des Befehls, auch wenn die Stimme sonst aus ist.
+  final bool aloud;
 
   /// `null`: doch nicht gemeint, der nächste Befehl ist dran.
   final Future<VoiceReply?> Function(RegExpMatch match, PluginContext context)

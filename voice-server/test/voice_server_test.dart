@@ -155,4 +155,34 @@ void main() {
       throwsA(isA<ProcessException>()),
     );
   });
+
+  test('Piper läuft weiter und startet nach einem Absturz neu', () async {
+    final dir = await Directory.systemTemp.createTemp('piper-test-');
+    addTearDown(() => dir.delete(recursive: true));
+    // Schreibt seine Prozessnummer statt Ton, "kaputt" beendet ihn.
+    final fake = File('${dir.path}/piper');
+    await fake.writeAsString(r'''
+#!/bin/bash
+while read -r line; do
+  [ "$line" = kaputt ] && exit 1
+  n=$((n + 1))
+  printf '%s %s' "$$" "$line" > "$4/$n.wav"
+  echo "INFO:x:Wrote $4/$n.wav" >&2
+done
+''');
+    await Process.run('chmod', ['+x', fake.path]);
+    final tts = piper(binary: fake.path, voice: 'x');
+    Future<(String, String)> speak(String text) async {
+      final [pid, said] = utf8.decode(await tts(text)).split(' ');
+      return (pid, said);
+    }
+
+    final both = await Future.wait([speak('eins'), speak('zwei')]);
+    expect([for (final (_, said) in both) said], ['eins', 'zwei']);
+    expect(both.first.$1, both.last.$1);
+    await expectLater(tts('kaputt'), throwsA(isA<ProcessException>()));
+    final (pid, said) = await speak('drei');
+    expect(said, 'drei');
+    expect(pid, isNot(both.first.$1));
+  });
 }
