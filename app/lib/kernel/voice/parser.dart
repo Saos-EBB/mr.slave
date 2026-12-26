@@ -161,6 +161,9 @@ const _slots = {
 
 final _weekday = _weekdays.keys.join('|');
 final _month = _months.keys.join('|');
+
+/// Monatsnamen, für Punkte wie in "3. Jänner".
+final monthPattern = _month;
 final _slot = _slots.keys.join('|');
 
 /// Zahl als Ziffern oder Wort, für [parseNumber].
@@ -263,7 +266,8 @@ class _Sentence {
 
   Entry? toEntry(Entry? like) {
     final today = Day.fromDate(_now);
-    final remind = _take(_remindPattern) != null;
+    // "Erinner mich um 8 an den Müll und um 10 an die Wäsche".
+    final remind = _take(_remindPattern) != null || like?.remindMin != null;
 
     if (_take(_inPattern) case final m?) {
       final amount = parseNumber(m[1]!);

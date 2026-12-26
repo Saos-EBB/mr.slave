@@ -28,6 +28,7 @@ const phoneActions = [
     command: 'schreib …',
     // "Sag Mama, ich komme um 8".
     evenWithTime: true,
+    takesRest: true,
     synonyms: [
       'gib … bescheid …',
       'schick … eine nachricht …',

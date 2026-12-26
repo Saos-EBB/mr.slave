@@ -156,6 +156,22 @@ void main() {
       expect(await commands.run('Was ist das?', now), isA<VoiceUnclear>());
     });
 
+    test('Frage nach einem Befehl, Frage mit "und" bleibt ganz', () async {
+      final ai = _FakeAi();
+      final outcome = await commands.run(
+        'Küche erledigt und was steht morgen an?',
+        now,
+        ai: ai,
+      );
+      expect(
+        (outcome as VoiceAnswer).answer,
+        'Erledigt: Küche sauber. Antwort.',
+      );
+      expect(ai.question, 'was steht morgen an');
+      await commands.run('Was soll ich um 8 und um 9 essen?', now, ai: ai);
+      expect(ai.question, 'Was soll ich um 8 und um 9 essen');
+    });
+
     test('Befehle gehen nicht an die KI', () async {
       final ai = _FakeAi();
       for (final text in [

@@ -11,6 +11,7 @@ class SpokenAction {
     required this.command,
     required this.synonyms,
     this.evenWithTime = false,
+    this.takesRest = false,
   });
 
   /// Schlüssel der eigenen Wörter, bleibt fix.
@@ -23,6 +24,9 @@ class SpokenAction {
 
   /// `false`: Mit Tag oder Uhrzeit im Satz ist es ein Eintrag.
   final bool evenWithTime;
+
+  /// Alles dahinter gehört dazu, auch weitere Befehle.
+  final bool takesRest;
 }
 
 /// Die Befehle des Kernels. Die Reihenfolge zählt: "Vergiss nicht ..." ist mit
@@ -166,10 +170,12 @@ class Synonyms {
 
   /// Der bekannte Befehl zu [spoken], oder `null`.
   /// [exactOnly]: nur Sätze ohne "…", etwa weil es eine Frage ist.
+  /// [verbFirst]: "Fotos löschen" zählt nicht, "lösch Fotos" schon.
   String? rewrite(
     SpokenAction action,
     String spoken, {
     bool exactOnly = false,
+    bool verbFirst = false,
   }) {
     final hasGap = action.command.contains('…');
     final own = this
@@ -178,6 +184,7 @@ class Synonyms {
         .map((s) => s.trim().replaceAll('...', '…'))
         .where((s) => s.replaceAll('…', '').trim().isNotEmpty);
     for (final phrase in own.followedBy(action.synonyms)) {
+      if (verbFirst && phrase.startsWith('…')) continue;
       final pattern = _patterns[(phrase, hasGap)] ??= _compile(phrase, hasGap);
       final match = pattern.firstMatch(spoken);
       if (match == null) continue;
@@ -189,6 +196,10 @@ class Synonyms {
     }
     return null;
   }
+
+  /// Ob [spoken] schon der Befehl selbst ist.
+  static bool isCommand(SpokenAction action, String spoken) =>
+      _compile(action.command, true).hasMatch(spoken);
 
   /// "klingel … an" passt auch auf "Klingelt, Mama an".
   static RegExp _compile(String phrase, bool hasGap) {

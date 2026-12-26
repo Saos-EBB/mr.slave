@@ -246,6 +246,127 @@ void main() {
     });
   }
 
+  // Einträge als "Tag Zeit Titel", Befehle ans Handy davor.
+  for (final (text, calls, entries) in const [
+    (
+      'Ruf Mama an und morgen um 8 Zahnarzt',
+      ['dial +436641234567'],
+      ['26 08:00 Zahnarzt'],
+    ),
+    (
+      'Morgen um 8 Zahnarzt, um 10 einkaufen und um 12 Mama anrufen.',
+      <String>[],
+      ['26 08:00 Zahnarzt', '26 10:00 Einkaufen', '26 12:00 Mama anrufen'],
+    ),
+    (
+      'Morgen muss ich Küche putzen, Müll rausbringen und Mama anrufen',
+      <String>[],
+      ['26 Küche putzen', '26 Müll rausbringen', '26 Mama anrufen'],
+    ),
+    (
+      'Merk dir Milch kaufen, Fotos löschen und Auto waschen',
+      <String>[],
+      ['25 Milch kaufen', '25 Fotos löschen', '25 Auto waschen'],
+    ),
+    (
+      'Timer 5 Minuten, dann Küche putzen und spiel Rammstein',
+      ['timer 300', 'play dev.saos.yt Rammstein'],
+      ['25 Küche putzen'],
+    ),
+    (
+      'Zahnarzt morgen um 8 und Training um 9. Mach die Musik aus.',
+      ['key pause'],
+      ['26 08:00 Zahnarzt', '26 09:00 Training'],
+    ),
+    (
+      'Erinner mich morgen um 8 an den Müll und um 10 an die Wäsche',
+      <String>[],
+      ['26 08:00 Müll !', '26 10:00 Wäsche !'],
+    ),
+    (
+      'Kannst du Mama anrufen und einen Timer auf 5 Minuten stellen?',
+      ['dial +436641234567', 'timer 300'],
+      <String>[],
+    ),
+    (
+      'Timer 10 Minuten und schreib Mama, ich koche und komme um 8',
+      ['timer 600', '$wa/436641234567?text=Ich+koche+und+komme+um+8'],
+      <String>[],
+    ),
+    // Eine einzige Aufgabe.
+    ('Morgen Milch und Brot kaufen', <String>[], ['26 Milch und Brot kaufen']),
+    (
+      'Morgen frische Milch, Brot und Eier kaufen',
+      <String>[],
+      ['26 Frische Milch, Brot und Eier kaufen'],
+    ),
+    ('Merk dir Milch, Brot und Eier', <String>[], ['25 Milch, Brot und Eier']),
+    (
+      'Essen morgen mit Anna und Max um 19 Uhr',
+      <String>[],
+      ['26 19:00 Essen mit Anna und Max'],
+    ),
+    (
+      'Zahnarzt morgen um 8 und Mama anrufen',
+      <String>[],
+      ['26 08:00 Zahnarzt und Mama anrufen'],
+    ),
+    ('Timer 1 Stunde und 30 Minuten', ['timer 5400'], <String>[]),
+    ('Spiel Sonne und Mond', ['play dev.saos.yt Sonne und Mond'], <String>[]),
+    (
+      'Sag Mama, ich komme morgen und ruf Max an',
+      ['$wa/436641234567?text=Ich+komme+morgen+und+ruf+Max+an'],
+      <String>[],
+    ),
+  ]) {
+    test('Mehrere: $text', () async {
+      await say(text);
+      expect(phone.calls, calls);
+      final found = [
+        for (var i = 0; i < 2; i++)
+          for (final Occurrence(:entry, :day) in await actions.occurrencesOn(
+            Day.fromDate(now).addDays(i),
+          ))
+            [
+              day.utc.day,
+              ?entry.time,
+              entry.title,
+              if (entry.remindMin != null) '!',
+            ].join(' '),
+      ];
+      expect(found, unorderedEquals(entries));
+    });
+  }
+
+  test('Mehrere: Serie behält ihre Tage', () async {
+    await say('Jeden Dienstag und Donnerstag um 20 Uhr Gym');
+    final tuesday = await actions.occurrencesOn(Day(2026, 12, 29));
+    expect(tuesday.single.entry.weekdays, {2, 4});
+  });
+
+  test('Mehrere: eine Meldung, ein Rückgängig für alles', () async {
+    final outcome = await commands.run(
+      'Morgen um 8 Zahnarzt, ruf Xaver an und um 10 einkaufen',
+      now,
+    ) as VoiceDone;
+    expect(
+      outcome.message,
+      'Eingetragen: Zahnarzt, morgen 8 Uhr. Kein Kontakt gefunden: Xaver. '
+      'Eingetragen: Einkaufen, morgen 10 Uhr.',
+    );
+    await outcome.undo!();
+    expect(await actions.occurrencesOn(Day(2026, 12, 26)), isEmpty);
+  });
+
+  test('Mehrere: Unklares kommt ins Formular, der Rest ist erledigt', () async {
+    final outcome = await commands.run(
+      'Timer 5 Minuten und Zahnarzt anrufen',
+      now,
+    ) as VoiceDone;
+    expect(phone.calls, ['timer 300']);
+    expect(outcome.unclear, 'Zahnarzt anrufen');
+  });
+
   test('Jedes eingebaute Synonym führt zu seinem Befehl', () {
     final synonyms = Synonyms();
     for (final action in commands.spokenActions) {

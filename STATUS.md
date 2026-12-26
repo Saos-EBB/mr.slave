@@ -212,3 +212,10 @@ Commit: `1811a70`
 App 241/241 Tests, keine Analyse-Funde.
 
 **Nicht getestet:** mit echter Stimme.
+
+Commit: `656d31d`
+
+## Step 28: Mehrere Aufgaben in einem Satz
+App 262/262 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echter Stimme, und zwei Apps hintereinander am Handy.

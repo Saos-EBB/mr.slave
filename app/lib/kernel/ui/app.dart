@@ -161,8 +161,9 @@ class _HomeState extends State<_Home> {
   void _onVoice(VoiceOutcome outcome) {
     if (!mounted) return;
     switch (outcome) {
-      case VoiceDone(:final message, :final undo):
+      case VoiceDone(:final message, :final undo, :final unclear):
         _show(message, undo: undo);
+        if (unclear != null) _edit(title: unclear);
       case VoiceAnswer(:final question, :final answer):
         _hideMessage();
         setState(() => _answer = '$question\n\n$answer');

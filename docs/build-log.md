@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 28: Mehrere Aufgaben in einem Satz
+- Was: "Ruf Mama an und morgen um 8 Zahnarzt" macht beides, mit einer Meldung und einem Rückgängig. Der Tag gilt für die folgenden Teile weiter. Geteilt wird nur, wenn jeder Teil für sich verstanden wird, sonst bleibt der Satz ganz.
+- Nicht gebaut: Rückfrage vor dem Ausführen, warten bis ein Anruf vorbei ist.
+
 ## Step 27: Synonyme
 - Was: Jeder Befehl hat eine Liste anderer Sätze ("Klingel Mama an", "Merk dir ...", "Mucke an"). Einstellungen, "Befehle und Synonyme" zeigt sie alle und nimmt eigene dazu. Füllwörter am Anfang ("Hey", "Kannst du mal", "Ich muss") stören nicht. "Merk dir Milch kaufen" landet ohne Tag bei heute.
 - Nicht gebaut: eingebaute Sätze ausblenden, Befehle durch das Modell erraten lassen.

@@ -6,6 +6,7 @@ import '../entry.dart';
 import '../plugin/plugin.dart';
 import '../plugin/plugin_host.dart';
 import 'parser.dart';
+import 'sentences.dart';
 import 'speech.dart';
 import 'synonyms.dart';
 import 'voice.dart';
@@ -15,11 +16,14 @@ sealed class VoiceOutcome {
 }
 
 class VoiceDone extends VoiceOutcome {
-  const VoiceDone(this.message, {this.undo, this.aloud = false});
+  const VoiceDone(this.message, {this.undo, this.aloud = false, this.unclear});
   final String message;
 
   /// Vorlesen war verlangt, auch wenn die Stimme sonst aus ist.
   final bool aloud;
+
+  /// Teil, der nicht sicher verstanden ist und ins Formular gehört.
+  final String? unclear;
   final Future<void> Function()? undo;
 }
 
@@ -52,6 +56,9 @@ class VoiceCommands {
 
   static const _source = 'voice';
 
+  /// Nach einem Eintrag ist "... und Mama anrufen" noch einer.
+  static final _endsWithVerb = RegExp(r' [a-zäöüß]+en$');
+
   /// So weit voraus sucht die Sprache nach einem Termin.
   static const _searchDays = 90;
 
@@ -64,17 +71,106 @@ class VoiceCommands {
     for (final plugin in _plugins.active) ...plugin.spokenActions,
   ];
 
+  /// Führt alle Aufgaben in [text] aus, eine nach der anderen.
   Future<VoiceOutcome> run(
     String text,
     tz.TZDateTime now, {
     QuestionAnswering? ai,
   }) async {
     final spoken = stripFillers(cleanSpoken(text));
+    final parts = SentenceSplitter(
+      meaning: (part, like) => _meaning(part, now, like),
+      today: Entry(title: 'heute', date: Day.fromDate(now)),
+    ).split(spoken);
+    if (parts.length == 1) return _runPart(parts.single, now, ai);
+    final outcomes = <VoiceOutcome>[];
+    for (final part in parts) {
+      try {
+        outcomes.add(await _runPart(part, now, ai));
+      } on VoiceException catch (e) {
+        // Was davor schon passiert ist, soll trotzdem gemeldet werden.
+        outcomes.add(VoiceNotFound(e.message));
+      }
+    }
+    return _combine(outcomes);
+  }
+
+  static VoiceOutcome _combine(List<VoiceOutcome> outcomes) {
+    final done = outcomes.whereType<VoiceDone>().toList();
+    final undos = [for (final d in done.reversed) ?d.undo];
+    final messages = [
+      for (final outcome in outcomes)
+        switch (outcome) {
+          VoiceDone(:final message) || VoiceNotFound(:final message) => message,
+          VoiceAnswer(:final answer) => answer,
+          VoiceUnclear(:final text) => 'Nicht verstanden: $text',
+        },
+    ];
+    final message = messages
+        .map((m) => RegExp(r'[.!?]$').hasMatch(m) ? m : '$m.')
+        .join(' ');
+    // Die Antwort bleibt stehen, bis sie geschlossen wird.
+    if (outcomes.last case VoiceAnswer(:final question)) {
+      return VoiceAnswer(question, message);
+    }
+    return VoiceDone(
+      message,
+      aloud: done.any((d) => d.aloud),
+      unclear: [
+        for (final outcome in outcomes)
+          if (outcome is VoiceUnclear) outcome.text,
+      ].firstOrNull,
+      undo: undos.isEmpty
+          ? null
+          : () async {
+              for (final undo in undos) {
+                await undo();
+              }
+            },
+    );
+  }
+
+  /// Dieselbe Reihenfolge wie in [_runPart], nur ohne etwas zu tun.
+  Meaning? _meaning(String text, tz.TZDateTime now, Entry? like) {
+    const command = (kind: MeaningKind.command, entry: null);
+    Meaning? kernel(String text) => switch (parseCommand(text, now)) {
+      CreateCommand(:final entry) => (kind: MeaningKind.entry, entry: entry),
+      null => null,
+      _ => command,
+    };
+    final spoken = stripFillers(text);
+    final request = stripPolite(spoken);
+    for (final (action, text) in _rewritten(spoken, now, like)) {
+      if (action.takesRest) return (kind: MeaningKind.message, entry: null);
+      if (!kernelActions.contains(action)) return command;
+      if (kernel(text) case final found?) return found;
+    }
+    if (parseQuestion(request) != null) {
+      return (kind: MeaningKind.question, entry: null);
+    }
+    for (final action in spokenActions.where((a) => a.takesRest)) {
+      if (Synonyms.isCommand(action, request)) {
+        return (kind: MeaningKind.message, entry: null);
+      }
+    }
+    if (_matches(request, now, like).isNotEmpty) return command;
+    if (kernel(spoken) case final found? when found.entry == null) return found;
+    final entry = parseEntry(spoken, now, like: like);
+    return entry == null ? null : (kind: MeaningKind.entry, entry: entry);
+  }
+
+  Future<VoiceOutcome> _runPart(
+    Part part,
+    tz.TZDateTime now,
+    QuestionAnswering? ai,
+  ) async {
+    final (:text, :like) = part;
+    final spoken = stripFillers(text);
     VoiceOutcome? missed;
-    for (final (action, command) in _rewritten(spoken, now)) {
+    for (final (action, command) in _rewritten(spoken, now, like)) {
       final outcome = kernelActions.contains(action)
           ? await _runKernel(command, now, ai)
-          : await _runPlugins(command, now);
+          : await _runPlugins(command, now, null);
       switch (outcome) {
         case null:
           break;
@@ -85,9 +181,9 @@ class VoiceCommands {
           return outcome;
       }
     }
-    return await _runPlugins(stripPolite(spoken), now) ??
-        await _runPlugins(spoken, now) ??
-        await _runKernel(spoken, now, ai) ??
+    return await _runPlugins(stripPolite(spoken), now, like) ??
+        await _runPlugins(spoken, now, like) ??
+        await _runKernel(spoken, now, ai, like: like) ??
         missed ??
         VoiceUnclear(spoken);
   }
@@ -96,39 +192,64 @@ class VoiceCommands {
   Iterable<(SpokenAction, String)> _rewritten(
     String spoken,
     tz.TZDateTime now,
+    Entry? like,
   ) sync* {
     final request = stripPolite(spoken);
     final isQuestion = parseQuestion(request) != null;
     final isEntry = parseEntry(request, now) != null;
     for (final action in spokenActions) {
       if (isEntry && !action.evenWithTime) continue;
-      final command = synonyms.rewrite(action, request, exactOnly: isQuestion);
+      final command = synonyms.rewrite(
+        action,
+        request,
+        exactOnly: isQuestion,
+        // "Morgen Küche putzen und Fotos löschen" sind zwei Einträge.
+        verbFirst: like != null && !action.evenWithTime,
+      );
       if (command != null) yield (action, command);
     }
   }
 
-  Future<VoiceOutcome?> _runPlugins(String spoken, tz.TZDateTime now) async {
+  /// Befehle der Plugins, die auf [spoken] passen.
+  Iterable<(MiniclawPlugin, VoicePattern, RegExpMatch)> _matches(
+    String spoken,
+    tz.TZDateTime now,
+    Entry? like,
+  ) sync* {
     for (final plugin in _plugins.active) {
-      for (final VoicePattern(:pattern, :run, :aloud, :unlessEntry)
-          in plugin.voicePatterns) {
-        final match = pattern.firstMatch(spoken);
+      for (final pattern in plugin.voicePatterns) {
+        final match = pattern.pattern.firstMatch(spoken);
         if (match == null) continue;
-        if (unlessEntry && parseCommand(spoken, now) != null) continue;
-        final reply = await run(match, _plugins.contextFor(plugin));
-        if (reply == null) continue;
-        _actions.reload();
-        final undo = reply.undo;
-        return VoiceDone(
-          reply.message,
-          aloud: aloud,
-          undo: undo == null
-              ? null
-              : () async {
-                  await undo();
-                  _actions.reload();
-                },
-        );
+        if (pattern.unlessEntry &&
+            (parseCommand(spoken, now) != null ||
+                like != null && _endsWithVerb.hasMatch(spoken))) {
+          continue;
+        }
+        yield (plugin, pattern, match);
       }
+    }
+  }
+
+  Future<VoiceOutcome?> _runPlugins(
+    String spoken,
+    tz.TZDateTime now,
+    Entry? like,
+  ) async {
+    for (final (plugin, pattern, match) in _matches(spoken, now, like)) {
+      final reply = await pattern.run(match, _plugins.contextFor(plugin));
+      if (reply == null) continue;
+      _actions.reload();
+      final undo = reply.undo;
+      return VoiceDone(
+        reply.message,
+        aloud: pattern.aloud,
+        undo: undo == null
+            ? null
+            : () async {
+                await undo();
+                _actions.reload();
+              },
+      );
     }
     return null;
   }
@@ -137,14 +258,26 @@ class VoiceCommands {
   Future<VoiceOutcome?> _runKernel(
     String spoken,
     tz.TZDateTime now,
-    QuestionAnswering? ai,
-  ) async {
+    QuestionAnswering? ai, {
+    Entry? like,
+  }) async {
     final today = Day.fromDate(now);
     if (parseQuestion(spoken) case final question? when ai != null) {
       final answer = await ai.ask(question, context: await _agenda(now));
       return VoiceAnswer(question, answer);
     }
-    switch (parseCommand(spoken, now)) {
+    final command = switch (parseCommand(spoken, now)) {
+      CreateCommand() || null when like != null => switch (parseEntry(
+        spoken,
+        now,
+        like: like,
+      )) {
+        final entry? => CreateCommand(entry),
+        null => null,
+      },
+      final command => command,
+    };
+    switch (command) {
       case CreateCommand(:final entry):
         await _actions.createEntry(entry, source: _source);
         return VoiceDone(createdText(entry, today), undo: _actions.undoLast);

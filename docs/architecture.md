@@ -12,3 +12,4 @@ UI, Voice, Plugins  ->  EntryActions  ->  SQLite (Eintrag + Changelog, eine Tran
 - `lib/kernel/plugin/`: API, Registry, `PluginDb` (nur Tabellen `p_<id>_*`).
 - `lib/plugins/`: Plugins. Nur `main.dart` kennt sie beim Namen.
 - `lib/kernel/voice/synonyms.dart`: macht aus anderen Wörtern die Befehle, die Kernel und Plugins kennen. Plugins liefern ihre Liste über `spokenActions`.
+- `lib/kernel/voice/sentences.dart`: teilt einen Satz in seine Aufgaben, `voice_commands.dart` führt sie nacheinander aus.

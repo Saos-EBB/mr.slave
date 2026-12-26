@@ -36,6 +36,14 @@ Du musst die Sätze oben nicht genau treffen:
 
 Die ganze Liste steht in den Einstellungen unter "Befehle und Synonyme". Dort trägst du bei "Eigene" weitere Wörter ein, mit Beistrich getrennt. Drei Punkte stehen für den Teil, der jedes Mal anders ist: "funk ... an".
 
+## Mehrere Aufgaben auf einmal
+
+- "Morgen muss ich Küche putzen, Müll rausbringen und Mama anrufen" (drei Einträge für morgen)
+- "Morgen um 8 Zahnarzt, um 10 einkaufen"
+- "Timer 5 Minuten, dann spiel Rammstein"
+
+Mit "dann", "danach" oder "außerdem" teilst du sicher. "Milch, Brot und Eier kaufen" bleibt eine Aufgabe. Eine Nachricht oder eine Frage gehört ans Ende, weil alles danach dazuzählt. Von mehreren Anrufen oder Apps bleibt nur das letzte Fenster vorne.
+
 ## Stimme und Unklares
 
 Stimme: "Stimme aus", "Stimme an" oder in den Einstellungen. Antworten stehen dann nur am Bildschirm. Was du ausdrücklich vorlesen lässt, spricht miniclaw weiterhin.

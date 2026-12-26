@@ -10,6 +10,7 @@
 | "Verschieb Zahnarzt auf Dienstag um 9 Uhr" | wird geändert, mit Rückgängig |
 | "Training Bankdrücken 3 mal 8 mit 60" | landet im Trainings-Tab |
 | "Ruf Mama an", "Lies WhatsApp vor", "Timer 10 Minuten" | macht das Handy |
+| "Morgen um 8 Zahnarzt, dann ruf Mama an" | [mehrere Aufgaben](docs/bedienung.md#mehrere-aufgaben-auf-einmal) auf einmal |
 | "Was steht morgen an?" | beantwortet die KI am Laptop |
 | "./todo Milch kaufen" (deine Frau, per WhatsApp) | steht auf deiner [Liste](docs/bedienung.md#liste-per-whatsapp) |
 

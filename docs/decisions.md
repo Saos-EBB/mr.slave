@@ -58,3 +58,4 @@
 - **Piper bleibt laufen:** Das Laden der Stimme kostet etwa eine Sekunde. Dafür belegt es dauerhaft etwa 370 MB RAM. Nach einem Absturz startet es beim nächsten Text neu.
 - **Synonyme als feste Liste, nicht über das Modell:** Sie wirken sofort, sind sichtbar und machen jedes Mal dasselbe. Eigene Wörter liegen in den App-Einstellungen, nicht in der Datenbank.
 - **Mit Tag oder Uhrzeit bleibt es meist ein Eintrag:** "Morgen Fotos löschen" löscht nichts.
+- **Sätze werden nur geteilt, wenn jeder Teil verstanden ist:** Ein zu langer Eintrag ist leichter zu reparieren als drei falsche.
