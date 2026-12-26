@@ -22,11 +22,20 @@ class Config {
         (bin, voice) => piper(binary: bin, voice: voice),
         testTts,
       ),
+      claude = env['CLAUDE_BIN'] ?? '',
+      projects = env['CLAUDE_PROJECTS'] ?? '',
       llm = switch (env['LLM_URL'] ?? '') {
         '' => null,
         final url => localLlm(Uri.parse(url)),
       } {
     if (token.isEmpty) throw const FormatException('VOICE_TOKEN fehlt');
+    if (claude.isEmpty) return;
+    if (!File(claude).existsSync()) {
+      throw FormatException('CLAUDE_BIN: Datei fehlt', claude);
+    }
+    if (!Directory(projects).existsSync()) {
+      throw FormatException('CLAUDE_PROJECTS: Ordner fehlt', projects);
+    }
   }
 
   factory Config.load(File file) => Config({
@@ -38,6 +47,12 @@ class Config {
   final int port;
   final Stt stt;
   final Tts tts;
+
+  /// Programm von Claude Code, leer: Aufträge sind aus.
+  final String claude;
+
+  /// Ordner mit den Projekten für Aufträge.
+  final String projects;
 
   /// `null`: Fragen sind aus.
   final Llm? llm;

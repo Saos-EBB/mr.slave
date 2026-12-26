@@ -247,3 +247,10 @@ Commit: `4b103bc`
 App 291/291 Tests, keine Analyse-Funde. Ursache am Handy geprüft: Der Zugriff steht, die Benachrichtigungen waren beim Fragen schon weg.
 
 **Nicht getestet:** mit echten Nachrichten.
+
+Commit: `d67633a`
+
+## Step 33: Aufträge an Claude Code am Laptop
+Voice-Server 18/18 Tests, keine Analyse-Funde. Mit echtem Claude Code in einem Wegwerf-Projekt geprüft: Änderung in 15 s auf eigenem Zweig, Pushen verweigert, Projekt unberührt.
+
+**Nicht getestet:** lange Aufträge.

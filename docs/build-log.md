@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 33: Aufträge an Claude Code am Laptop
+- Was: Der Voice-Server nimmt Aufträge für Projekte aus einem Ordner an und führt sie nacheinander aus. Jeder läuft in einer eigenen Arbeitskopie auf einem eigenen Zweig (`miniclaw/<Nummer>`), pushen ist gesperrt, nach einer Stunde ist Schluss.
+- Nicht gebaut: mehrere gleichzeitig, Rückfragen von Claude, Zweige automatisch zusammenführen oder aufräumen.
+
 ## Step 32: Nachrichten lesen, auch wenn die Benachrichtigung weg ist
 - Was: miniclaw merkt sich Chats, SMS und Mails 24 Stunden lang, nur am Handy. Neu verstanden: "Nachrichten lesen", "Was hat Mama geschrieben?", "Lies die letzte Nachricht vor", "Lies meine Mails vor". Ist nichts neu, kommen die letzten drei.
 - Nicht gebaut: Dauer einstellbar, Nachrichten von vor der Installation.

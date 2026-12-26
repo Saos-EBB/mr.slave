@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'engines.dart';
+import 'jobs.dart';
 import 'llm.dart';
 
 /// Nimmt nur Anfragen mit gültigem Bearer-Token an, bindet nur an localhost.
@@ -13,6 +14,7 @@ class VoiceServer {
     required this.stt,
     required this.tts,
     this.llm,
+    this.jobs,
   }) {
     if (token.isEmpty) throw ArgumentError('Token darf nicht leer sein');
   }
@@ -21,6 +23,9 @@ class VoiceServer {
   final Stt stt;
   final Tts tts;
   final Llm? llm;
+
+  /// `null`: Aufträge an Claude sind aus.
+  final Jobs? jobs;
 
   /// Gut fünf Minuten WAV mit 16 kHz mono.
   static const _maxAudio = 10 * 1024 * 1024;
@@ -80,7 +85,37 @@ class VoiceServer {
         final summary = await _llm(summaryInstructions, text);
         _json(request.response, {'text': dropUnknownSenders(summary, text)});
       default:
-        throw const _HttpError(HttpStatus.notFound, 'Gibt es nicht');
+        await _routeJobs(request);
+    }
+  }
+
+  Future<void> _routeJobs(HttpRequest request) async {
+    final response = request.response;
+    const missing = _HttpError(HttpStatus.notFound, 'Gibt es nicht');
+    final jobs = this.jobs;
+    if (jobs == null) throw missing;
+    Job job(String id) => jobs.find(id) ?? (throw missing);
+    switch ((request.method, request.uri.pathSegments)) {
+      case ('GET', ['projects']):
+        _json(response, {'projects': await jobs.projects()});
+      case ('GET', ['jobs']):
+        _json(response, {'jobs': jobs.all});
+      case ('POST', ['jobs']):
+        final body = _object(await _body(request, _maxText));
+        final project = body['project'];
+        if (project is! String) {
+          throw const _HttpError(HttpStatus.badRequest, 'project fehlt');
+        }
+        final added = await jobs.add(project, _text(body));
+        if (added == null) throw missing;
+        _json(response, added.toJson());
+      case ('GET', ['jobs', final id]):
+        _json(response, job(id).toJson());
+      case ('POST', ['jobs', final id, 'stop']):
+        await jobs.stop(job(id));
+        _json(response, job(id).toJson());
+      default:
+        throw missing;
     }
   }
 

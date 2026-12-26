@@ -15,3 +15,4 @@ UI, Voice, Plugins  ->  EntryActions  ->  SQLite (Eintrag + Changelog, eine Tran
 - `lib/kernel/voice/sentences.dart`: teilt einen Satz in seine Aufgaben, `voice_commands.dart` führt sie nacheinander aus.
 - `lib/plugins/glossary/`: bessert den Text von Whisper aus, bevor der Kernel ihn liest (`VoiceCorrector`). Ohne das Plugin läuft alles unverändert.
 - `lib/kernel/device/`: Verbindung zu Android und Kontaktsuche, für die Module Handy, Musik und Nachrichten. In `main.dart` steht Nachrichten vor den anderen, weil in einer Nachricht auch "Timer" vorkommen darf.
+- `voice-server/lib/jobs.dart`: Aufträge an Claude Code, gespeichert in `voice-server/jobs/` (nicht im Repo).

@@ -66,3 +66,7 @@
 - **Das Glossar lernt nur auf Tipp:** Ein Verhörer lässt sich nicht sicher von einem neuen Wort unterscheiden.
 - **Module kennen einander nicht:** Was mehrere brauchen, liegt in `lib/kernel/device/`. Die Schlüssel der Synonyme heißen weiter `phone.*`, sonst gingen eigene Wörter verloren.
 - **Nachrichten bleiben 24 Stunden im privaten Speicher der App:** Beim Öffnen von WhatsApp verschwinden die Benachrichtigungen, dann gab es nichts mehr zu lesen. Höchstens 200 Stück, nicht im Datenbank-Export.
+- **Aufträge in eigener Arbeitskopie statt im Projekt:** In vielen Projekten liegt Unfertiges. So fasst Claude das nie an, sieht es aber auch nicht.
+- **Berechtigungsmodus `auto`, was nachfragen würde, ist verboten:** Mit `acceptEdits` könnte Claude keine Tests starten. Pushen ist zusätzlich gesperrt.
+- **Wer das Token hat, kann Claude am Laptop starten:** Das OK fragt nur die App ab. Deshalb bleibt der Server auf Tailscale beschränkt.
+- **Nach einem Neustart läuft kein Auftrag von selbst weiter:** Er gilt als gescheitert und braucht ein neues OK.
