@@ -24,8 +24,7 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "contacts" -> contacts(result)
-            "whatsAppMessages" -> fromNotifications(result) { WhatsAppListener.read() }
-            "messages" -> fromNotifications(result) { WhatsAppListener.readAll(call.argument("apps")!!) }
+            "messages" -> messages(result)
             "allowNotifications" -> result.success(allowNotifications())
             "openUrl" -> start(
                 result,
@@ -121,9 +120,9 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         return allowed
     }
 
-    private fun fromNotifications(result: MethodChannel.Result, read: () -> List<Any>?) {
+    private fun messages(result: MethodChannel.Result) {
         if (!allowNotifications()) return result.success(null)
-        val messages = read()
+        val messages = WhatsAppListener.read()
             ?: return result.error("whatsapp", "Die Nachrichten sind noch nicht bereit, bitte gleich nochmal", null)
         result.success(messages)
     }

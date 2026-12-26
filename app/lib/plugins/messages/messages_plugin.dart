@@ -1,13 +1,14 @@
-import 'package:flutter/services.dart';
-import 'package:timezone/timezone.dart' as tz;
+import 'dart:math';
 
-import '../../kernel/day.dart';
+import 'package:flutter/services.dart';
+
 import '../../kernel/device/contacts.dart';
 import '../../kernel/device/phone.dart';
 import '../../kernel/device/phone_command.dart';
 import '../../kernel/partner.dart';
 import '../../kernel/plugin/plugin.dart';
 import '../../kernel/voice/synonyms.dart';
+import 'inbox.dart';
 import 'messages_actions.dart';
 
 /// WhatsApp schreiben und vorlesen, neue Chats und Mails zusammenfassen.
@@ -25,7 +26,10 @@ class MessagesPlugin extends MiniclawPlugin {
 
   /// Zeichen für das Modell. Es liest höchstens 4096 Wortteile auf einmal.
   static const _maxSummarized = 7000;
-  static const _maxMessage = 600;
+
+  /// So viele schon gesehene Nachrichten liest miniclaw vor.
+  static const _maxSeen = 3;
+  static const _nothing = 'In den letzten 24 Stunden ist dazu nichts gekommen';
 
   static const _allowFirst =
       'Bitte miniclaw in dieser Liste einschalten, dann nochmal fragen';
@@ -42,9 +46,14 @@ class MessagesPlugin extends MiniclawPlugin {
   @override
   List<VoicePattern> get voicePatterns => [
     phoneCommand(
-      r'^(?:lies|lese|les)(?: mir)?(?: bitte)?(?: meine| die)?(?: neuen?)? '
-      r'(?:whats ?app|nachrichten)(?:[- ]?nachrichten)?(?: vor)?$',
+      r'^(?:lies|liest|lese|les|zeig)(?: mir)?(?:,? (?:bitte|mal))* '
+      r'(.+?)(?: vor)?$',
       _readMessages,
+      aloud: true,
+    ),
+    phoneCommand(
+      r'^(?:was )?hat (?:mir )?(.+?) (?:mir )?geschrieben$',
+      _readFrom,
       aloud: true,
     ),
     VoicePattern(
@@ -93,47 +102,49 @@ class MessagesPlugin extends MiniclawPlugin {
         : null;
   }
 
-  String _spokenMessage(String message) {
-    final sender = message.split(': ').first;
-    return _contacts.spokenName(sender) + message.substring(sender.length);
+  Future<String?> _readMessages(RegExpMatch m) async {
+    final filter = MessageFilter.parse(m[1]!, mails: false);
+    return filter == null ? null : _read(filter);
   }
 
-  Future<String> _readMessages(RegExpMatch _) async {
-    final messages = (await phone.whatsAppMessages())
-        ?.map(_spokenMessage)
-        .toList();
-    if (messages == null) {
-      return _allowFirst;
-    }
-    if (messages.isEmpty) return 'Keine neuen WhatsApp-Nachrichten';
+  /// "Was hat Mama geschrieben?" "Was hat Goethe geschrieben?" geht an die KI.
+  Future<String?> _readFrom(RegExpMatch m) async {
+    final all = await phone.messages();
+    final known =
+        all?.any((message) => _contacts.isNamed(message.sender, m[1]!)) ??
+        false;
+    if (!known && (await _contacts.find(m[1]!)).isEmpty) return null;
+    return _read(MessageFilter.parse('Nachrichten von ${m[1]}', mails: true)!);
+  }
+
+  Future<String> _read(MessageFilter filter) async {
+    final all = await phone.messages();
+    if (all == null) return _allowFirst;
+    final (:messages, :areNew) = filter.select(all, _contacts);
+    if (messages.isEmpty) return _nothing;
+    // Schon Gesehenes nur kurz: die letzten paar.
+    final spoken = areNew
+        ? messages
+        : messages.skip(max(0, messages.length - _maxSeen));
     final text = [
-      for (final m in messages) RegExp(r'[.!?]$').hasMatch(m) ? m : '$m.',
+      if (!areNew) 'Nichts Neues. Zuletzt:',
+      for (final message in spoken)
+        '${_contacts.spokenName(message.sender)}: ${_sentence(message.text)}',
     ].join(' ');
     return text.length <= _maxSpoken
         ? text
         : '${text.substring(0, _maxSpoken)} und so weiter';
   }
 
-  /// "alles", "meine Mails", "die Chats von Mama". Nur was noch als
-  /// Benachrichtigung da ist.
+  static String _sentence(String text) =>
+      RegExp(r'[.!?]$').hasMatch(text) ? text : '$text.';
+
+  /// "alles", "meine Mails", "die Chats von Mama".
   Future<VoiceReply?> _summarize(RegExpMatch m, PluginContext context) async {
     VoiceReply say(String message, {String? details}) =>
         (message: message, undo: null, details: details);
-    final wanted = m[1]!;
-    bool mentions(String pattern) =>
-        RegExp(pattern, caseSensitive: false).hasMatch(wanted);
-    final apps = {
-      if (mentions('mail|post')) MessageApp.gmail,
-      if (mentions('whats ?app|chat')) MessageApp.whatsApp,
-      if (mentions('telegram|chat')) MessageApp.telegram,
-      if (mentions(r'\bsms\b')) MessageApp.sms,
-    };
-    if (apps.isEmpty && !mentions('nachricht|alles|neue|wichtig')) return null;
-    final sender = RegExp(
-      r'\b(?:von|mit) (.+)$',
-      caseSensitive: false,
-    ).firstMatch(wanted)?[1];
-
+    final filter = MessageFilter.parse(m[1]!, mails: true);
+    if (filter == null) return null;
     final List<PhoneMessage>? all;
     try {
       all = await phone.messages();
@@ -141,13 +152,9 @@ class MessagesPlugin extends MiniclawPlugin {
       return say(e.message ?? 'Das hat nicht geklappt');
     }
     if (all == null) return say(_allowFirst);
-    final lines = [
-      for (final message in all)
-        if (apps.isEmpty || apps.contains(message.app))
-          if (sender == null || _contacts.isNamed(message.sender, sender))
-            _line(message),
-    ];
-    if (lines.isEmpty) return say('Dazu gibt es nichts Neues');
+    final (:messages, :areNew) = filter.select(all, _contacts);
+    if (messages.isEmpty) return say(_nothing);
+    final lines = [for (final m in messages) messageLine(m, _contacts)];
     // Die neuesten zählen, wenn nicht alle hineinpassen.
     var start = lines.length;
     for (var length = 0; start > 0; start--) {
@@ -157,16 +164,13 @@ class MessagesPlugin extends MiniclawPlugin {
     final text = lines.skip(start).join('\n');
     final ai = context.ai;
     if (ai == null) return say('Die KI am Laptop ist nicht verbunden');
-    final skipped = start == 0 ? '' : ' $start ältere fehlen.';
-    return say('${await ai.summarize(text)}$skipped', details: text);
-  }
-
-  String _line(PhoneMessage message) {
-    String two(int n) => '$n'.padLeft(2, '0');
-    final at = tz.TZDateTime.from(message.time, vienna);
-    final text = message.text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return '${message.app.label} ${at.day}.${at.month}. '
-        '${two(at.hour)}:${two(at.minute)}, ${_contacts.spokenName(message.sender)}: '
-        '${text.length <= _maxMessage ? text : '${text.substring(0, _maxMessage)} ...'}';
+    return say(
+      [
+        if (!areNew) 'Nichts Neues. Aus den letzten 24 Stunden:',
+        await ai.summarize(text),
+        if (start > 0) '$start ältere fehlen.',
+      ].join(' '),
+      details: text,
+    );
   }
 }

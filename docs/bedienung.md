@@ -20,7 +20,7 @@ Module "Handy", "Musik" und "Nachrichten" (einzeln abschaltbar):
 - "Ruf Mama an", "Mama anrufen" (öffnet das Telefon, auf Grün tippst du)
 - "Schreib Mama: Ich komme später" (öffnet WhatsApp mit dem Text, senden tust du)
 - "Ruf Schatz an", "Schreib meiner Frau: Bin gleich da" (Rufnamen unter Einstellungen, "Partner")
-- "Lies WhatsApp vor" (neue Nachrichten, braucht einmal den Benachrichtigungszugriff)
+- "Nachrichten lesen", "Lies WhatsApp vor", "Was hat Mama geschrieben?", "Lies die letzte Nachricht vor" (braucht einmal den Benachrichtigungszugriff)
 - "Spiel Rammstein Sonne" (erster Treffer), "Spiel Musik", "Pause", "Musik weiter", "Nächstes Lied" (immer über SAOS YT)
 - "Öffne orf.at", "Such nach Wetter Linz"
 - "Weck mich um 7 Uhr", "Timer 10 Minuten" (oder nur "10 Minuten")
@@ -52,7 +52,7 @@ Mit "dann", "danach" oder "außerdem" teilst du sicher. "Milch, Brot und Eier ka
 
 Wichtiges kommt zuerst, von Werbung nur die Absender. Vorgelesen wird die Zusammenfassung, darunter stehen die Originale zum Nachprüfen, denn die KI kann etwas auslassen oder verdrehen.
 
-miniclaw sieht nur, was gerade als Benachrichtigung am Handy steht. Weggewischtes und Gelesenes fehlt, von Mails gibt es Betreff und Anfang.
+miniclaw sieht nur, was als Benachrichtigung am Handy ankommt, und merkt es sich 24 Stunden. Zuerst zählt, was noch neu ist. Ist ein Chat beim Ankommen gerade offen, fehlt die Nachricht. Von Mails gibt es Betreff und Anfang.
 
 ## Falsch verstanden
 

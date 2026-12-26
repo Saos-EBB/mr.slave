@@ -24,18 +24,24 @@ const messagesActions = [
   ),
   SpokenAction(
     id: 'phone.read',
-    label: 'WhatsApp vorlesen',
-    command: 'lies whatsapp vor',
+    label: 'Nachrichten vorlesen',
+    command: 'lies … vor',
+    synonyms: ['… vorlesen', '… lesen', 'check …'],
+  ),
+  SpokenAction(
+    id: 'phone.readAll',
+    label: 'Alle Nachrichten vorlesen',
+    command: 'lies nachrichten vor',
     synonyms: [
+      'nachrichten',
       'neue nachrichten',
+      'was steht in den nachrichten',
       'hab ich neue nachrichten',
       'hat wer geschrieben',
       'hat jemand geschrieben',
       'hat mir jemand geschrieben',
       'wer hat geschrieben',
       'wer hat mir geschrieben',
-      'nachrichten vorlesen',
-      'whatsapp vorlesen',
     ],
   ),
   SpokenAction(
@@ -60,11 +66,6 @@ const messagesActions = [
     id: 'phone.summary',
     label: 'Chats oder Mails zusammenfassen',
     command: 'fass … zusammen',
-    synonyms: [
-      '… zusammenfassen',
-      'zusammenfassung von …',
-      'überblick über …',
-      'check …',
-    ],
+    synonyms: ['… zusammenfassen', 'zusammenfassung von …', 'überblick über …'],
   ),
 ];

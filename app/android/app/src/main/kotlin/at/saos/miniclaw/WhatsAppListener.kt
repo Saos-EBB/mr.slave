@@ -9,16 +9,17 @@ import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 
 /**
- * Liest Benachrichtigungen: WhatsApp zum Vorlesen und Chats, SMS und Mails zum
- * Zusammenfassen, beides nur auf Zuruf. Von selbst nur "./todo ..." von der Person aus den Einstellungen.
+ * Liest Chats, SMS und Mails aus den Benachrichtigungen und merkt sie sich einen
+ * Tag lang zum Vorlesen und Zusammenfassen. Von selbst handelt miniclaw nur bei "./todo ..." von der Person aus den Einstellungen.
  */
 class WhatsAppListener : NotificationListenerService() {
-    private class Message(val sender: String, val text: String, val time: Long)
+    private val store by lazy { MessageStore(this) }
 
     override fun onListenerConnected() {
         instance = this
         // Was kam, während der Dienst nicht lief.
         chats().forEach(::takeTodos)
+        store.add(active())
     }
 
     override fun onListenerDisconnected() {
@@ -27,6 +28,7 @@ class WhatsAppListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (isChat(sbn)) takeTodos(sbn)
+        if (isMessage(sbn)) store.add(fullMessages(sbn))
     }
 
     private fun isChat(sbn: StatusBarNotification) = sbn.packageName == "com.whatsapp" && !isSummary(sbn)
@@ -34,9 +36,18 @@ class WhatsAppListener : NotificationListenerService() {
     private fun isSummary(sbn: StatusBarNotification) =
         sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
 
+    /** Anrufe und "Suche nach neuen Nachrichten" bleiben stehen und zählen nicht. */
+    private fun isMessage(sbn: StatusBarNotification) =
+        sbn.packageName in APPS && !isSummary(sbn) && sbn.notification.flags and Notification.FLAG_ONGOING_EVENT == 0
+
+    /** Was gerade als Benachrichtigung dasteht. */
+    private fun active() = activeNotifications.filter(::isMessage).flatMap(::fullMessages)
+
     private fun chats() = activeNotifications.filter(::isChat).sortedBy { it.postTime }
 
-    private fun messages(notification: Notification): List<Message> {
+    private fun messages(sbn: StatusBarNotification): List<Message> {
+        val notification = sbn.notification
+        val app = sbn.packageName
         val extras = notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         val history = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
@@ -44,26 +55,26 @@ class WhatsAppListener : NotificationListenerService() {
             ?.mapNotNull { message ->
                 val text = message.getCharSequence("text") ?: return@mapNotNull null
                 val sender = message.getCharSequence("sender") ?: title
-                Message("$sender", "$text", message.getLong("time"))
+                Message(app, "$sender", "$text", message.getLong("time"))
             }
         if (!history.isNullOrEmpty()) return history
         val text = extras.getCharSequence(Notification.EXTRA_TEXT) ?: return emptyList()
-        return listOf(Message(title, "$text", notification.`when`))
+        return listOf(Message(app, title, "$text", notification.`when`.takeIf { it > 0 } ?: sbn.postTime))
     }
 
     /** Wie [messages], dazu die Gruppe und bei Mails Betreff und Anfang. */
-    private fun fullMessages(notification: Notification): List<Message> {
-        val extras = notification.extras
+    private fun fullMessages(sbn: StatusBarNotification): List<Message> {
+        val extras = sbn.notification.extras
         val group = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
         val long = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-        val found = messages(notification)
+        val found = messages(sbn)
         if (long != null && found.size == 1) {
             val short = found.single()
             val text = if (long.startsWith(short.text)) long else "${short.text}. $long"
-            return listOf(Message(short.sender, text, short.time))
+            return listOf(short.copy(text = text))
         }
         return if (group.isNullOrBlank()) found
-        else found.map { Message("${it.sender} (Gruppe $group)", it.text, it.time) }
+        else found.map { it.copy(sender = "${it.sender} (Gruppe $group)") }
     }
 
     /** Legt die Einträge in Dart an, auf demselben Weg wie der Haken im Widget. */
@@ -75,7 +86,7 @@ class WhatsAppListener : NotificationListenerService() {
         // WhatsApp schickt den Verlauf bei jeder neuen Nachricht wieder mit.
         val store = getSharedPreferences("todos", MODE_PRIVATE)
         val seen = store.getStringSet("seen", null).orEmpty()
-        val fresh = messages(sbn.notification).mapNotNull { message ->
+        val fresh = messages(sbn).mapNotNull { message ->
             val todo = TODO.matchEntire(message.text.trim())?.groupValues?.get(1)
             val key = "${message.time} ${message.text}"
             if (todo == null || key in seen || !isSame(message.sender, allowed)) null else key to todo
@@ -110,20 +121,25 @@ class WhatsAppListener : NotificationListenerService() {
         )
         private var instance: WhatsAppListener? = null
 
-        /** `null`, solange Android den Dienst nicht verbunden hat. */
-        fun read(): List<String>? = instance?.run {
-            chats().flatMap { messages(it.notification) }.map { "${it.sender}: ${it.text}" }
-        }
+        /** WhatsApp, Telegram, SMS und Gmail, wie `MessageApp` in Dart. */
+        private val APPS = setOf(
+            "com.whatsapp",
+            "org.telegram.messenger",
+            "com.samsung.android.messaging",
+            "com.google.android.gm",
+        )
 
-        /** Alles Neue aus [apps], älteste zuerst. `null` wie bei [read]. */
-        fun readAll(apps: List<String>): List<Map<String, Any>>? = instance?.run {
-            activeNotifications
-                .filter { it.packageName in apps && !isSummary(it) }
-                .flatMap { sbn -> fullMessages(sbn.notification).map { sbn.packageName to it } }
-                .sortedBy { (_, message) -> message.time }
-                .map { (app, message) ->
-                    mapOf("app" to app, "sender" to message.sender, "text" to message.text, "time" to message.time)
-                }
+        /**
+         * Nachrichten vom letzten Tag, älteste zuerst. "new" heißt: Die
+         * Benachrichtigung steht noch da. `null`, solange Android den Dienst
+         * nicht verbunden hat.
+         */
+        fun read(): List<Map<String, Any>>? = instance?.run {
+            val active = active()
+            store.add(active)
+            store.all().map {
+                mapOf("app" to it.app, "sender" to it.sender, "text" to it.text, "time" to it.time, "new" to (it in active))
+            }
         }
     }
 }

@@ -18,7 +18,6 @@ import 'package:timezone/timezone.dart' as tz;
 
 class FakePhone extends Phone {
   final calls = <String>[];
-  List<String>? whatsApp = [];
   List<PhoneMessage>? all = [];
   var broken = false;
 
@@ -34,9 +33,6 @@ class FakePhone extends Phone {
 
   @override
   Future<List<PhoneMessage>?> messages() async => all;
-
-  @override
-  Future<List<String>?> whatsAppMessages() async => whatsApp;
 
   @override
   Future<void> openUrl(Uri url, {String? app}) async =>
@@ -386,7 +382,7 @@ void main() {
 
   group('Zusammenfassen', () {
     PhoneMessage message(MessageApp app, String sender, String text) =>
-        (app: app, sender: sender, text: text, time: now);
+        (app: app, sender: sender, text: text, time: now, isNew: true);
 
     setUp(
       () => phone.all = [
@@ -421,7 +417,7 @@ void main() {
     test('nichts Neues, kein Zugriff, zu viel auf einmal', () async {
       expect(
         (await ask('Fass die SMS zusammen') as VoiceDone).message,
-        'Dazu gibt es nichts Neues',
+        'In den letzten 24 Stunden ist dazu nichts gekommen',
       );
       phone.all = List.filled(
         20,
@@ -480,15 +476,62 @@ void main() {
     expect(phone.calls, isEmpty);
   });
 
-  test('liest WhatsApp vor', () async {
-    expect(await say('Lies WhatsApp vor.'), 'Keine neuen WhatsApp-Nachrichten');
-    phone.whatsApp = ['Mama: Wann kommst du?', 'Max: ok'];
-    expect(
-      await say('Lies mir meine neuen WhatsApp-Nachrichten vor'),
-      'Mama: Wann kommst du? Max: ok.',
+  group('Vorlesen', () {
+    PhoneMessage message(
+      String sender,
+      String text, {
+      MessageApp app = MessageApp.whatsApp,
+      bool isNew = true,
+    }) => (app: app, sender: sender, text: text, time: now, isNew: isNew);
+
+    setUp(
+      () => phone.all = [
+        message('Mama', 'Wann kommst du?'),
+        message('<3', 'ok'),
+        message('Shop', 'Rabatt', app: MessageApp.gmail),
+      ],
     );
-    phone.whatsApp = null;
-    expect(await say('Lies WhatsApp vor'), contains('einschalten'));
+
+    const all = 'Mama: Wann kommst du? Schatz: ok.';
+    for (final (text, spoken) in const [
+      ('Lies WhatsApp vor.', all),
+      ('Lies mir meine neuen WhatsApp-Nachrichten vor', all),
+      ('Nachrichten lesen', all),
+      ('Liest die Nachrichten vor', all),
+      ('Kannst du mir die Nachrichten vorlesen?', all),
+      ('Hat wer geschrieben?', all),
+      ('Neue Nachrichten', all),
+      ('Lies die Nachrichten von meiner Frau vor', 'Schatz: ok.'),
+      ('Was hat Mama geschrieben?', 'Mama: Wann kommst du?'),
+      ('Hat Schatz geschrieben?', 'Schatz: ok.'),
+      ('Lies die letzte Nachricht vor', 'Schatz: ok.'),
+      ('Lies meine Mails vor', 'Shop: Rabatt.'),
+    ]) {
+      test(text, () async => expect(await say(text), spoken));
+    }
+
+    test('schon gesehen: die letzten drei', () async {
+      phone.all = [
+        for (var i = 1; i < 6; i++) message('Mama', '$i', isNew: false),
+      ];
+      expect(
+        await say('Nachrichten lesen'),
+        'Nichts Neues. Zuletzt: Mama: 3. Mama: 4. Mama: 5.',
+      );
+    });
+
+    test('nichts da, kein Zugriff', () async {
+      phone.all = [];
+      expect(await say('Nachrichten lesen'), contains('nichts gekommen'));
+      phone.all = null;
+      expect(await say('Nachrichten lesen'), contains('einschalten'));
+    });
+
+    test('anderes Lesen bleibt, was es war', () async {
+      expect(await say('Buch lesen'), startsWith('unklar'));
+      expect(await say('Morgen Buch lesen'), 'Eingetragen: Buch lesen, morgen');
+      expect(await say('Was hat Goethe geschrieben?'), startsWith('unklar'));
+    });
   });
 
   test('ohne passenden Kontakt bleibt es ein Eintrag', () async {
@@ -523,8 +566,6 @@ void main() {
 
   test('Partner: vorgelesen wird der Rufname, nicht "<3"', () async {
     expect(await say('Ruf Schatzi an'), startsWith('Schatz,'));
-    phone.whatsApp = ['<3: Bist du da?', 'Max: ja'];
-    expect(await say('Lies WhatsApp vor'), 'Schatz: Bist du da? Max: ja.');
   });
 
   test('Anrufen mit Zeit oder ohne Kontakt ist kein Anruf', () async {

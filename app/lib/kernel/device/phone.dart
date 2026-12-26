@@ -11,7 +11,7 @@ enum MediaKey {
   final int code;
 }
 
-/// Apps, deren Benachrichtigungen miniclaw zusammenfasst.
+/// Apps, deren Benachrichtigungen miniclaw liest, wie in `WhatsAppListener.kt`.
 enum MessageApp {
   whatsApp('com.whatsapp', 'WhatsApp'),
   telegram('org.telegram.messenger', 'Telegram'),
@@ -28,6 +28,9 @@ typedef PhoneMessage = ({
   String sender,
   String text,
   DateTime time,
+
+  /// Die Benachrichtigung steht noch da.
+  bool isNew,
 });
 
 typedef Contact = ({String name, String number});
@@ -46,19 +49,11 @@ class Phone {
       (name: row['name']! as String, number: row['number']! as String),
   ];
 
-  /// Neue WhatsApp-Nachrichten aus den Benachrichtigungen, älteste zuerst.
-  /// `null`, solange der Zugriff fehlt. Android öffnet dann die Einstellung.
-  Future<List<String>?> whatsAppMessages() =>
-      _channel.invokeListMethod<String>('whatsAppMessages');
-
-  /// Neue Chats und Mails aus den Benachrichtigungen, älteste zuerst. `null`
-  /// wie bei [whatsAppMessages].
+  /// Chats und Mails vom letzten Tag, älteste zuerst. `null`, solange der Zugriff
+  /// auf Benachrichtigungen fehlt. Android öffnet dann die Einstellung.
   Future<List<PhoneMessage>?> messages() async {
     final rows = await _channel.invokeListMethod<Map<Object?, Object?>>(
       'messages',
-      {
-        'apps': [for (final app in MessageApp.values) app.package],
-      },
     );
     return rows == null
         ? null
@@ -71,6 +66,7 @@ class Phone {
                 sender: row['sender']! as String,
                 text: row['text']! as String,
                 time: DateTime.fromMillisecondsSinceEpoch(row['time']! as int),
+                isNew: row['new']! as bool,
               ),
           ];
   }

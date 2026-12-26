@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 32: Nachrichten lesen, auch wenn die Benachrichtigung weg ist
+- Was: miniclaw merkt sich Chats, SMS und Mails 24 Stunden lang, nur am Handy. Neu verstanden: "Nachrichten lesen", "Was hat Mama geschrieben?", "Lies die letzte Nachricht vor", "Lies meine Mails vor". Ist nichts neu, kommen die letzten drei.
+- Nicht gebaut: Dauer einstellbar, Nachrichten von vor der Installation.
+
 ## Step 31: Handy-Plugin in Module getrennt
 - Was: Aus "Handy" wurden "Handy" (anrufen, öffnen, suchen, Wecker, Timer), "Musik" und "Nachrichten" (WhatsApp, Zusammenfassen). Jedes lässt sich einzeln abschalten. Die Verbindung zu Android und die Kontaktsuche liegen gemeinsam im Kernel.
 - Nicht gebaut: "./todo" und Rufnamen als Modul (beide hängen am Kernel).

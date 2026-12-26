@@ -240,3 +240,10 @@ Commit: `48cc475`
 App 277/277 Tests, keine Analyse-Funde. Alle bisherigen Befehle laufen unverändert durch dieselben Tests.
 
 **Nicht getestet:** mit echter Stimme.
+
+Commit: `4b103bc`
+
+## Step 32: Nachrichten lesen
+App 291/291 Tests, keine Analyse-Funde. Ursache am Handy geprüft: Der Zugriff steht, die Benachrichtigungen waren beim Fragen schon weg.
+
+**Nicht getestet:** mit echten Nachrichten.
