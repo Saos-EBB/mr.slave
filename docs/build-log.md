@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 40: Feste Befehle am Laptop
+- Was: Der Voice-Server startet Befehle aus `commands.json` direkt im Projekt, ohne Claude. Aufs Handy kommt eine Kurzfassung der Ausgabe. Derselbe Befehl läuft nie zweimal zugleich, Anhalten beendet auch die Unterprogramme.
+- Nicht gebaut: weitere Befehle, Zeitplan, Rückfragen.
+
 ## Step 39: Stimme nur mit Kopfhörer
 - Was: Dritte Stufe neben An und Aus, in den Einstellungen und per Sprache. Kopfhörer weg stoppt das Vorlesen. Nicht Vorgelesenes bleibt stehen.
 - Nicht gebaut: Zeiten ("nachts aus"), eigene Liste erlaubter Bluetooth-Geräte.

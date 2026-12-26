@@ -106,6 +106,25 @@ CLAUDE_PROJECTS=/home/DU/dev
 
 Danach `systemctl --user restart miniclaw-voice`. Leer heißt: aus. Claude darf nur in Git-Projekten direkt in diesem Ordner arbeiten.
 
+## Feste Befehle
+
+Was das Handy am Laptop starten darf, steht in `voice-server/commands.json`:
+
+```bash
+cd voice-server && cp commands.example.json commands.json
+systemctl --user restart miniclaw-voice
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `name` | So heißt der Befehl am Handy, dieser Name geht auch gesprochen |
+| `project` | Ordner in `CLAUDE_PROJECTS`, dort läuft er |
+| `run` | Programm und Argumente, ohne Shell |
+| `say` | Andere Sätze dafür, als regulärer Ausdruck (freiwillig) |
+| `show` | Welche Zeilen der Ausgabe aufs Handy kommen, sonst die letzten fünf (freiwillig) |
+
+Ein Befehl darf nichts fragen, es sitzt niemand davor. Neue Befehle kennt das Handy nach dem nächsten Öffnen.
+
 ## Sprachnachrichten
 
 Braucht `ffmpeg` am Laptop. Das Handy fragt beim ersten Mal nach dem Recht "Speicher".

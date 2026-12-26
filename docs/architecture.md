@@ -16,6 +16,7 @@ UI, Voice, Plugins  ->  EntryActions  ->  SQLite (Eintrag + Changelog, eine Tran
 - `lib/plugins/glossary/`: bessert den Text von Whisper aus, bevor der Kernel ihn liest (`VoiceCorrector`). Ohne das Plugin läuft alles unverändert.
 - `lib/kernel/device/`: Verbindung zu Android und Kontaktsuche, für die Module Handy, Musik und Nachrichten. In `main.dart` steht Nachrichten vor den anderen, weil in einer Nachricht auch "Timer" vorkommen darf.
 - `voice-server/lib/jobs.dart`: Aufträge an Claude Code, gespeichert in `voice-server/jobs/` (nicht im Repo).
+- `voice-server/lib/commands.dart`: feste Befehle aus `commands.json` (nicht im Repo). Sie laufen in derselben Warteschlange wie die Aufträge.
 - `lib/plugins/claude/`: Aufträge an Claude Code. Spricht über `VoiceController.send` mit dem Laptop. Steht in `main.dart` vor Nachrichten, sonst wäre "Sag Claude ..." eine Nachricht.
 - `lib/kernel/notices.dart`: Meldungen der Module, getrennt von den Erinnerungen.
 - `lib/plugins/messages/voice_notes.dart`: findet die Tondatei zu einer Sprachnachricht. Der Voice-Server wandelt Ogg Opus mit `ffmpeg` in WAV um.

@@ -24,7 +24,7 @@ class VoiceServer {
   final Tts tts;
   final Llm? llm;
 
-  /// `null`: Aufträge an Claude sind aus.
+  /// `null`: Aufträge an Claude und feste Befehle sind aus.
   final Jobs? jobs;
 
   /// Gut fünf Minuten WAV mit 16 kHz mono.
@@ -106,6 +106,13 @@ class VoiceServer {
     switch ((request.method, request.uri.pathSegments)) {
       case ('GET', ['projects']):
         _json(response, {'projects': await jobs.projects()});
+      case ('GET', ['commands']):
+        _json(response, {'commands': jobs.commands});
+      case ('POST', ['commands']):
+        final name = _text(_object(await _body(request, _maxText)));
+        final added = await jobs.addCommand(name);
+        if (added == null) throw missing;
+        _json(response, added.toJson());
       case ('GET', ['jobs']):
         _json(response, {'jobs': jobs.all});
       case ('POST', ['jobs']):

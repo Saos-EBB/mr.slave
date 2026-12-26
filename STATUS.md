@@ -296,3 +296,10 @@ Commit: `0970b99`
 App 322/322 Tests, keine Analyse-Funde.
 
 **Nicht getestet:** mit echten Kopfhörern.
+
+Commit: `e86131a`
+
+## Step 40: Feste Befehle am Laptop
+Voice-Server 24/24 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** ein echter Scrape vom Handy aus.

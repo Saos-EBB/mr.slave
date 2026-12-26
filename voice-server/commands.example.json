@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Jobbot Scrape",
+    "project": "instantJobbot",
+    "run": ["npm", "run", "scrape"],
+    "say": "starte? (den )?(instant ?)?jobb?ot|(such|hol)e? (mir )?neue jobs|(starte? )?(instant ?)?jobb?ot,? (scrape?n?|skrape?n?)( starten)?",
+    "show": "^(Gesamt:|Filter |Mails:|Keine aktive|✗|JEV nicht)"
+  }
+]

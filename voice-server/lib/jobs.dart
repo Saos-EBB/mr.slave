@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'commands.dart';
+
 enum JobState { queued, running, done, failed, stopped }
 
-/// Ein Auftrag an Claude Code.
+/// Ein Auftrag an Claude Code oder ein fester Befehl.
 class Job {
   Job({
     required this.id,
@@ -13,6 +15,7 @@ class Job {
     this.state = JobState.queued,
     this.result = '',
     this.branch,
+    this.command,
   });
 
   factory Job.fromJson(Map<String, Object?> json) => Job(
@@ -22,6 +25,7 @@ class Job {
     state: JobState.values.byName(json['state']! as String),
     result: json['result']! as String,
     branch: json['branch'] as String?,
+    command: json['command'] as String?,
   );
 
   final String id;
@@ -35,6 +39,9 @@ class Job {
   /// Zweig mit den Änderungen, `null` ohne Änderungen.
   String? branch;
 
+  /// Name des festen Befehls, `null` bei Claude.
+  final String? command;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'project': project,
@@ -42,14 +49,16 @@ class Job {
     'state': state.name,
     'result': result,
     'branch': branch,
+    'command': command,
   };
 }
 
 /// Führt Aufträge nacheinander mit Claude Code aus. Jeder bekommt eine eigene
 /// Arbeitskopie (git worktree) und einen eigenen Zweig, damit nichts anfasst,
-/// woran gerade jemand arbeitet.
+/// woran gerade jemand arbeitet. Feste Befehle laufen dagegen ohne Claude
+/// direkt im Projekt, weil sie dessen Daten brauchen.
 class Jobs {
-  Jobs._(this._claude, this._root, this._store, this._timeout);
+  Jobs._(this._claude, this._root, this._store, this._timeout, this.commands);
 
   /// [root]: Ordner mit den Projekten. [store]: Aufträge und Arbeitskopien.
   static Future<Jobs> open({
@@ -57,8 +66,9 @@ class Jobs {
     required Directory root,
     required Directory store,
     Duration timeout = const Duration(hours: 1),
+    List<LaptopCommand> commands = const [],
   }) async {
-    final jobs = Jobs._(claude, root, store, timeout);
+    final jobs = Jobs._(claude, root, store, timeout, commands);
     await store.create(recursive: true);
     if (await jobs._file.exists()) {
       final rows = jsonDecode(await jobs._file.readAsString()) as List;
@@ -66,7 +76,7 @@ class Jobs {
     }
     // Ohne neues OK läuft nach einem Neustart nichts von selbst weiter.
     for (final job in jobs._jobs) {
-      if (job.state == JobState.queued || job.state == JobState.running) {
+      if (_isOpen(job)) {
         job
           ..state = JobState.failed
           ..result = 'Der Laptop-Dienst wurde neu gestartet.';
@@ -91,8 +101,11 @@ class Jobs {
   final Directory _root;
   final Directory _store;
   final Duration _timeout;
+
+  /// Was das Handy ohne Claude starten darf.
+  final List<LaptopCommand> commands;
   final _jobs = <Job>[];
-  Process? _process;
+  void Function()? _kill;
   Job? _running;
 
   File get _file => File('${_store.path}/jobs.json');
@@ -120,6 +133,27 @@ class Jobs {
   /// `null`, wenn es das Projekt nicht gibt.
   Future<Job?> add(String project, String text) async {
     if (!(await projects()).contains(project)) return null;
+    return _enqueue(project, text);
+  }
+
+  /// `null`, wenn es den Befehl oder sein Projekt nicht gibt. Läuft er schon,
+  /// startet er kein zweites Mal.
+  Future<Job?> addCommand(String name) async {
+    final command = _command(name);
+    if (command == null) return null;
+    if (!(await projects()).contains(command.project)) return null;
+    final open = _jobs.where((job) => job.command == name && _isOpen(job));
+    return open.firstOrNull ??
+        await _enqueue(command.project, name, command: name);
+  }
+
+  LaptopCommand? _command(String? name) =>
+      commands.where((c) => c.name == name).firstOrNull;
+
+  static bool _isOpen(Job job) =>
+      job.state == JobState.queued || job.state == JobState.running;
+
+  Future<Job> _enqueue(String project, String text, {String? command}) async {
     final now = DateTime.now();
     String two(int n) => '$n'.padLeft(2, '0');
     final day = '${two(now.month)}${two(now.day)}';
@@ -128,7 +162,7 @@ class Jobs {
     for (var i = 2; find(id) != null; i++) {
       id = '$day-$time-$i';
     }
-    final job = Job(id: id, project: project, text: text);
+    final job = Job(id: id, project: project, text: text, command: command);
     _jobs.add(job);
     await _save();
     unawaited(_next());
@@ -136,11 +170,11 @@ class Jobs {
   }
 
   Future<void> stop(Job job) async {
-    if (job.state != JobState.queued && job.state != JobState.running) return;
+    if (!_isOpen(job)) return;
     job
       ..state = JobState.stopped
       ..result = 'Angehalten.';
-    if (job == _running) _process?.kill();
+    if (job == _running) _kill?.call();
     await _save();
   }
 
@@ -159,7 +193,11 @@ class Jobs {
     job.state = JobState.running;
     await _save();
     try {
-      await _run(job);
+      if (job.command == null) {
+        await _run(job);
+      } else {
+        await _runCommand(job);
+      }
     } catch (e, stack) {
       stderr.writeln('Auftrag ${job.id}: $e\n$stack');
       if (job.state == JobState.running) {
@@ -187,7 +225,7 @@ class Jobs {
   }
 
   Future<void> _runClaude(Job job, String copy) async {
-    final process = _process = await Process.start(_claude, [
+    final process = await Process.start(_claude, [
       '--print',
       ...['--output-format', 'json'],
       ...['--permission-mode', 'auto'],
@@ -197,6 +235,7 @@ class Jobs {
       ...['--append-system-prompt', _instructions],
       ...['--name', 'Handy: ${job.project}'],
     ], workingDirectory: copy);
+    _kill = process.kill;
     // Der Auftrag geht über stdin, sonst könnte er wie eine Option aussehen.
     process.stdin.write(job.text);
     process.stdin.close().ignore();
@@ -204,21 +243,7 @@ class Jobs {
     final err = process.stderr
         .transform(const Utf8Decoder(allowMalformed: true))
         .join();
-    var late = false;
-    final timer = Timer(_timeout, () {
-      late = true;
-      process.kill();
-    });
-    await process.exitCode;
-    timer.cancel();
-    _process = null;
-    if (job.state != JobState.running) return;
-    if (late) {
-      job
-        ..state = JobState.failed
-        ..result = 'Nach ${_timeout.inMinutes} Minuten abgebrochen.';
-      return;
-    }
+    if (!await _finished(job, process)) return;
     final Map<String, Object?> json;
     try {
       json = jsonDecode(await out) as Map<String, Object?>;
@@ -233,6 +258,55 @@ class Jobs {
     job
       ..state = json['is_error'] == true ? JobState.failed : JobState.done
       ..result = text is String && text.isNotEmpty ? text : 'Fertig.';
+  }
+
+  Future<void> _runCommand(Job job) async {
+    final command = _command(job.command)!;
+    // Eigene Prozessgruppe: npm startet weitere Programme, anhalten muss alle
+    // treffen.
+    final process = await Process.start('setsid', [
+      ...command.run,
+    ], workingDirectory: '${_root.path}/${command.project}');
+    _kill = () => Process.runSync('kill', ['-TERM', '--', '-${process.pid}']);
+    process.stdin.close().ignore();
+    final output = StringBuffer();
+    Future<void> collect(Stream<List<int>> stream) => stream
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .forEach(output.write);
+    final read = Future.wait([
+      collect(process.stdout),
+      collect(process.stderr),
+    ]);
+    if (!await _finished(job, process)) return;
+    // Was der Befehl im Hintergrund weiterlaufen lässt, hält die Ausgabe offen.
+    await read.timeout(const Duration(seconds: 2), onTimeout: () => const []);
+    final ok = await process.exitCode == 0;
+    if (!ok) stderr.writeln('Befehl ${job.id}:\n$output');
+    final summary = command.summary('$output');
+    job
+      ..state = ok ? JobState.done : JobState.failed
+      ..result = summary.isEmpty ? (ok ? 'Fertig.' : 'Ohne Meldung.') : summary;
+  }
+
+  /// Wartet auf das Ende. `false`, wenn der Auftrag angehalten wurde oder zu
+  /// lang gebraucht hat.
+  Future<bool> _finished(Job job, Process process) async {
+    // Wer beim Starten schon angehalten hat, meint auch diesen Prozess.
+    if (job.state != JobState.running) _kill?.call();
+    var late = false;
+    final timer = Timer(_timeout, () {
+      late = true;
+      _kill?.call();
+    });
+    await process.exitCode;
+    timer.cancel();
+    _kill = null;
+    if (job.state != JobState.running) return false;
+    if (!late) return true;
+    job
+      ..state = JobState.failed
+      ..result = 'Nach ${_timeout.inMinutes} Minuten abgebrochen.';
+    return false;
   }
 
   /// Eine Arbeitskopie ohne Änderungen kommt weg, sonst bleibt alles liegen.

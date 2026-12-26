@@ -69,6 +69,7 @@
 - **Aufträge in eigener Arbeitskopie statt im Projekt:** In vielen Projekten liegt Unfertiges. So fasst Claude das nie an, sieht es aber auch nicht.
 - **Berechtigungsmodus `auto`, was nachfragen würde, ist verboten:** Mit `acceptEdits` könnte Claude keine Tests starten. Pushen ist zusätzlich gesperrt.
 - **Wer das Token hat, kann Claude am Laptop starten:** Das OK fragt nur die App ab. Deshalb bleibt der Server auf Tailscale beschränkt.
+- **Feste Befehle laufen im Projekt selbst, nicht in einer Kopie:** Ein Scrape braucht die gespeicherten Jobs, in der Kopie fehlen sie. Dafür kennt das Handy nur Namen, was läuft, steht am Laptop.
 - **Nach einem Neustart läuft kein Auftrag von selbst weiter:** Er gilt als gescheitert und braucht ein neues OK.
 - **Das Handy fragt alle 15 Sekunden nach, statt einen Push-Dienst zu nutzen:** Push ginge über fremde Server. Dafür kommt keine Meldung, solange die App weggewischt ist.
 - **Zuordnung über Länge und Uhrzeit:** Die Datei nennt keinen Absender, die Benachrichtigung keine Datei. Eigene Aufnahmen liegen im selben Ordner, die Länge hält sie auseinander.
