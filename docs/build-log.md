@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 38: Sprachnachrichten werden erkannt
+- Was: WhatsApp nennt sie "🎤 Hat eine Sprachnachricht gesendet (0:04)", das wird jetzt erkannt. Von gleich langen Dateien gilt die zeitlich nächste.
+- Nicht gebaut: —
+
 ## Step 37: Bericht nur über Sprachnachrichten
 - Was: "Mach mir einen Bericht über die Sprachnachrichten". Geht genauso mit Mails, Chats oder einer Person.
 - Nicht gebaut: —

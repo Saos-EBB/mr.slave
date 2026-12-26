@@ -282,3 +282,10 @@ Commit: `f82db2f`
 App 321/321 Tests, keine Analyse-Funde.
 
 **Nicht getestet:** mit echten Sprachnachrichten.
+
+Commit: `4579ee6`
+
+## Step 38: Sprachnachrichten werden erkannt
+App 322/322 Tests, keine Analyse-Funde. Text der Benachrichtigung, Längen und Uhrzeiten an drei echten Sprachnachrichten abgeglichen.
+
+**Nicht getestet:** ganzer Ablauf mit echter Stimme.

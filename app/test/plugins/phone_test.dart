@@ -530,7 +530,7 @@ void main() {
     PhoneMessage voice(String sender, String length, DateTime time) => (
       app: MessageApp.whatsApp,
       sender: sender,
-      text: '🎤 Sprachnachricht$length',
+      text: '🎤 Hat eine Sprachnachricht gesendet$length',
       time: time,
       isNew: true,
     );
@@ -575,9 +575,34 @@ void main() {
       });
     }
 
+    test('drei kurz hintereinander, wie sie am Handy ankamen', () async {
+      final first = ago(30);
+      DateTime after(int seconds) => first.add(Duration(seconds: seconds));
+      await file(1, 4.09, first);
+      await file(2, 2.29, after(18));
+      await file(3, 4.03, after(101));
+      phone.all = [
+        voice('<3', ' (0:04)', first),
+        voice('<3', ' (0:02)', after(17)),
+        voice('<3', ' (0:04)', after(100)),
+        (
+          app: MessageApp.whatsApp,
+          sender: '<3',
+          text: 'Hast du meine Sprachnachricht (0:04) gehört?',
+          time: after(120),
+          isNew: true,
+        ),
+      ];
+      expect(
+        await say('Hör die Sprachnachrichten ab'),
+        'Schatz: Sprachnachricht: Ton 1. Schatz: Sprachnachricht: Ton 2. '
+        'Schatz: Sprachnachricht: Ton 3.',
+      );
+    });
+
     test('zwei gleich lange: nicht sicher', () async {
       await file(1, 5, ago(30));
-      await file(2, 5, ago(29));
+      await file(2, 5, ago(30).add(const Duration(seconds: 10)));
       phone.all = [voice('Mama', ' (0:05)', ago(30))];
       expect(
         await say('Was hat Mama geschrieben?'),

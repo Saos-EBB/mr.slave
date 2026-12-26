@@ -18,16 +18,22 @@ class VoiceNotes {
   final Directory _root;
   final _texts = <String, String>{};
 
+  /// "🎤 Hat eine Sprachnachricht gesendet (0:04)" oder "🎤 Voice message".
   static final _voice = RegExp(
-    r'^\W*(?:Sprachnachricht|Voice message)\b(?:\D*(\d+):(\d\d))?',
+    r'^(?:🎤|(?:Sprachnachricht|Voice message)\b)(?:\D*(\d+):(\d\d))?',
     caseSensitive: false,
+    unicode: true,
   );
 
   /// Die Uhren von WhatsApp und Handy gehen nicht ganz gleich.
   static const _early = Duration(minutes: 1);
 
-  /// Zwei gleich lange Dateien so knapp hintereinander sind nicht sicher.
+  /// So schnell ist die Datei da, wenn die Länge fehlt.
   static const _close = Duration(minutes: 10);
+
+  /// Von zwei gleich langen Dateien gilt die nähere. Liegen beide fast gleich
+  /// nah, ist es nicht sicher.
+  static const _clear = Duration(seconds: 15);
 
   static bool isVoice(PhoneMessage message) =>
       message.app == MessageApp.whatsApp && _voice.hasMatch(message.text);
@@ -92,20 +98,20 @@ class VoiceNotes {
       final length = m[1] == null
           ? null
           : Duration(minutes: int.parse(m[1]!), seconds: int.parse(m[2]!));
+      Duration away(_AudioFile file) =>
+          file.time.difference(message.time).abs();
       final fitting = [
         for (final file in files)
           if (!used.contains(file.file.path) &&
               _fits(file, message.time, length))
             file,
-      ];
+      ]..sort((a, b) => away(a).compareTo(away(b)));
       final best = fitting.firstOrNull;
       if (best == null) continue;
       used.add(best.file.path);
       found[message] = (
         file: best.file,
-        isSure:
-            fitting.length == 1 ||
-            fitting[1].time.difference(best.time) > _close,
+        isSure: fitting.length == 1 || away(fitting[1]) - away(best) > _clear,
       );
     }
     return found;
