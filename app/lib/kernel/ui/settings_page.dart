@@ -8,6 +8,7 @@ import '../partner.dart';
 import '../voice/voice.dart';
 import '../voice/voice_controller.dart';
 import 'synonyms_page.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -173,18 +174,27 @@ class _SettingsPageState extends State<SettingsPage> {
       const SizedBox(height: 32),
       const Text('Stimme', style: _heading),
       const SizedBox(height: 8),
-      Row(
+      const Text('Antworten vorlesen'),
+      const SizedBox(height: 8),
+      Wrap(
         spacing: 8,
+        runSpacing: 8,
         children: [
-          const Expanded(child: Text('Antworten vorlesen')),
-          for (final (on, label) in [(true, 'An'), (false, 'Aus')])
+          for (final mode in SpeakMode.values)
             Choice(
-              label: label,
-              selected: widget.voice.speaksReplies == on,
-              onTap: () => widget.voice.setSpeaksReplies(on),
+              label: mode.label,
+              selected: widget.voice.speakMode == mode,
+              onTap: () => widget.voice.setSpeakMode(mode),
             ),
         ],
       ),
+      const SizedBox(height: 8),
+      Text(switch (widget.voice.speakMode) {
+        SpeakMode.always => 'miniclaw spricht immer.',
+        SpeakMode.headphones => 'Ohne Kopfhörer steht alles nur am Bildschirm.',
+        SpeakMode.never =>
+          'Nur was du ausdrücklich vorlesen lässt, wird gesprochen.',
+      }, style: const TextStyle(color: AppColors.textSoft)),
       const SizedBox(height: 8),
       OutlinedButton(
         onPressed: () => Navigator.push(

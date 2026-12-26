@@ -289,3 +289,10 @@ Commit: `4579ee6`
 App 322/322 Tests, keine Analyse-Funde. Text der Benachrichtigung, Längen und Uhrzeiten an drei echten Sprachnachrichten abgeglichen.
 
 **Nicht getestet:** ganzer Ablauf mit echter Stimme.
+
+Commit: `0970b99`
+
+## Step 39: Stimme nur mit Kopfhörer
+App 322/322 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echten Kopfhörern.

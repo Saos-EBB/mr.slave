@@ -96,7 +96,11 @@ Alle Korrekturen stehen in den Einstellungen unter "Glossar öffnen", dort lösc
 
 ## Stimme und Unklares
 
-Stimme: "Stimme aus", "Stimme an" oder in den Einstellungen. Antworten stehen dann nur am Bildschirm. Was du ausdrücklich vorlesen lässt, spricht miniclaw weiterhin.
+Wann miniclaw spricht, stellst du unter "Stimme" in den Einstellungen ein oder sagst es:
+
+- **An** ("Stimme an"): spricht immer.
+- **Nur mit Kopfhörer** ("Stimme nur mit Kopfhörer"): ohne Kopfhörer steht alles nur am Bildschirm, auch vorgelesene Nachrichten. Ziehst du sie ab, ist sofort Ruhe. Bluetooth-Boxen und das Auto zählen als Kopfhörer, Android unterscheidet das nicht.
+- **Aus** ("Stimme aus"): nur was du ausdrücklich vorlesen lässt, wird gesprochen.
 
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 

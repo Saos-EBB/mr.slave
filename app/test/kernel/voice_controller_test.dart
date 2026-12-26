@@ -17,13 +17,21 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _FakeAudio extends Audio {
   var played = 0;
+  var stopped = 0;
+  var headphones = false;
+  late void Function() unplug;
+
+  @override
+  Future<bool> hasHeadphones() async => headphones;
+  @override
+  void onUnplugged(void Function() stop) => unplug = stop;
 
   @override
   Future<void> startRecording() async {}
   @override
   Future<Uint8List> stopRecording() async => Uint8List(50);
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async => stopped++;
   @override
   Future<void> play(Uint8List wav) async => played++;
 }
@@ -96,11 +104,37 @@ void main() {
     expect(reported, 'Lias');
 
     // Bleibt nach einem Neustart aus.
-    final restarted = VoiceController(VoiceCommands(actions, plugins));
+    final restarted = VoiceController(
+      VoiceCommands(actions, plugins),
+      audio: _FakeAudio(),
+    );
     await restarted.load();
-    expect(restarted.speaksReplies, isFalse);
+    expect(restarted.speakMode, SpeakMode.never);
 
     expect(await playedAfter('Stimme an'), 1);
-    expect(voice.speaksReplies, isTrue);
+    expect(voice.speakMode, SpeakMode.always);
+
+    // Nur mit Kopfhörer: ohne steht auch das Vorlesen nur da, und bleibt.
+    VoiceOutcome? shown;
+    voice.onOutcome = (outcome, _) => shown = outcome;
+    for (final text in const [
+      'Stimme nur mit Kopfhörer.',
+      'Sprich nur mit Kopfhörern',
+      'Mach die Stimme nur bei Kopfhörer an',
+    ]) {
+      await voice.setSpeakMode(SpeakMode.always);
+      expect(await playedAfter(text), 0, reason: text);
+      expect(voice.speakMode, SpeakMode.headphones, reason: text);
+    }
+    expect(await playedAfter('Tu was.'), 0);
+    expect(await playedAfter('Lies.'), 0);
+    expect((shown! as VoiceAnswer).answer, 'Text');
+    audio.headphones = true;
+    expect(await playedAfter('Tu was.'), 1);
+    expect(await playedAfter('Lies.'), 1);
+    expect(shown, isA<VoiceDone>());
+    final before = audio.stopped;
+    audio.unplug();
+    expect(audio.stopped, before + 1);
   });
 }

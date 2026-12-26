@@ -21,6 +21,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _SilentAudio extends Audio {
   @override
+  Future<bool> hasHeadphones() async => false;
+  @override
   Future<void> stop() async {}
 }
 

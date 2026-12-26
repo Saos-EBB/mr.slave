@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
     private val phone = PhoneChannel(this)
     private var pendingOpen: MethodChannel.Result? = null
     private var talkPressed = false
+    private var headphones: HeadphonesChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +34,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        headphones = HeadphonesChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "miniclaw/talk")
             .setMethodCallHandler { call, result ->
                 if (call.method != "take") return@setMethodCallHandler result.notImplemented()
@@ -52,6 +54,12 @@ class MainActivity : FlutterActivity() {
                     .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
                 startActivityForResult(intent, EXPORT_REQUEST)
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        headphones?.close()
+        headphones = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

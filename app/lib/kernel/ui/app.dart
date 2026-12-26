@@ -241,7 +241,11 @@ class _HomeState extends State<_Home> {
 
   Future<void> _readToday() async {
     final open = await widget.actions.occurrencesOn(widget.today());
-    await widget.voice.speak(todayText(open));
+    if (await widget.voice.maySpeak(asked: true)) {
+      await widget.voice.speak(todayText(open));
+    } else if (mounted) {
+      _show(todayText(open));
+    }
   }
 
   /// Im aktuellen Monat ist heute ausgewählt, sonst der Erste.

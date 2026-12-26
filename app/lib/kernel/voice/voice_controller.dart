@@ -14,9 +14,29 @@ import 'voice_commands.dart';
 
 enum VoiceState { offline, ready, recording, working }
 
+/// Wann miniclaw spricht. Sonst steht alles nur am Bildschirm.
+enum SpeakMode {
+  always('on', 'An', 'Stimme ist an'),
+  headphones(
+    'headphones',
+    'Nur mit Kopfhörer',
+    'Stimme nur noch mit Kopfhörer',
+  ),
+  never('off', 'Aus', 'Stimme ist aus');
+
+  const SpeakMode(this.key, this.label, this.confirmation);
+
+  /// So steht es im Speicher.
+  final String key;
+  final String label;
+  final String confirmation;
+}
+
 /// Verbindung zum Voice-Server und Ablauf von der Aufnahme bis zum Befehl.
 class VoiceController extends ChangeNotifier {
-  VoiceController(this._commands, {Audio? audio}) : _audio = audio ?? Audio();
+  VoiceController(this._commands, {Audio? audio}) : _audio = audio ?? Audio() {
+    _audio.onUnplugged(stopSpeaking);
+  }
 
   static const _storage = FlutterSecureStorage();
   static const _urlKey = 'voice.url';
@@ -30,14 +50,21 @@ class VoiceController extends ChangeNotifier {
   Timer? _limit;
   var _speechTurn = 0;
 
-  /// Ob Antworten vorgelesen werden. Aus heißt: Sie stehen nur am Bildschirm.
-  bool get speaksReplies => _speaksReplies;
-  var _speaksReplies = true;
+  SpeakMode get speakMode => _speakMode;
+  var _speakMode = SpeakMode.always;
+
+  /// [asked]: Vorlesen war ausdrücklich verlangt. Das geht auch bei "Aus", aber
+  /// ohne Kopfhörer nie, wenn nur mit Kopfhörer eingestellt ist.
+  Future<bool> maySpeak({required bool asked}) async => switch (_speakMode) {
+    SpeakMode.always => true,
+    SpeakMode.headphones => await _audio.hasHeadphones(),
+    SpeakMode.never => asked,
+  };
 
   static final _repliesCommand = RegExp(
     r'^(?:(?:mach|schalte?|stelle?) )?(?:die |deine )?(?:stimme|sprachausgabe) '
-    r'(?:(an|ein)|aus|ab)$'
-    r'|^(?:(?:sprich|rede?) (?:(wieder)|nicht(?: mehr)?)|sei (?:still|leise|ruhig))$',
+    r'(?:(an|ein)|aus|ab|((?:an )?(?:nur )?(?:mit|bei|über) kopfhörern?(?: an)?))$'
+    r'|^(?:(?:sprich|rede?) (?:(wieder)|((?:nur )?(?:mit|bei|über) kopfhörern?)|nicht(?: mehr)?)|sei (?:still|leise|ruhig))$',
     caseSensitive: false,
   );
 
@@ -66,18 +93,22 @@ class VoiceController extends ChangeNotifier {
   }
 
   Future<void> _readSettings() async {
-    _speaksReplies = await _storage.read(key: _repliesKey) != 'off';
+    final saved = await _storage.read(key: _repliesKey);
+    _speakMode = SpeakMode.values.firstWhere(
+      (mode) => mode.key == saved,
+      orElse: () => SpeakMode.always,
+    );
     final url = await _storage.read(key: _urlKey);
     final token = await _storage.read(key: _tokenKey);
     if (url == null || token == null) return;
     _voice = LaptopVoice(url: Uri.parse(url), token: token);
   }
 
-  Future<void> setSpeaksReplies(bool on) async {
-    _speaksReplies = on;
+  Future<void> setSpeakMode(SpeakMode mode) async {
+    _speakMode = mode;
     notifyListeners();
-    if (!on) unawaited(stopSpeaking());
-    await _storage.write(key: _repliesKey, value: on ? 'on' : 'off');
+    if (!await maySpeak(asked: false)) unawaited(stopSpeaking());
+    await _storage.write(key: _repliesKey, value: mode.key);
   }
 
   /// Wirft [VoiceException] bei einer ungültigen Adresse.
@@ -185,11 +216,15 @@ class VoiceController extends ChangeNotifier {
     required String heard,
     VoiceState then = VoiceState.ready,
   }) async {
-    final VoiceOutcome outcome;
+    VoiceOutcome outcome;
     if (_repliesCommand.firstMatch(cleanSpoken(text)) case final m?) {
-      final on = (m[1] ?? m[2]) != null;
-      await setSpeaksReplies(on);
-      outcome = VoiceDone(on ? 'Stimme ist an' : 'Stimme ist aus');
+      final mode = (m[2] ?? m[4]) != null
+          ? SpeakMode.headphones
+          : (m[1] ?? m[3]) != null
+          ? SpeakMode.always
+          : SpeakMode.never;
+      await setSpeakMode(mode);
+      outcome = VoiceDone(mode.confirmation);
     } else {
       outcome = await _commands.run(
         text,
@@ -197,13 +232,27 @@ class VoiceController extends ChangeNotifier {
         ai: _voice,
       );
     }
+    final speaks = await maySpeak(asked: outcome is VoiceDone && outcome.aloud);
+    // Was zum Vorlesen gedacht war, soll zum Lesen stehen bleiben.
+    if (outcome
+        case VoiceDone(
+          :final message,
+          aloud: true,
+          undo: null,
+          unclear: null,
+          page: null,
+        )
+        when !speaks) {
+      outcome = VoiceAnswer(heard, message);
+    }
     _set(then);
     onOutcome?.call(outcome, heard);
+    if (!speaks) return;
     switch (outcome) {
-      case VoiceDone(:final message, :final aloud):
-        if (_speaksReplies || aloud) await speak(message);
+      case VoiceDone(:final message):
+        await speak(message);
       case VoiceAnswer(:final answer):
-        if (_speaksReplies) await speak(answer);
+        await speak(answer);
       case VoiceNotFound() || VoiceUnclear():
         break;
     }

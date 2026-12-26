@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 39: Stimme nur mit Kopfhörer
+- Was: Dritte Stufe neben An und Aus, in den Einstellungen und per Sprache. Kopfhörer weg stoppt das Vorlesen. Nicht Vorgelesenes bleibt stehen.
+- Nicht gebaut: Zeiten ("nachts aus"), eigene Liste erlaubter Bluetooth-Geräte.
+
 ## Step 38: Sprachnachrichten werden erkannt
 - Was: WhatsApp nennt sie "🎤 Hat eine Sprachnachricht gesendet (0:04)", das wird jetzt erkannt. Von gleich langen Dateien gilt die zeitlich nächste.
 - Nicht gebaut: —
