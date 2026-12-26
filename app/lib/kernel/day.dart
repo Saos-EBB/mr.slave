@@ -30,6 +30,11 @@ extension type const Day._(String iso) {
 
   Day addDays(int days) => Day.fromDate(utc.add(Duration(days: days)));
 
+  Day get firstOfMonth => Day(utc.year, utc.month, 1);
+
+  /// Der Erste des Monats [months] weiter.
+  Day addMonths(int months) => Day(utc.year, utc.month + months, 1);
+
   /// Zeitpunkt von [time] (HH:MM) an diesem Tag in Wien.
   tz.TZDateTime at(String time) {
     final d = utc;

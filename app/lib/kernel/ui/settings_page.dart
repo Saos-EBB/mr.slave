@@ -4,14 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import '../actions.dart';
 import '../plan_import.dart';
 import '../plugin/plugin_host.dart';
+import '../partner.dart';
 import '../voice/voice.dart';
 import '../voice/voice_controller.dart';
+import 'synonyms_page.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     required this.plugins,
     required this.voice,
+    required this.partner,
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
@@ -21,6 +25,7 @@ class SettingsPage extends StatefulWidget {
 
   final PluginHost plugins;
   final VoiceController voice;
+  final Partner partner;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
@@ -36,13 +41,18 @@ class _SettingsPageState extends State<SettingsPage> {
   String? _status;
   String? _planStatus;
   String? _voiceStatus;
+  String? _todoStatus;
   late final _url = TextEditingController(text: widget.voice.url);
+  late final _sender = TextEditingController(text: widget.partner.name);
+  late final _nicknames = TextEditingController(text: widget.partner.nicknames);
   late final _token = TextEditingController(text: widget.voice.token);
 
   @override
   void dispose() {
     _url.dispose();
     _token.dispose();
+    _sender.dispose();
+    _nicknames.dispose();
     super.dispose();
   }
 
@@ -58,6 +68,17 @@ class _SettingsPageState extends State<SettingsPage> {
       status = e.message;
     }
     if (mounted) setState(() => _voiceStatus = status);
+  }
+
+  Future<void> _saveSender() async {
+    final allowed = await widget.partner.save(_sender.text, _nicknames.text);
+    final name = widget.partner.name;
+    final status = name.isEmpty
+        ? 'Aus'
+        : allowed
+        ? '$name darf auf deine Liste schreiben'
+        : 'Gespeichert. Schalte jetzt "miniclaw: WhatsApp" ein';
+    if (mounted) setState(() => _todoStatus = status);
   }
 
   Future<void> _export() async {
@@ -131,12 +152,61 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
+      for (final plugin in widget.plugins.active)
+        if (plugin.buildSettings() case final page?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => page),
+              ),
+              child: Text('${plugin.name} öffnen'),
+            ),
+          ),
       const SizedBox(height: 32),
       const Text('Startbildschirm', style: _heading),
       const SizedBox(height: 8),
       OutlinedButton(
         onPressed: widget.onAddWidget,
         child: const Text('Widget hinzufügen'),
+      ),
+      const SizedBox(height: 32),
+      const Text('Stimme', style: _heading),
+      const SizedBox(height: 8),
+      const Text('Antworten vorlesen'),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final mode in SpeakMode.values)
+            Choice(
+              label: mode.label,
+              selected: widget.voice.speakMode == mode,
+              onTap: () => widget.voice.setSpeakMode(mode),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text(switch (widget.voice.speakMode) {
+        SpeakMode.always => 'miniclaw spricht immer.',
+        SpeakMode.headphones => 'Ohne Kopfhörer steht alles nur am Bildschirm.',
+        SpeakMode.never =>
+          'Nur was du ausdrücklich vorlesen lässt, wird gesprochen.',
+      }, style: const TextStyle(color: AppColors.textSoft)),
+      const SizedBox(height: 8),
+      OutlinedButton(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => SynonymsPage(
+              actions: widget.voice.commands.spokenActions,
+              synonyms: widget.voice.commands.synonyms,
+            ),
+          ),
+        ),
+        child: const Text('Befehle und Synonyme'),
       ),
       const SizedBox(height: 32),
       const Text('Voice-Server', style: _heading),
@@ -159,6 +229,37 @@ class _SettingsPageState extends State<SettingsPage> {
         child: const Text('Speichern und testen'),
       ),
       if (_voiceStatus case final status?)
+        Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
+      const SizedBox(height: 32),
+      const Text('Partner', style: _heading),
+      const SizedBox(height: 8),
+      const Text(
+        'Schreibt dir diese Person per WhatsApp "./todo Milch kaufen", steht '
+        'es auf deiner Liste. Beim Sprechen gelten die Rufnamen: "Ruf Schatz '
+        'an". Ohne Namen ist beides aus.',
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _sender,
+        autocorrect: false,
+        decoration: const InputDecoration(
+          labelText: 'Name wie in den Kontakten',
+        ),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _nicknames,
+        autocorrect: false,
+        decoration: const InputDecoration(
+          labelText: 'Rufnamen, mit Beistrich getrennt',
+        ),
+      ),
+      const SizedBox(height: 16),
+      OutlinedButton(
+        onPressed: _saveSender,
+        child: const Text('Person speichern'),
+      ),
+      if (_todoStatus case final status?)
         Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
       const SizedBox(height: 32),
       const Text('Plan', style: _heading),

@@ -10,9 +10,17 @@
 | "Verschieb Zahnarzt auf Dienstag um 9 Uhr" | wird geändert, mit Rückgängig |
 | "Training Bankdrücken 3 mal 8 mit 60" | landet im Trainings-Tab |
 | "Ruf Mama an", "Lies WhatsApp vor", "Timer 10 Minuten" | macht das Handy |
+| "Morgen um 8 Zahnarzt, dann ruf Mama an" | [mehrere Aufgaben](docs/bedienung.md#mehrere-aufgaben-auf-einmal) auf einmal |
+| "Mach mir einen Bericht", "Was ist los?" | [Bericht](docs/bedienung.md#bericht): Termine, was zu tun ist, neue Chats und Mails |
+| "Mach mir einen Bericht über die Sprachnachrichten" | WhatsApp-Sprachnachrichten als Text, zusammengefasst |
+| "Was hab ich verpasst?" | fasst neue [Chats und Mails](docs/bedienung.md#chats-und-mails-zusammenfassen) zusammen |
+| "Claude, schau in saosgone, was offen ist" | wird nach deinem OK ein [Auftrag an Claude Code](docs/bedienung.md#aufträge-an-claude) am Laptop |
+| "Stimme nur mit Kopfhörer" | Antworten [vorlesen](docs/bedienung.md#stimme-und-unklares): an, nur mit Kopfhörer oder aus |
+| "Falsch verstanden" antippen | [Glossar](docs/bedienung.md#falsch-verstanden) merkt sich den Verhörer |
 | "Was steht morgen an?" | beantwortet die KI am Laptop |
+| "./todo Milch kaufen" (deine Frau, per WhatsApp) | steht auf deiner [Liste](docs/bedienung.md#liste-per-whatsapp) |
 
-Alle Befehle: [Bedienung](docs/bedienung.md#sprachbefehle). Dazu ein [Widget](docs/bedienung.md#widget) und [Pläne als JSON](docs/bedienung.md#plan-als-json).
+Alle Befehle: [Bedienung](docs/bedienung.md#sprachbefehle). Dazu ein [Monatskalender](docs/bedienung.md#kalender), ein [Widget](docs/bedienung.md#widget) und [Pläne als JSON](docs/bedienung.md#plan-als-json).
 
 ## Loslegen
 
@@ -32,22 +40,25 @@ Die App läuft auch ohne Laptop, nur ohne Sprache. Voice-Server, Whisper, Tailsc
 Handy: App  ── Tailscale ──>  Laptop: Voice-Server ──> Whisper  (Sprache zu Text)
                                                    ──> Gemma    (Fragen)
                                                    ──> Piper    (Vorlesen)
+                                                   ──> Claude Code (Aufträge)
 ```
 
 | Teil | Was es macht | Details |
 |---|---|---|
 | [`app/lib/kernel/`](app/lib/kernel) | Einträge, Erinnerungen, Oberfläche, Sprachbefehle | [Architektur](docs/architecture.md) |
-| [`app/lib/plugins/`](app/lib/plugins) | Training und Handy-Befehle, einzeln abschaltbar | [Architektur](docs/architecture.md) |
-| [`voice-server/`](voice-server) | Verbindet die App mit Whisper, Gemma und Piper | [Einrichtung](docs/einrichtung.md#voice-server) |
+| [`app/lib/plugins/`](app/lib/plugins) | Module, einzeln abschaltbar: Training, Handy, Musik, Nachrichten, Glossar, Claude, Bericht | [Architektur](docs/architecture.md) |
+| [`voice-server/`](voice-server) | Verbindet die App mit Whisper, Gemma, Piper und Claude Code | [Einrichtung](docs/einrichtung.md#voice-server) |
 | [`scripts/`](scripts) | Setup prüfen, App installieren, Token erzeugen | |
 
 ## ⚠ Besonderheiten
 
 - **Nichts geht ungefragt raus:** Anruf und WhatsApp werden nur vorbereitet, den letzten Tipp machst du. [Warum](docs/decisions.md)
-- **Alles bleibt auf eigenen Geräten:** Aufnahmen, Fragen und Termine gehen nur an den eigenen Laptop.
+- **Alles bleibt auf eigenen Geräten:** Aufnahmen, Fragen, Termine und Nachrichten zum Zusammenfassen gehen nur an den eigenen Laptop. Ausnahme: Aufträge an Claude, und die erst nach "Starten".
+- **Claude arbeitet nie im Projekt selbst,** sondern in einer Kopie auf einem eigenen Zweig. Unfertiges sieht er nicht, zusammenführen musst du. [Mehr](docs/bedienung.md#aufträge-an-claude)
 - **Die KI hat kein Internet, kein Gedächtnis und verrechnet sich:** Im Test war 17 mal 23 falsch.
 - **Bixby-Taste:** Geht nur mit deaktiviertem Bixby und dem Recht, das Systemprotokoll zu lesen. [Einrichten und rückgängig machen](docs/einrichtung.md#bixby-taste)
-- **WhatsApp vorlesen:** Liest nur Nachrichten, die noch als Benachrichtigung am Handy stehen.
+- **Chats und Mails:** Vorlesen, Zusammenfassen und "./todo" sehen nur, was als Benachrichtigung am Handy ankommt. Sprachnachrichten schreibt der Laptop auf, den Absender erkennt miniclaw an Länge und Uhrzeit.
+- **Bluetooth-Boxen und das Auto zählen als Kopfhörer,** Android unterscheidet das nicht.
 - **Musik läuft immer über SAOS YT**, eine eigene App.
 - **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
 

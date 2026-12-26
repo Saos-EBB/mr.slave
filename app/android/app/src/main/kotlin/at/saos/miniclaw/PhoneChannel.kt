@@ -2,6 +2,7 @@ package at.saos.miniclaw
 
 import android.Manifest
 import android.app.Activity
+import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -10,6 +11,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
 import io.flutter.plugin.common.MethodCall
@@ -17,12 +19,25 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Führt aus, was `phone.dart` verlangt. */
 class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHandler {
-    private var pendingContacts: MethodChannel.Result? = null
+    private class Pending(val result: MethodChannel.Result, val denied: String, val run: () -> Any?)
+
+    private var pending: Pending? = null
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "contacts" -> contacts(result)
-            "whatsAppMessages" -> whatsAppMessages(result)
+            "contacts" -> withPermission(
+                Manifest.permission.READ_CONTACTS,
+                "Dafür braucht miniclaw Zugriff auf die Kontakte",
+                result,
+                ::readContacts,
+            )
+            "allowStorage" -> withPermission(
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                "Dafür braucht miniclaw Zugriff auf den Speicher",
+                result,
+            ) { null }
+            "messages" -> messages(result)
+            "allowNotifications" -> result.success(allowNotifications())
             "openUrl" -> start(
                 result,
                 Intent(Intent.ACTION_VIEW, Uri.parse(call.argument("url"))).setPackage(call.argument("app")),
@@ -30,6 +45,12 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
             "openApp" -> start(
                 result,
                 activity.packageManager.getLaunchIntentForPackage(call.argument<String>("app")!!),
+            )
+            "playSearch" -> start(
+                result,
+                Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+                    .setPackage(call.argument("app"))
+                    .putExtra(SearchManager.QUERY, call.argument<String>("query")),
             )
             "mediaKey" -> {
                 pressMediaKey(call.argument<Int>("code")!!)
@@ -68,24 +89,26 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         }
     }
 
-    private fun contacts(result: MethodChannel.Result) {
-        if (activity.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
-            return result.success(readContacts())
+    /** Fragt nach [permission], wenn es fehlt, und macht danach mit [run] weiter. */
+    private fun withPermission(permission: String, denied: String, result: MethodChannel.Result, run: () -> Any?) {
+        if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            return result.success(run())
         }
-        pendingContacts?.let(::denied)
-        pendingContacts = result
-        activity.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), CONTACTS_REQUEST)
+        pending?.let { it.result.error("permission", it.denied, null) }
+        pending = Pending(result, denied, run)
+        activity.requestPermissions(arrayOf(permission), PERMISSION_REQUEST)
     }
 
     fun onPermissionResult(requestCode: Int, results: IntArray) {
-        if (requestCode != CONTACTS_REQUEST) return
-        val result = pendingContacts ?: return
-        pendingContacts = null
-        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) result.success(readContacts()) else denied(result)
+        if (requestCode != PERMISSION_REQUEST) return
+        val asked = pending ?: return
+        pending = null
+        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            asked.result.success(asked.run())
+        } else {
+            asked.result.error("permission", asked.denied, null)
+        }
     }
-
-    private fun denied(result: MethodChannel.Result) =
-        result.error("contacts", "Dafür braucht miniclaw Zugriff auf die Kontakte", null)
 
     private fun readContacts(): List<Map<String, String>> {
         val columns = arrayOf(Phone.DISPLAY_NAME, Phone.NORMALIZED_NUMBER, Phone.NUMBER)
@@ -102,20 +125,23 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         return contacts
     }
 
-    private fun whatsAppMessages(result: MethodChannel.Result) {
+    /** Öffnet die Einstellung, wenn der Zugriff auf Benachrichtigungen fehlt. */
+    private fun allowNotifications(): Boolean {
         val listener = ComponentName(activity, WhatsAppListener::class.java)
         val allowed = Settings.Secure.getString(activity.contentResolver, "enabled_notification_listeners")
             ?.split(":")?.any { ComponentName.unflattenFromString(it) == listener } ?: false
-        if (!allowed) {
-            activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            return result.success(null)
-        }
+        if (!allowed) activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        return allowed
+    }
+
+    private fun messages(result: MethodChannel.Result) {
+        if (!allowNotifications()) return result.success(null)
         val messages = WhatsAppListener.read()
-            ?: return result.error("whatsapp", "WhatsApp ist noch nicht bereit, bitte gleich nochmal", null)
+            ?: return result.error("whatsapp", "Die Nachrichten sind noch nicht bereit, bitte gleich nochmal", null)
         result.success(messages)
     }
 
     private companion object {
-        const val CONTACTS_REQUEST = 4713
+        const val PERMISSION_REQUEST = 4713
     }
 }

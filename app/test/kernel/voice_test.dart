@@ -16,6 +16,9 @@ import 'package:miniclaw/plugins/training/training_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _FakeAi implements QuestionAnswering {
+  @override
+  Future<List<String>> findTasks(String messages) async => const [];
+
   String? question;
   var context = '';
 
@@ -25,6 +28,9 @@ class _FakeAi implements QuestionAnswering {
     this.context = context;
     return 'Antwort';
   }
+
+  @override
+  Future<String> summarize(String messages) async => messages;
 }
 
 void main() {
@@ -156,6 +162,22 @@ void main() {
       expect(await commands.run('Was ist das?', now), isA<VoiceUnclear>());
     });
 
+    test('Frage nach einem Befehl, Frage mit "und" bleibt ganz', () async {
+      final ai = _FakeAi();
+      final outcome = await commands.run(
+        'Küche erledigt und was steht morgen an?',
+        now,
+        ai: ai,
+      );
+      expect(
+        (outcome as VoiceAnswer).answer,
+        'Erledigt: Küche sauber. Antwort.',
+      );
+      expect(ai.question, 'was steht morgen an');
+      await commands.run('Was soll ich um 8 und um 9 essen?', now, ai: ai);
+      expect(ai.question, 'Was soll ich um 8 und um 9 essen');
+    });
+
     test('Befehle gehen nicht an die KI', () async {
       final ai = _FakeAi();
       for (final text in [
@@ -180,6 +202,9 @@ void main() {
     for (final (text, question) in const [
       ('Wie hoch ist der Großglockner?', 'Wie hoch ist der Großglockner'),
       ('Muss ich morgen um 8 zum Arzt?', 'Muss ich morgen um 8 zum Arzt'),
+      ('Was ist heute los?', 'Was ist heute los'),
+      ('Und was ist morgen los?', 'Und was ist morgen los'),
+      ('Was is heute los', 'Was is heute los'),
       ('Erklär mir Photosynthese.', 'Erklär mir Photosynthese'),
       ('Frag die KI, Hauptstadt von Peru', 'Hauptstadt von Peru'),
       ('Wasser kaufen morgen', null),

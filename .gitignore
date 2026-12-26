@@ -4,3 +4,4 @@ voice-server/whisper/
 voice-server/tailscale/
 app/android/.kotlin/
 voice-server/llm/
+voice-server/jobs/

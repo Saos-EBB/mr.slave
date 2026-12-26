@@ -35,11 +35,14 @@ String whenText(Entry entry, Day today) {
   return '${entry.title}, $when';
 }
 
+/// "14 Uhr: Zahnarzt".
+String entryText(Entry entry) => [?_time(entry), entry.title].join(': ');
+
 /// Was heute noch offen ist.
 String todayText(List<Occurrence> occurrences) {
   final open = [
     for (final o in occurrences)
-      if (!o.done) [?_time(o.entry), o.entry.title].join(': '),
+      if (!o.done) entryText(o.entry),
   ];
   return open.isEmpty
       ? 'Für heute ist alles erledigt.'

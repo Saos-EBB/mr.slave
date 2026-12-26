@@ -94,3 +94,18 @@ Rückgängig: `adb shell pm enable com.samsung.android.bixby.agent` und `adb she
 5. Samsung-Akku: Einstellungen, Gerätewartung, Akku, App-Energieverwaltung. "Nicht verwendete Apps in Standby" aus, miniclaw und Tailscale zu den Apps, die nie schlafen.
 6. Neustart-Test aus [Issue #1](https://github.com/Saos-EBB/mr.slave/issues/1).
 7. Medienlautstärke am Handy aufdrehen, "Morgen um 8 Müll rausbringen" einsprechen und prüfen, ob es richtig drinsteht.
+
+## Aufträge an Claude Code
+
+Braucht ein angemeldetes `claude`. In `voice-server/.env`:
+
+```
+CLAUDE_BIN=/home/DU/.local/bin/claude
+CLAUDE_PROJECTS=/home/DU/dev
+```
+
+Danach `systemctl --user restart miniclaw-voice`. Leer heißt: aus. Claude darf nur in Git-Projekten direkt in diesem Ordner arbeiten.
+
+## Sprachnachrichten
+
+Braucht `ffmpeg` am Laptop. Das Handy fragt beim ersten Mal nach dem Recht "Speicher".

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'engines.dart';
+import 'jobs.dart';
 import 'llm.dart';
 
 /// Nimmt nur Anfragen mit gültigem Bearer-Token an, bindet nur an localhost.
@@ -13,6 +14,7 @@ class VoiceServer {
     required this.stt,
     required this.tts,
     this.llm,
+    this.jobs,
   }) {
     if (token.isEmpty) throw ArgumentError('Token darf nicht leer sein');
   }
@@ -21,6 +23,9 @@ class VoiceServer {
   final Stt stt;
   final Tts tts;
   final Llm? llm;
+
+  /// `null`: Aufträge an Claude sind aus.
+  final Jobs? jobs;
 
   /// Gut fünf Minuten WAV mit 16 kHz mono.
   static const _maxAudio = 10 * 1024 * 1024;
@@ -57,10 +62,14 @@ class VoiceServer {
       case ('GET', '/health'):
         _json(request.response, {'ok': true});
       case ('POST', '/stt'):
-        final wav = await _body(request, _maxAudio);
-        if (!_isWav(wav)) {
-          throw const _HttpError(HttpStatus.badRequest, 'WAV erwartet');
+        final audio = await _body(request, _maxAudio);
+        if (!_isWav(audio) && !_isOgg(audio)) {
+          throw const _HttpError(
+            HttpStatus.badRequest,
+            'WAV oder Ogg erwartet',
+          );
         }
+        final wav = _isOgg(audio) ? await oggToWav(audio) : audio;
         _json(request.response, {'text': await stt(wav)});
       case ('POST', '/tts'):
         final audio = await tts(_text(_object(await _body(request, _maxText))));
@@ -70,14 +79,55 @@ class VoiceServer {
         final body = _object(await _body(request, _maxText));
         final context = body['context'];
         _json(request.response, {
-          'text': await _ask(_text(body), context is String ? context : ''),
+          'text': await _llm(
+            '$askInstructions\n\n${context is String ? context : ''}',
+            _text(body),
+          ),
         });
+      case ('POST', '/summary'):
+        final text = _text(_object(await _body(request, _maxText)));
+        final summary = await _llm(summaryInstructions, text);
+        _json(request.response, {'text': dropUnknownSenders(summary, text)});
+      case ('POST', '/tasks'):
+        final text = _text(_object(await _body(request, _maxText)));
+        final answer = await _llm(taskInstructions, text);
+        _json(request.response, {'tasks': parseTasks(answer, text)});
       default:
-        throw const _HttpError(HttpStatus.notFound, 'Gibt es nicht');
+        await _routeJobs(request);
     }
   }
 
-  Future<String> _ask(String question, String context) async {
+  Future<void> _routeJobs(HttpRequest request) async {
+    final response = request.response;
+    const missing = _HttpError(HttpStatus.notFound, 'Gibt es nicht');
+    final jobs = this.jobs;
+    if (jobs == null) throw missing;
+    Job job(String id) => jobs.find(id) ?? (throw missing);
+    switch ((request.method, request.uri.pathSegments)) {
+      case ('GET', ['projects']):
+        _json(response, {'projects': await jobs.projects()});
+      case ('GET', ['jobs']):
+        _json(response, {'jobs': jobs.all});
+      case ('POST', ['jobs']):
+        final body = _object(await _body(request, _maxText));
+        final project = body['project'];
+        if (project is! String) {
+          throw const _HttpError(HttpStatus.badRequest, 'project fehlt');
+        }
+        final added = await jobs.add(project, _text(body));
+        if (added == null) throw missing;
+        _json(response, added.toJson());
+      case ('GET', ['jobs', final id]):
+        _json(response, job(id).toJson());
+      case ('POST', ['jobs', final id, 'stop']):
+        await jobs.stop(job(id));
+        _json(response, job(id).toJson());
+      default:
+        throw missing;
+    }
+  }
+
+  Future<String> _llm(String instructions, String text) async {
     const unavailable = _HttpError(
       HttpStatus.serviceUnavailable,
       'Sprachmodell läuft nicht',
@@ -85,7 +135,7 @@ class VoiceServer {
     final llm = this.llm;
     if (llm == null) throw unavailable;
     try {
-      return await llm(question, context);
+      return await llm(instructions, text);
     } on LlmUnavailable catch (e) {
       stderr.writeln(e);
       throw unavailable;
@@ -102,6 +152,10 @@ class VoiceServer {
     }
     return bytes.takeBytes();
   }
+
+  static bool _isOgg(Uint8List b) =>
+      b.length > 44 &&
+      ascii.decode(b.sublist(0, 4), allowInvalid: true) == 'OggS';
 
   static bool _isWav(Uint8List b) =>
       b.length > 44 &&

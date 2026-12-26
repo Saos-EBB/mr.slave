@@ -16,6 +16,7 @@ class EditPage extends StatefulWidget {
     required this.day,
     this.occurrence,
     this.title,
+    this.onMisheard,
     super.key,
   });
 
@@ -27,6 +28,9 @@ class EditPage extends StatefulWidget {
 
   /// Vorgabe für den Titel, z. B. nicht verstandene Sprache.
   final String? title;
+
+  /// Der Titel kommt aus der Sprache und stimmt vielleicht nicht.
+  final VoidCallback? onMisheard;
 
   @override
   State<EditPage> createState() => _EditPageState();
@@ -196,6 +200,14 @@ class _EditPageState extends State<EditPage> {
             ),
             _heading('Ganze Serie'),
           ],
+          if (widget.onMisheard case final onMisheard?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: OutlinedButton(
+                onPressed: onMisheard,
+                child: const Text('Falsch verstanden'),
+              ),
+            ),
           _field(_title, 'Titel', autofocus: _old == null),
           _field(_tag, 'Bereich'),
           _choices([

@@ -6,12 +6,15 @@ import '../actions.dart';
 import '../day.dart';
 import '../entry.dart';
 import '../plugin/plugin_host.dart';
+import '../partner.dart';
 import '../voice/speech.dart';
 import '../voice/voice_commands.dart';
 import '../voice/voice_controller.dart';
 import 'completion_page.dart';
 import 'day_list.dart';
 import 'edit_page.dart';
+import 'labels.dart';
+import 'month_grid.dart';
 import 'settings_page.dart';
 import 'theme.dart';
 
@@ -20,6 +23,7 @@ class MiniclawApp extends StatelessWidget {
     required this.actions,
     required this.plugins,
     required this.voice,
+    required this.partner,
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
@@ -31,6 +35,7 @@ class MiniclawApp extends StatelessWidget {
   final EntryActions actions;
   final PluginHost plugins;
   final VoiceController voice;
+  final Partner partner;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
@@ -56,6 +61,7 @@ class MiniclawApp extends StatelessWidget {
         actions: actions,
         plugins: plugins,
         voice: voice,
+        partner: partner,
         onExport: onExport,
         onAddWidget: onAddWidget,
         onOpenPlan: onOpenPlan,
@@ -71,6 +77,7 @@ class _Home extends StatefulWidget {
     required this.actions,
     required this.plugins,
     required this.voice,
+    required this.partner,
     required this.onExport,
     required this.onAddWidget,
     required this.onOpenPlan,
@@ -81,6 +88,7 @@ class _Home extends StatefulWidget {
   final EntryActions actions;
   final PluginHost plugins;
   final VoiceController voice;
+  final Partner partner;
   final Future<bool> Function() onExport;
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
@@ -93,7 +101,7 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> {
   static const _today = 'Heute';
-  static const _week = 'Woche';
+  static const _calendar = 'Kalender';
   static const _settings = 'Einstellungen';
 
   // Beim Zurückkommen kann ein neuer Tag sein.
@@ -106,12 +114,17 @@ class _HomeState extends State<_Home> {
     },
   );
   String _tab = _today;
-  int _weekOffset = 0;
+
+  /// Ausgewählter Tag im Kalender, `null` ist heute.
+  Day? _selected;
   String? _message;
 
   /// Frage und Antwort der KI, bis Kevin sie schließt.
   String? _answer;
   Future<void> Function()? _undo;
+
+  /// Was Whisper zur Meldung oder Antwort geschrieben hat, `null` nach Tippen.
+  String? _heard;
   Timer? _messageTimer;
 
   @override
@@ -130,13 +143,14 @@ class _HomeState extends State<_Home> {
     super.dispose();
   }
 
-  void _show(String message, {Future<void> Function()? undo}) {
+  void _show(String message, {Future<void> Function()? undo, String? heard}) {
     _messageTimer?.cancel();
     _messageTimer = Timer(const Duration(seconds: 8), _hideMessage);
     setState(() {
       _answer = null;
       _message = message;
       _undo = undo;
+      _heard = heard;
     });
   }
 
@@ -148,20 +162,58 @@ class _HomeState extends State<_Home> {
     if (mounted) setState(() => _message = null);
   }
 
-  void _onVoice(VoiceOutcome outcome) {
+  void _onVoice(VoiceOutcome outcome, String? heard) {
     if (!mounted) return;
     switch (outcome) {
-      case VoiceDone(:final message, :final undo):
-        _show(message, undo: undo);
-      case VoiceAnswer(:final question, :final answer):
+      case VoiceDone(:final message, :final undo, :final unclear, :final page):
+        _show(message, undo: undo, heard: heard);
+        if (unclear != null) _edit(title: unclear, heard: unclear);
+        if (page != null) _open(page);
+      case VoiceAnswer(:final question, :final answer, :final details):
         _hideMessage();
-        setState(() => _answer = '$question\n\n$answer');
+        setState(() {
+          _answer = [question, answer, ?details].join('\n\n');
+          _undo = null;
+          _heard = heard;
+        });
       case VoiceNotFound(:final message):
-        _show(message);
+        _show(message, heard: heard);
       case VoiceUnclear(:final text):
-        _edit(title: text);
+        _edit(title: text, heard: heard);
     }
   }
+
+  Future<void> _open(Widget page) async {
+    final message = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+    // Wer die Seite schließt, will auch nichts mehr davon hören.
+    unawaited(widget.voice.stopSpeaking());
+    if (message != null && mounted) _show(message);
+  }
+
+  /// Nimmt das falsch Verstandene zurück und führt aus, was gemeint war.
+  Future<void> _correct(String heard, {Future<void> Function()? undo}) async {
+    final corrector = widget.plugins.corrector;
+    if (corrector == null) return;
+    widget.voice.stopSpeaking();
+    final meant = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => corrector.buildCorrection(heard)),
+    );
+    if (meant == null || !mounted) return;
+    _hideMessage();
+    setState(() => _answer = null);
+    await undo?.call();
+    await widget.voice.retry(meant);
+  }
+
+  /// Knopf für die Leiste unten.
+  List<(String, VoidCallback)> _misheard() => [
+    if (_heard case final heard? when widget.plugins.corrector != null)
+      ('Falsch verstanden', () => _correct(heard, undo: _undo)),
+  ];
 
   /// Erster Druck nimmt auf, der zweite schickt ab.
   Future<void> _onTalkKey() async {
@@ -189,8 +241,17 @@ class _HomeState extends State<_Home> {
 
   Future<void> _readToday() async {
     final open = await widget.actions.occurrencesOn(widget.today());
-    await widget.voice.speak(todayText(open));
+    if (await widget.voice.maySpeak(asked: true)) {
+      await widget.voice.speak(todayText(open));
+    } else if (mounted) {
+      _show(todayText(open));
+    }
   }
+
+  /// Im aktuellen Monat ist heute ausgewählt, sonst der Erste.
+  void _showMonth(Day first) => setState(
+    () => _selected = first == widget.today().firstOfMonth ? null : first,
+  );
 
   Future<void> _toggle(Occurrence o) async {
     const source = 'tipp';
@@ -220,15 +281,26 @@ class _HomeState extends State<_Home> {
     }
   }
 
-  Future<void> _edit({Occurrence? occurrence, String? title}) async {
+  Future<void> _edit({
+    Occurrence? occurrence,
+    String? title,
+    String? heard,
+  }) async {
     final message = await Navigator.push<String>(
       context,
       MaterialPageRoute(
         builder: (_) => EditPage(
           actions: widget.actions,
-          day: widget.today(),
+          // Ein neuer Eintrag landet am Tag, der im Kalender ausgewählt ist.
+          day: _selected ?? widget.today(),
           occurrence: occurrence,
           title: title,
+          onMisheard: heard == null || widget.plugins.corrector == null
+              ? null
+              : () {
+                  Navigator.pop(context);
+                  _correct(heard);
+                },
         ),
       ),
     );
@@ -238,15 +310,16 @@ class _HomeState extends State<_Home> {
   @override
   Widget build(BuildContext context) {
     final today = widget.today();
-    final monday = today.addDays(1 - today.weekday + 7 * _weekOffset);
+    final selected = _selected ?? today;
     final pluginTabs = {
       for (final plugin in widget.plugins.active)
         plugin.name: ?plugin.buildTab(widget.plugins.contextFor(plugin)),
     };
-    DayList days(List<Day> days) => DayList(
+    DayList entries(Day day, {Widget? header}) => DayList(
       key: ValueKey(_tab),
       actions: widget.actions,
-      days: days,
+      header: header,
+      days: [day],
       today: today,
       onToggle: _toggle,
       onOpen: (o) => _edit(occurrence: o),
@@ -254,17 +327,17 @@ class _HomeState extends State<_Home> {
     final voice = widget.voice.state;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_tab),
+        title: Text(_tab == _calendar ? monthLabel(selected) : _tab),
         actions: [
-          if (_tab == _week) ...[
+          if (_tab == _calendar) ...[
             IconButton(
-              tooltip: 'Vorige Woche',
-              onPressed: () => setState(() => _weekOffset--),
+              tooltip: 'Voriger Monat',
+              onPressed: () => _showMonth(selected.addMonths(-1)),
               icon: const Icon(Icons.chevron_left),
             ),
             IconButton(
-              tooltip: 'Nächste Woche',
-              onPressed: () => setState(() => _weekOffset++),
+              tooltip: 'Nächster Monat',
+              onPressed: () => _showMonth(selected.addMonths(1)),
               icon: const Icon(Icons.chevron_right),
             ),
           ],
@@ -290,11 +363,20 @@ class _HomeState extends State<_Home> {
         ],
       ),
       body: switch (_tab) {
-        _today => days([today]),
-        _week => days([for (var i = 0; i < 7; i++) monday.addDays(i)]),
+        _today => entries(today),
+        _calendar => entries(
+          selected,
+          header: MonthGrid(
+            actions: widget.actions,
+            selected: selected,
+            today: today,
+            onSelect: (day) => setState(() => _selected = day),
+          ),
+        ),
         _settings => SettingsPage(
           plugins: widget.plugins,
           voice: widget.voice,
+          partner: widget.partner,
           onExport: widget.onExport,
           onAddWidget: widget.onAddWidget,
           onOpenPlan: widget.onOpenPlan,
@@ -315,6 +397,7 @@ class _HomeState extends State<_Home> {
               _bar('Moment ...', const [])
             else if (_answer case final answer?)
               _bar(answer, [
+                ..._misheard(),
                 (
                   'Schließen',
                   () {
@@ -325,6 +408,7 @@ class _HomeState extends State<_Home> {
               ])
             else if (_message case final message?)
               _bar(message, [
+                ..._misheard(),
                 if (_undo case final undo?)
                   (
                     'Rückgängig',
@@ -336,7 +420,7 @@ class _HomeState extends State<_Home> {
               ]),
             Row(
               children: [
-                for (final tab in [_today, _week, ...pluginTabs.keys])
+                for (final tab in [_today, _calendar, ...pluginTabs.keys])
                   Expanded(child: _tabButton(tab, Text(tab, maxLines: 1))),
                 SizedBox(
                   width: 64,
@@ -353,29 +437,47 @@ class _HomeState extends State<_Home> {
     );
   }
 
-  Widget _bar(String message, List<(String, VoidCallback)> buttons) =>
-      Container(
-        color: AppColors.line,
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+  Widget _bar(String message, List<(String, VoidCallback)> buttons) {
+    final text = ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+      ),
+      child: SingleChildScrollView(
+        child: Semantics(liveRegion: true, child: Text(message)),
+      ),
+    );
+    final actions = [
+      for (final (label, onPressed) in buttons)
+        TextButton(onPressed: onPressed, child: Text(label)),
+    ];
+    return Container(
+      color: AppColors.line,
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      // Zwei Knöpfe passen nicht neben den Text.
+      child: actions.length > 1
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 8),
+                text,
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  children: actions,
                 ),
-                child: SingleChildScrollView(
-                  child: Semantics(liveRegion: true, child: Text(message)),
-                ),
-              ),
+              ],
+            )
+          : Row(
+              spacing: 8,
+              children: [
+                Expanded(child: text),
+                ...actions,
+              ],
             ),
-            for (final (label, onPressed) in buttons)
-              TextButton(onPressed: onPressed, child: Text(label)),
-          ],
-        ),
-      );
+    );
+  }
 
   Widget _tabButton(String tab, Widget child) {
     final selected = tab == _tab;
@@ -386,7 +488,7 @@ class _HomeState extends State<_Home> {
       child: InkWell(
         onTap: () => setState(() {
           _tab = tab;
-          _weekOffset = 0;
+          _selected = null;
         }),
         child: Container(
           height: 56,

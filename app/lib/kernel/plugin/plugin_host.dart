@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../actions.dart';
 import '../entry.dart';
 import '../events.dart';
+import '../voice/voice.dart';
 import 'plugin.dart';
 import 'plugin_db.dart';
 
@@ -57,11 +58,16 @@ class PluginHost extends ChangeNotifier {
     notifyListeners();
   }
 
-  PluginContext contextFor(MiniclawPlugin plugin) => PluginContext(
-    entries: PluginEntries(_actions, plugin.id),
-    db: PluginDb(_db, plugin.id),
-    changes: _actions,
-  );
+  PluginContext contextFor(MiniclawPlugin plugin, {QuestionAnswering? ai}) =>
+      PluginContext(
+        ai: ai,
+        entries: PluginEntries(_actions, plugin.id),
+        db: PluginDb(_db, plugin.id),
+        changes: _actions,
+      );
+
+  VoiceCorrector? get corrector =>
+      active.map((plugin) => plugin.corrector).nonNulls.firstOrNull;
 
   List<CompletionField> completionFields(Occurrence occurrence) => [
     for (final plugin in active) ...plugin.completionFields(occurrence),
@@ -90,11 +96,24 @@ class PluginHost extends ChangeNotifier {
     _enabled.add(plugin.id);
   }
 
+  /// Was die aktiven Plugins zum Bericht beitragen.
+  Future<List<ReportPart>> report(QuestionAnswering? ai) async {
+    final parts = <ReportPart>[];
+    await _each(
+      (plugin) async =>
+          parts.addAll(await plugin.report(contextFor(plugin, ai: ai))),
+    );
+    return parts;
+  }
+
+  Future<void> _dispatch(KernelEvent event) =>
+      _each((plugin) => plugin.onEvent(event, contextFor(plugin)));
+
   /// Ein kaputtes Plugin darf den Kernel nicht aufhalten.
-  Future<void> _dispatch(KernelEvent event) async {
+  Future<void> _each(Future<void> Function(MiniclawPlugin plugin) run) async {
     for (final plugin in active) {
       try {
-        await plugin.onEvent(event, contextFor(plugin));
+        await run(plugin);
       } catch (error, stack) {
         FlutterError.reportError(
           FlutterErrorDetails(

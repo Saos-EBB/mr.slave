@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Sprachnachrichten von WhatsApp liegen als Dateien im Speicher. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <application
         android:label="miniclaw"
@@ -60,7 +62,7 @@
         <service
             android:name=".WhatsAppListener"
             android:exported="true"
-            android:label="miniclaw: WhatsApp vorlesen"
+            android:label="miniclaw: WhatsApp"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

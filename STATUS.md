@@ -1,6 +1,6 @@
 # Status
 
-Phase 1, Widget, Sprache, Handy-Befehle und Fragen an die KI sind gebaut. Offene PRs: #2 bis #17. Offen für Kevin: Morgen-Check in `docs/einrichtung.md`.
+Phase 1, Widget, Sprache, Handy-Befehle und Fragen an die KI sind gebaut und in `main`. Offen für Kevin: Morgen-Check in `docs/einrichtung.md`.
 
 **Offen für Kevin:**
 - Neustart-Test, Issue #1
@@ -156,3 +156,143 @@ Commit: `72946e7`
 App 150/150 Tests, Server 8/8, keine Analyse-Funde. 16 echte Fragen an Gemma 4 E4B: 2 bis 6 s pro Antwort.
 
 **Nicht getestet:** Fragen mit echter Stimme vom Handy. Mit geladenem Modell ist der Auslagerungsspeicher am Laptop voll, frei bleiben etwa 7 GB RAM.
+
+Commit: `63f6c6d`
+
+## Step 20: "Spiel <Titel>"
+App 152/152 Tests. Am Note 8: SAOS YT nimmt den Suchbegriff an und spielt den ersten Treffer, frisch gestartet und schon offen.
+
+**Nicht getestet:** mit echter Stimme.
+
+Commit: `f8e6dad`
+
+## Step 21: Timer verstehen
+App 167/167 Tests, mit echten Whisper-Texten.
+
+**Nicht getestet:** mit echter Stimme, und ob die Samsung-Uhr den Timer startet (per adb nicht erlaubt).
+
+Commit: `0104797`
+
+## Step 22: Liste per WhatsApp
+App 179/179 Tests, keine Analyse-Funde, am Note 8 installiert.
+
+**Nicht getestet:** eine echte WhatsApp-Nachricht. Der Zugriff auf Benachrichtigungen ist noch aus.
+
+Commit: `1711bdc`
+
+## Step 23: Rufnamen für den Partner
+App 188/188 Tests, keine Analyse-Funde, am Note 8 installiert.
+
+**Nicht getestet:** mit echter Stimme, und eine echte "./todo"-Nachricht.
+
+Commit: `ae47f96`
+
+## Step 24: Anrufen verstehen
+Handy-Plugin 73/73 Tests. Ursache mit echtem Whisper nachgestellt.
+
+**Nicht getestet:** mit Kevins Stimme.
+
+Commit: `bfea27a`
+
+## Step 25: Kalender als Monatsraster
+App 197/197 Tests, keine Analyse-Funde. Am Note 8 angesehen: Dezember mit drei Punkten bei heute, Einträge darunter. Dabei gesehen: Ein echtes "./todo" (Step 22) ist angekommen.
+
+**Nicht getestet:** Blättern und Antippen am Handy, nur im Test.
+
+Commit: `90b0051`
+
+## Step 26: Stimme schneller und abschaltbar
+App 198/198 Tests, Voice-Server 9/9, keine Analyse-Funde. Zeiten am laufenden Voice-Server gemessen, ohne den Weg zum Handy. Piper belegt dauerhaft etwa 370 MB RAM.
+
+**Nicht getestet:** die gefühlte Verzögerung am Handy.
+
+Commit: `1811a70`
+
+## Step 27: Synonyme
+App 241/241 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echter Stimme.
+
+Commit: `656d31d`
+
+## Step 28: Mehrere Aufgaben in einem Satz
+App 262/262 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echter Stimme, und zwei Apps hintereinander am Handy.
+
+Commit: `770beee`
+
+## Step 29: Chats und Mails zusammenfassen
+App 271/271 Tests, Voice-Server 11/11, keine Analyse-Funde. Mit erfundenen Nachrichten am echten Modell geprüft: 1 bis 13 s, nach einer Pause länger. Am Note 8 installiert, zusammen mit Step 26 bis 28.
+
+**Nicht getestet:** mit echten Benachrichtigungen am Handy, besonders Gmail und Telegram.
+
+Commit: `0acd424`
+
+## Step 30: Glossar für Verhörer
+App 276/276 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echter Stimme.
+
+Commit: `48cc475`
+
+## Step 31: Handy-Plugin in Module getrennt
+App 277/277 Tests, keine Analyse-Funde. Alle bisherigen Befehle laufen unverändert durch dieselben Tests.
+
+**Nicht getestet:** mit echter Stimme.
+
+Commit: `4b103bc`
+
+## Step 32: Nachrichten lesen
+App 291/291 Tests, keine Analyse-Funde. Ursache am Handy geprüft: Der Zugriff steht, die Benachrichtigungen waren beim Fragen schon weg.
+
+**Nicht getestet:** mit echten Nachrichten.
+
+Commit: `d67633a`
+
+## Step 33: Aufträge an Claude Code am Laptop
+Voice-Server 18/18 Tests, keine Analyse-Funde. Mit echtem Claude Code in einem Wegwerf-Projekt geprüft: Änderung in 15 s auf eigenem Zweig, Pushen verweigert, Projekt unberührt.
+
+**Nicht getestet:** lange Aufträge.
+
+Commit: `4494004`
+
+## Step 34: Modul Claude
+App 302/302 Tests, keine Analyse-Funde. Am Note 8 mit echtem Claude Code geprüft: Frage an `mr.slave` gestartet, App im Hintergrund, Meldung nach rund 15 s, keine Kopie übrig.
+
+**Nicht getestet:** mit echter Stimme, Meldung bei langem Auftrag und ausgeschaltetem Bildschirm.
+
+Commit: `02d5ece`
+
+## Step 35: Sprachnachrichten
+App 305/305, Voice-Server 19/19 Tests, keine Analyse-Funde. Eine Opus-Datei mit Computerstimme kam über den laufenden Server richtig als Text zurück, in 14 s, während Brave die Grafikeinheit zu rund 77 % belegte.
+
+**Nicht getestet:** echte Sprachnachricht samt Text der Benachrichtigung.
+
+Commit: `224c8f0`
+
+## Step 36: Bericht
+App 315/315, Voice-Server 20/20 Tests, keine Analyse-Funde. Aufgabensuche mit echtem Gemma an vier erfundenen Beispielen geprüft: alle richtig, 1 bis 9 s.
+
+**Nicht getestet:** mit echten Nachrichten und echter Stimme.
+
+Commit: `f82db2f`
+
+## Step 37: Bericht nur über Sprachnachrichten
+App 321/321 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echten Sprachnachrichten.
+
+Commit: `4579ee6`
+
+## Step 38: Sprachnachrichten werden erkannt
+App 322/322 Tests, keine Analyse-Funde. Text der Benachrichtigung, Längen und Uhrzeiten an drei echten Sprachnachrichten abgeglichen.
+
+**Nicht getestet:** ganzer Ablauf mit echter Stimme.
+
+Commit: `0970b99`
+
+## Step 39: Stimme nur mit Kopfhörer
+App 322/322 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echten Kopfhörern.

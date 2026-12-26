@@ -111,8 +111,8 @@ class TrainingPlugin extends MiniclawPlugin {
       'kg': double.parse(m[4]!.replaceAll(',', '.')),
       'reps': int.parse(m[3]!),
     });
-    return (
-      message: 'Training: $exercise, ${m[2]} mal ${m[3]} mit ${m[4]} Kilo',
+    return VoiceReply(
+      'Training: $exercise, ${m[2]} mal ${m[3]} mit ${m[4]} Kilo',
       undo: () => context.db.delete(setTable, where: 'id = ?', whereArgs: [id]),
     );
   }

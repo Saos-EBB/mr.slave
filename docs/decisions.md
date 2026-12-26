@@ -41,12 +41,36 @@
 - **Tailscale ohne root (`userspace-networking`):** Kein `sudo`, nichts global. Nachteil: Geräte im eigenen Tailnet erreichen auch andere Ports auf dem Laptop, die auf `127.0.0.1` lauschen. `--shields-up` sperrt auch `serve`, einschränken geht nur über die Zugriffsregeln im Tailscale-Konto.
 - **Kein eingebauter Startplan mehr:** Kevin will die App und die Module zuerst fertig haben und den Plan dann als JSON einspielen. "Alle löschen" ist ein Soft Delete, Verlauf und Trainingsdaten bleiben in der Datenbank.
 - **Anruf und WhatsApp nur vorbereiten:** Ein falsch verstandener Name soll niemanden anrufen oder anschreiben. Den letzten Tipp macht Kevin.
-- **WhatsApp lesen über die Benachrichtigungen:** Einen anderen Weg gibt es für Apps nicht. Gelesen wird nur auf Zuruf, gespeichert nichts. Der Text geht zum Vorlesen an den eigenen Laptop (Piper), sonst nirgends hin. Android gibt mit dem Zugriff technisch alle Benachrichtigungen frei, der Code filtert auf WhatsApp.
+- **WhatsApp lesen über die Benachrichtigungen:** Einen anderen Weg gibt es für Apps nicht. Vorgelesen wird nur auf Zuruf. Der Text geht zum Vorlesen an den eigenen Laptop (Piper), sonst nirgends hin. Android gibt mit dem Zugriff technisch alle Benachrichtigungen frei, der Code filtert auf WhatsApp.
 - **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
 - **Drei weitere Ziele für Sprache (KI, Harness):** Fragen beantwortet ein lokales Modell. Nur Aufträge ans Harness (Claude Code) gehen an Claude, und erst nach einem OK am Handy. Reihenfolge: Handy, KI, Harness.
-- **Musik läuft immer über SAOS YT.** "Spiel <Titel>" öffnet die App nur, sie nimmt von außen noch keinen Suchbegriff an. Pause und Weiter gehen als Medientaste an die App, die zuletzt gespielt hat.
+- **Musik läuft immer über SAOS YT.** "Spiel <Titel>" schickt den Suchbegriff über den Android-Standard `MEDIA_PLAY_FROM_SEARCH`. Pause und Weiter gehen als Medientaste an die App, die zuletzt gespielt hat.
 - **Bixby-Taste über das Systemprotokoll:** Samsung schickt die Taste fest an Bixby, auch wenn Bixby aus ist. Ein Tastenfilter in den Bedienungshilfen bekommt sie nie (ausprobiert). Bei deaktiviertem Bixby meldet Android jeden Druck im Systemprotokoll, darauf reagiert miniclaw. Dafür hat die App `READ_LOGS`, gesucht wird nur diese eine Zeile. Der Bedienungshilfen-Dienst hält das Mitlesen am Leben.
 - **Gemma 4 E4B (Q4, 5 GB) für Fragen:** Das vorhandene Gemma 26B braucht 14 GB und passt nicht neben die anderen Programme. Eigener Dienst statt `llama-router`, damit Fragen am Handy nicht das Modell von local-tile verdrängen. Nach 5 min ohne Frage wird der Speicher frei.
 - **Fragen bleiben am Laptop:** Der Voice-Server nimmt für `LLM_URL` nur 127.0.0.1 an.
 - **Fragen erkennt eine feste Regel am Satzanfang.** Das Fragezeichen zählt nicht, Whisper setzt es auch hinter Termine.
 - **Das README ist die docmode-Übersicht.** Eine `docs/overview.md` daneben stünde nur doppelt da.
+- **"./todo" nur von einer eingetragenen Person:** Sonst könnte jeder mit der Nummer auf die Liste schreiben. Verglichen wird der Name aus der Benachrichtigung, ohne Emojis. Selbst gewählte Namen ("~Name") und Gruppen zählen nicht. Von selbst gespeichert werden nur "./todo"-Nachrichten dieser Person.
+- **"./todo" legt nur an:** "Lösche Gym" wird ein Eintrag und kein Befehl. Eine nicht verstandene Zeit landet wörtlich bei heute, weil niemand ein Formular ausfüllen kann.
+- **"./todo" läuft über den Hintergrundweg von `home_widget`:** Der startet Dart schon für den Haken im Widget, so geht auch das durch `EntryActions`.
+- **Rufnamen nur für eine Person:** Bei allen anderen Kontakten reicht der gespeicherte Name. Ein Rufname geht vor einem gleich benannten Kontakt.
+- **Monat statt Woche:** Kevin will einen Kalender als Raster. Die Woche ist dort eine Zeile, eine eigene Wochenansicht wäre doppelt.
+- **Piper bleibt laufen:** Das Laden der Stimme kostet etwa eine Sekunde. Dafür belegt es dauerhaft etwa 370 MB RAM. Nach einem Absturz startet es beim nächsten Text neu.
+- **Synonyme als feste Liste, nicht über das Modell:** Sie wirken sofort, sind sichtbar und machen jedes Mal dasselbe. Eigene Wörter liegen in den App-Einstellungen, nicht in der Datenbank.
+- **Mit Tag oder Uhrzeit bleibt es meist ein Eintrag:** "Morgen Fotos löschen" löscht nichts.
+- **Sätze werden nur geteilt, wenn jeder Teil verstanden ist:** Ein zu langer Eintrag ist leichter zu reparieren als drei falsche.
+- **Zusammenfassen aus den Benachrichtigungen statt aus dem Postfach:** Das braucht kein Passwort und geht für alle Apps gleich. Dafür fehlen ganze und alte Mails.
+- **Originale stehen unter der Zusammenfassung:** Das kleine Modell machte im Test aus "5.1." den ersten Jänner und ließ eine Nachricht aus. Absender, die es unter "Unwichtig" erfindet, entfernt der Voice-Server.
+- **Nachrichten können nichts auslösen:** Das Modell liefert nur Text zurück, Anweisungen in einer Nachricht haben also keine Wirkung.
+- **Glossar nach Whisper statt als Hinweis davor:** Der Hinweis (`--prompt`) half beim Timer nicht und erfand bei Stille Wörter. Korrekturen danach wirken sofort und immer gleich.
+- **Das Glossar lernt nur auf Tipp:** Ein Verhörer lässt sich nicht sicher von einem neuen Wort unterscheiden.
+- **Module kennen einander nicht:** Was mehrere brauchen, liegt in `lib/kernel/device/`. Die Schlüssel der Synonyme heißen weiter `phone.*`, sonst gingen eigene Wörter verloren.
+- **Nachrichten bleiben 24 Stunden im privaten Speicher der App:** Beim Öffnen von WhatsApp verschwinden die Benachrichtigungen, dann gab es nichts mehr zu lesen. Höchstens 200 Stück, nicht im Datenbank-Export.
+- **Aufträge in eigener Arbeitskopie statt im Projekt:** In vielen Projekten liegt Unfertiges. So fasst Claude das nie an, sieht es aber auch nicht.
+- **Berechtigungsmodus `auto`, was nachfragen würde, ist verboten:** Mit `acceptEdits` könnte Claude keine Tests starten. Pushen ist zusätzlich gesperrt.
+- **Wer das Token hat, kann Claude am Laptop starten:** Das OK fragt nur die App ab. Deshalb bleibt der Server auf Tailscale beschränkt.
+- **Nach einem Neustart läuft kein Auftrag von selbst weiter:** Er gilt als gescheitert und braucht ein neues OK.
+- **Das Handy fragt alle 15 Sekunden nach, statt einen Push-Dienst zu nutzen:** Push ginge über fremde Server. Dafür kommt keine Meldung, solange die App weggewischt ist.
+- **Zuordnung über Länge und Uhrzeit:** Die Datei nennt keinen Absender, die Benachrichtigung keine Datei. Eigene Aufnahmen liegen im selben Ordner, die Länge hält sie auseinander.
+- **Rechte erst, wenn etwas sie braucht:** Kevin erlaubt miniclaw, alles am Handy zu lesen. Dazu kommt trotzdem nur "Speicher".
+- **Mails im Bericht ohne KI:** Absender und Betreff stehen direkt da, so kann nichts erfunden sein. Die KI fasst nur Chats zusammen und sucht Aufgaben.

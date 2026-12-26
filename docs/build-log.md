@@ -1,5 +1,85 @@
 # Build-Log
 
+## Step 39: Stimme nur mit Kopfhörer
+- Was: Dritte Stufe neben An und Aus, in den Einstellungen und per Sprache. Kopfhörer weg stoppt das Vorlesen. Nicht Vorgelesenes bleibt stehen.
+- Nicht gebaut: Zeiten ("nachts aus"), eigene Liste erlaubter Bluetooth-Geräte.
+
+## Step 38: Sprachnachrichten werden erkannt
+- Was: WhatsApp nennt sie "🎤 Hat eine Sprachnachricht gesendet (0:04)", das wird jetzt erkannt. Von gleich langen Dateien gilt die zeitlich nächste.
+- Nicht gebaut: —
+
+## Step 37: Bericht nur über Sprachnachrichten
+- Was: "Mach mir einen Bericht über die Sprachnachrichten". Geht genauso mit Mails, Chats oder einer Person.
+- Nicht gebaut: —
+
+## Step 36: Bericht
+- Was: Modul `report`. Auf Zuruf Termine, Aufgaben aus Nachrichten, neue Chats, neue Mails und Aufträge an Claude, vorgelesen und als Seite. Jedes Modul liefert seinen Teil selbst.
+- Nicht gebaut: Bericht zu einer festen Uhrzeit, Aufgaben daraus mit einem Tipp eintragen.
+
+## Step 35: Sprachnachrichten
+- Was: Sprachnachrichten von WhatsApp werden am Laptop zu Text, beim Vorlesen und beim Zusammenfassen. Braucht das Recht "Speicher".
+- Nicht gebaut: Telegram, Originalton abspielen, Texte über einen Neustart der App hinaus merken.
+
+## Step 34: Modul Claude
+- Was: Aufträge einsprechen, prüfen, Projekt wählen, starten, anhalten. Eigener Tab, Meldung am Handy, wenn einer fertig ist. Verhörer wie "Klaude" und "Cloud" sind ausgebessert.
+- Nicht gebaut: Weiterreden mit Claude, Änderungen am Handy ansehen, Meldung bei weggewischter App.
+
+## Step 33: Aufträge an Claude Code am Laptop
+- Was: Der Voice-Server nimmt Aufträge für Projekte aus einem Ordner an und führt sie nacheinander aus. Jeder läuft in einer eigenen Arbeitskopie auf einem eigenen Zweig (`miniclaw/<Nummer>`), pushen ist gesperrt, nach einer Stunde ist Schluss.
+- Nicht gebaut: mehrere gleichzeitig, Rückfragen von Claude, Zweige automatisch zusammenführen oder aufräumen.
+
+## Step 32: Nachrichten lesen, auch wenn die Benachrichtigung weg ist
+- Was: miniclaw merkt sich Chats, SMS und Mails 24 Stunden lang, nur am Handy. Neu verstanden: "Nachrichten lesen", "Was hat Mama geschrieben?", "Lies die letzte Nachricht vor", "Lies meine Mails vor". Ist nichts neu, kommen die letzten drei.
+- Nicht gebaut: Dauer einstellbar, Nachrichten von vor der Installation.
+
+## Step 31: Handy-Plugin in Module getrennt
+- Was: Aus "Handy" wurden "Handy" (anrufen, öffnen, suchen, Wecker, Timer), "Musik" und "Nachrichten" (WhatsApp, Zusammenfassen). Jedes lässt sich einzeln abschalten. Die Verbindung zu Android und die Kontaktsuche liegen gemeinsam im Kernel.
+- Nicht gebaut: "./todo" und Rufnamen als Modul (beide hängen am Kernel).
+
+## Step 30: Glossar für Verhörer
+- Was: "Falsch verstanden" nach dem Sprechen oder im Formular. Du schreibst, was du gemeint hast. miniclaw nimmt das Falsche zurück, führt das Richtige aus und bessert den Verhörer beim nächsten Mal selbst aus. Eigenes Modul, Liste zum Löschen in den Einstellungen.
+- Nicht gebaut: Einträge von Hand anlegen, automatisch lernen ohne Tipp, Whisper mit der eigenen Stimme nachtrainieren.
+
+## Step 29: Chats und Mails zusammenfassen
+- Was: "Was hab ich verpasst?" oder "Fass meine Mails zusammen" fasst neue Nachrichten aus WhatsApp, Telegram, SMS und Gmail zusammen. Wichtiges zuerst, von Werbung nur die Absender. Nach App und Person filterbar. Darunter stehen die Originale. Das Modell läuft am eigenen Laptop.
+- Nicht gebaut: Zugang zum Mail-Postfach (ganze Mails, alte Mails), Verlauf alter Chats, automatische Zusammenfassung, Antworten.
+
+## Step 28: Mehrere Aufgaben in einem Satz
+- Was: "Ruf Mama an und morgen um 8 Zahnarzt" macht beides, mit einer Meldung und einem Rückgängig. Der Tag gilt für die folgenden Teile weiter. Geteilt wird nur, wenn jeder Teil für sich verstanden wird, sonst bleibt der Satz ganz.
+- Nicht gebaut: Rückfrage vor dem Ausführen, warten bis ein Anruf vorbei ist.
+
+## Step 27: Synonyme
+- Was: Jeder Befehl hat eine Liste anderer Sätze ("Klingel Mama an", "Merk dir ...", "Mucke an"). Einstellungen, "Befehle und Synonyme" zeigt sie alle und nimmt eigene dazu. Füllwörter am Anfang ("Hey", "Kannst du mal", "Ich muss") stören nicht. "Merk dir Milch kaufen" landet ohne Tag bei heute.
+- Nicht gebaut: eingebaute Sätze ausblenden, Befehle durch das Modell erraten lassen.
+
+## Step 26: Stimme schneller und abschaltbar
+- Was: Piper bleibt am Laptop laufen. Ein kurzer Satz ist nach 0,5 s fertig statt nach 1,6 s, ein langer nach 2,1 s statt 3,7 s. "Stimme aus" und "Stimme an", auch in den Einstellungen. "Lies WhatsApp vor" und "Heute vorlesen" sprechen immer.
+- Nicht gebaut: Stimme direkt am Handy, lange Texte satzweise abspielen.
+
+## Step 25: Kalender als Monatsraster
+- Was: Der Tab "Kalender" ersetzt "Woche". Punkte zeigen, was eingetragen (blau) und erledigt (grün) ist. Ein Tipp auf den Tag zeigt darunter seine Einträge, "+" trägt an diesem Tag ein.
+- Nicht gebaut: Wischen zwischen Monaten, eigenes Wochenraster, Titel im Raster (bei Schriftgröße 15 passen nur etwa sechs Zeichen).
+
+## Step 24: Anrufen verstehen
+- Was: Whisper schreibt "ruft meine Frau an", das ging ins Formular. Jetzt gehen auch "ruft", "Ruf mal ... an", "Schatz anrufen", "Kannst du ... anrufen" und "Anruf bei ...". Mit Zeitangabe bleibt es ein Eintrag.
+- Nicht gebaut: direkt wählen ohne Tipp auf Grün.
+
+## Step 23: Rufnamen für den Partner
+- Was: Der Kontakt darf "<3" heißen, gesprochen gelten "Schatz", "Schatzi", "Frau" und "die Hübsche", auch als "meine Frau" oder "der Hübschen". Vorgelesen wird der erste Rufname. Einstellungen, "Partner".
+- Nicht gebaut: Rufnamen für andere Kontakte.
+
+## Step 22: Liste per WhatsApp
+- Was: Schreibt die Person aus den Einstellungen "./todo Milch kaufen", steht es sofort auf der Liste, auch wenn die App zu ist. Tag und Uhrzeit werden wie bei der Sprache verstanden, sonst gilt heute.
+- Nicht gebaut: Antwort an die Person, mehrere Personen, Gruppen, Abhaken oder Löschen per WhatsApp.
+
+## Step 21: Timer verstehen
+- Was: Whisper macht aus "Timer" oft "Teile", "Keime" oder "Keine". Steht nur so ein Wort mit einer Dauer im Satz, startet der Timer. Neu: "5 min", "halbe Stunde", "1 Stunde 30 Minuten", nur "5 Minuten".
+- Nicht gebaut: Wort-Hinweis an Whisper (`--prompt`). Er half nicht und erfand bei Stille Wörter.
+
+## Step 20: "Spiel <Titel>"
+- Was: "Spiel Rammstein Sonne" sucht in SAOS YT und spielt den ersten Treffer. Braucht SAOS YT mit `MEDIA_PLAY_FROM_SEARCH` (Branch `feat/play-from-search`).
+- Nicht gebaut: Auswahl zwischen mehreren Treffern, Interpret und Titel getrennt.
+
 ## Step 19: README als Übersicht
 - Was: README passt auf zwei Bildschirmseiten und verlinkt auf die Details. Anleitungen stehen unverändert in `einrichtung.md` und `bedienung.md`.
 - Nicht gebaut: eigene `overview.md` (wäre doppelt), Screenshots.

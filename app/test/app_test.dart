@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miniclaw/kernel/actions.dart';
@@ -8,14 +9,19 @@ import 'package:miniclaw/kernel/day.dart';
 import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/plan_import.dart';
+import 'package:miniclaw/kernel/partner.dart';
 import 'package:miniclaw/kernel/ui/app.dart';
 import 'package:miniclaw/kernel/voice/audio.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/kernel/voice/voice_controller.dart';
+import 'package:miniclaw/plugins/glossary/glossary.dart';
+import 'package:miniclaw/plugins/glossary/glossary_plugin.dart';
 import 'package:miniclaw/plugins/training/training_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _SilentAudio extends Audio {
+  @override
+  Future<bool> hasHeadphones() async => false;
   @override
   Future<void> stop() async {}
 }
@@ -61,7 +67,10 @@ void main() {
       await actions.importPlan(
         parsePlan(File('../seed/seed.json').readAsStringSync()),
       );
-      plugins = await PluginHost.start(db, actions, [TrainingPlugin()]);
+      plugins = await PluginHost.start(db, actions, [
+        TrainingPlugin(),
+        GlossaryPlugin(Glossary()),
+      ]);
       voice = VoiceController(
         VoiceCommands(actions, plugins),
         audio: _SilentAudio(),
@@ -73,6 +82,7 @@ void main() {
         actions: actions,
         plugins: plugins,
         voice: voice,
+        partner: Partner(),
         onExport: () async => true,
         onAddWidget: () {},
         onOpenPlan: () async => planFile,
@@ -164,14 +174,43 @@ void main() {
     expect(await on(tester, tuesday.addDays(7)), hasLength(6));
   });
 
-  testWidgets('Woche beginnt am Montag und lässt sich blättern', (
+  testWidgets('Kalender: Monat blättern, Tag antippen, dort eintragen', (
     tester,
   ) async {
     await start(tester);
-    await tap(tester, find.text('Woche'));
-    expect(find.text('Montag, 4.1.'), findsOneWidget);
-    await tap(tester, find.byTooltip('Nächste Woche'));
-    expect(find.text('Montag, 11.1.'), findsOneWidget);
+    Finder cell(String iso) => find.byKey(ValueKey(iso));
+    await tap(tester, find.text('Kalender'));
+    expect(find.text('Jänner 2027'), findsOneWidget);
+    // Volle Wochen: 28.12. bis 31.1.
+    expect(cell('2026-12-28'), findsOneWidget);
+    expect(cell('2026-12-27'), findsNothing);
+    expect(cell('2027-01-31'), findsOneWidget);
+    expect(cell('2027-02-01'), findsNothing);
+    expect(find.text('Dienstag, 5.1.'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Dienstag, 5.1., 6 eingetragen'),
+      findsOneWidget,
+    );
+
+    await tap(tester, find.byTooltip('Nächster Monat'));
+    expect(find.text('Februar 2027'), findsOneWidget);
+    expect(find.text('Montag, 1.2.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Voriger Monat'));
+    expect(find.text('Dienstag, 5.1.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Voriger Monat'));
+    expect(find.text('Dezember 2026'), findsOneWidget);
+
+    await tap(tester, cell('2026-12-30'));
+    expect(find.text('Mittwoch, 30.12.'), findsOneWidget);
+    final before = (await on(tester, Day(2026, 12, 30))).length;
+    await tap(tester, find.byTooltip('Neuer Eintrag'));
+    await tester.enterText(find.byType(TextField).first, 'Zahnarzt');
+    await tap(tester, find.text('Speichern'));
+    expect(await on(tester, Day(2026, 12, 30)), hasLength(before + 1));
+    expect(
+      find.bySemanticsLabel('Mittwoch, 30.12., ${before + 1} eingetragen'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Uhrzeit eintippen, auch bei kleiner Systemschrift', (
@@ -228,7 +267,7 @@ void main() {
   ) async {
     await start(tester);
     await tap(tester, find.bySemanticsLabel('Einstellungen'));
-    await tap(tester, find.text('Aus'));
+    await tap(tester, find.text('Aus').first);
     expect(find.text('Training'), findsOneWidget);
 
     await tap(tester, find.text('Heute'));
@@ -248,7 +287,7 @@ void main() {
 
   testWidgets('Nicht verstandene Sprache landet im Formular', (tester) async {
     await start(tester);
-    voice.onOutcome!(const VoiceUnclear('halb neun irgendwas'));
+    voice.onOutcome!(const VoiceUnclear('halb neun irgendwas'), null);
     await settle(tester);
     expect(find.text('Neuer Eintrag'), findsOneWidget);
     expect(find.text('halb neun irgendwas'), findsOneWidget);
@@ -257,12 +296,128 @@ void main() {
   testWidgets('Antwort der KI bleibt stehen, bis sie zu ist', (tester) async {
     await start(tester);
     // Länger als der Bildschirm, darf nicht überlaufen.
-    voice.onOutcome!(VoiceAnswer('Wie hoch?', 'Sehr hoch. ' * 200));
+    voice.onOutcome!(VoiceAnswer('Wie hoch?', 'Sehr hoch. ' * 200), null);
     await settle(tester);
     await tester.pump(const Duration(seconds: 30));
     expect(find.textContaining('Wie hoch?'), findsOneWidget);
     await tap(tester, find.text('Schließen'));
     expect(find.textContaining('Wie hoch?'), findsNothing);
+  });
+
+  testWidgets('Person für ./todo speichern', (tester) async {
+    final saved = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('home_widget'), (
+      call,
+    ) async {
+      saved.add((call.arguments as Map)['data']);
+      return true;
+    });
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('miniclaw/phone'),
+      (call) async => call.method == 'allowNotifications',
+    );
+    await start(tester);
+    await tap(tester, find.bySemanticsLabel('Einstellungen'));
+    await tester.dragUntilVisible(
+      find.text('Person speichern'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Name wie in den Kontakten'),
+      ' Anna ',
+    );
+    await tap(tester, find.text('Person speichern'));
+    expect(saved, ['Anna', 'Schatz, Schatzi, Frau, die Hübsche']);
+    expect(find.text('Anna darf auf deine Liste schreiben'), findsOneWidget);
+  });
+
+  testWidgets('Eigenes Synonym speichern', (tester) async {
+    final saved = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('home_widget'),
+      (call) async {
+        saved.add((call.arguments as Map)['data']);
+        return true;
+      },
+    );
+    await start(tester);
+    await tap(tester, find.bySemanticsLabel('Einstellungen'));
+    await tap(tester, find.text('Befehle und Synonyme'));
+    final field = find.widgetWithText(TextField, 'Eigene: Abhaken');
+    await tester.dragUntilVisible(
+      field,
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.enterText(field, 'zack ... weg');
+    await tap(tester, find.text('Speichern'));
+    expect(saved, ['{"complete":"zack ... weg"}']);
+    final outcome = await tester.runAsync(
+      () => voice.commands.run('Zack Gym weg', tuesday.at('10:00')),
+    );
+    expect((outcome! as VoiceDone).message, 'Erledigt: Gym');
+  });
+
+  group('Falsch verstanden', () {
+    final saved = <Object?>[];
+
+    Future<void> hear(WidgetTester tester, String heard) async {
+      saved.clear();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('home_widget'),
+        (call) async {
+          saved.add((call.arguments as Map)['data']);
+          return true;
+        },
+      );
+      await start(tester);
+      final outcome = await tester.runAsync(
+        () => voice.commands.run(heard, tuesday.at('10:00')),
+      );
+      voice.onOutcome!(outcome!, heard);
+      await settle(tester);
+    }
+
+    testWidgets('Rückgängig, merken, richtig ausführen', (tester) async {
+      await hear(tester, 'Merk dir Mühl raus');
+      expect(find.textContaining('Eingetragen: Mühl raus'), findsOneWidget);
+      await tap(tester, find.text('Falsch verstanden'));
+      await tester.enterText(find.byType(TextField), 'Merk dir Müll raus');
+      await settle(tester);
+      expect(find.text('Immer: „Mühl“ heißt „Müll“'), findsOneWidget);
+      await tap(tester, find.text('Merken und ausführen'));
+      expect(saved, ['[{"heard":"Mühl","meant":"Müll","whole":false}]']);
+      expect(voice.commands.correct('Mühl erledigt'), 'Müll erledigt');
+      // Die App nimmt beim Ausführen den echten Tag, nicht den aus dem Test.
+      final titles = await tester.runAsync(
+        () => db.query('entry', columns: ['title'], where: "source = 'voice'"),
+      );
+      expect([for (final row in titles!) row['title']], ['Müll raus']);
+    });
+
+    testWidgets('auch aus dem Formular, dann in der Liste löschen', (
+      tester,
+    ) async {
+      await hear(tester, 'Haa gym ab irgendwas');
+      expect(find.text('Neuer Eintrag'), findsOneWidget);
+      await tap(tester, find.text('Falsch verstanden'));
+      await tap(tester, find.text('Merken und ausführen'));
+      expect(find.text('Schreib, was du gemeint hast'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Merk dir Milch kaufen');
+      await settle(tester);
+      await tap(tester, find.text('Nur für diesen Satz'));
+      await tap(tester, find.text('Merken und ausführen'));
+      expect(find.textContaining('Eingetragen: Milch kaufen'), findsOneWidget);
+
+      await tap(tester, find.bySemanticsLabel('Einstellungen'));
+      await tap(tester, find.text('Glossar öffnen'));
+      expect(find.textContaining('(ganzer Satz)'), findsOneWidget);
+      await tap(tester, find.byIcon(Icons.delete_outline));
+      expect(find.textContaining('(ganzer Satz)'), findsNothing);
+      expect(saved.last, '[]');
+    });
   });
 
   testWidgets('Export meldet das Ergebnis', (tester) async {

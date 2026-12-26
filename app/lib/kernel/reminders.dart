@@ -12,15 +12,17 @@ import 'database.dart';
 import 'day.dart';
 import 'home_screen.dart';
 import 'reminder_plan.dart';
+import 'todo_inbox.dart';
 
 const _doneAction = 'done';
 const _snoozeAction = 'snooze';
 const _snoozeTime = Duration(minutes: 10);
+const _channel = 'reminders';
 const _reloadPort = 'miniclaw/reload';
 
 const _details = NotificationDetails(
   android: AndroidNotificationDetails(
-    'reminders',
+    _channel,
     'Erinnerungen',
     importance: Importance.max,
     priority: Priority.high,
@@ -47,7 +49,7 @@ class Reminders {
     final port = ReceivePort()..listen((_) => actions.reload());
     IsolateNameServer.removePortNameMapping(_reloadPort);
     IsolateNameServer.registerPortWithName(port.sendPort, _reloadPort);
-    await HomeWidget.registerInteractivityCallback(onWidgetDone);
+    await HomeWidget.registerInteractivityCallback(onBackgroundUri);
     return _create(actions);
   }
 
@@ -85,6 +87,8 @@ class Reminders {
     final (:cancel, :schedule) = reconcile(plan, pending);
     for (final active in await _plugin.getActiveNotifications()) {
       final id = active.id;
+      // Meldungen der Module bleiben stehen.
+      if (active.channelId != _channel) continue;
       if (id != null && !plan.openIds.contains(id)) cancel.add(id);
     }
     for (final id in cancel) {
@@ -125,11 +129,21 @@ Future<void> onReminderAction(NotificationResponse response) =>
       }
     });
 
-/// Haken im Widget.
+/// Haken im Widget oder "./todo" aus WhatsApp.
 @pragma('vm:entry-point')
-Future<void> onWidgetDone(Uri? uri) => _inBackground((actions, _) async {
-  final {'entry': id, 'day': day} = uri!.queryParameters;
-  await actions.completeEntry(id, Day.parse(day), source: 'tipp');
+Future<void> onBackgroundUri(Uri? uri) => _inBackground((actions, _) async {
+  switch (uri!) {
+    case Uri(
+      host: 'done',
+      queryParameters: {'entry': final id, 'day': final day},
+    ):
+      await actions.completeEntry(id, Day.parse(day), source: 'tipp');
+    case Uri(host: 'todo', queryParameters: {'text': final text}):
+      await actions.createEntry(
+        parseTodo(text, tz.TZDateTime.now(vienna)),
+        source: todoSource,
+      );
+  }
 });
 
 /// Android startet für Knöpfe außerhalb der App einen eigenen Isolate, auch

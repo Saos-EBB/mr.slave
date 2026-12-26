@@ -26,13 +26,14 @@ class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
   Future<void> check() => _send('GET', 'health', const Duration(seconds: 8));
 
   @override
-  Future<String> transcribe(Uint8List wav) async {
+  Future<String> transcribe(Uint8List audio) async {
     final body = await _send(
       'POST',
       'stt',
       const Duration(seconds: 70),
-      body: wav,
-      type: ContentType('audio', 'wav'),
+      body: audio,
+      // Der Server erkennt WAV und Ogg am Inhalt.
+      type: ContentType.binary,
     );
     final json = jsonDecode(utf8.decode(body)) as Map<String, Object?>;
     return json['text']! as String;
@@ -48,17 +49,47 @@ class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
   );
 
   @override
-  Future<String> ask(String question, {required String context}) async {
+  Future<String> ask(String question, {required String context}) async =>
+      (await _askModel('ask', {'text': question, 'context': context}))['text']!
+          as String;
+
+  @override
+  Future<String> summarize(String messages) async =>
+      (await _askModel('summary', {'text': messages}))['text']! as String;
+
+  @override
+  Future<List<String>> findTasks(String messages) async =>
+      ((await _askModel('tasks', {'text': messages}))['tasks']! as List).cast();
+
+  Future<Map<String, Object?>> _askModel(
+    String path,
+    Map<String, String> request,
+  ) async {
     // Nach einer Pause lädt der Laptop zuerst das Modell.
     final body = await _send(
       'POST',
-      'ask',
+      path,
       const Duration(seconds: 110),
-      body: utf8.encode(jsonEncode({'text': question, 'context': context})),
+      body: utf8.encode(jsonEncode(request)),
       type: ContentType.json,
     );
-    final json = jsonDecode(utf8.decode(body)) as Map<String, Object?>;
-    return json['text']! as String;
+    return jsonDecode(utf8.decode(body)) as Map<String, Object?>;
+  }
+
+  /// Für Module, die am Laptop mehr brauchen als Sprache.
+  Future<Map<String, Object?>> send(
+    String method,
+    String path, [
+    Map<String, Object?>? body,
+  ]) async {
+    final answer = await _send(
+      method,
+      path,
+      const Duration(seconds: 20),
+      body: body == null ? null : utf8.encode(jsonEncode(body)),
+      type: ContentType.json,
+    );
+    return jsonDecode(utf8.decode(answer)) as Map<String, Object?>;
   }
 
   void close() => _client.close(force: true);

@@ -1,7 +1,7 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart';
 import 'package:record/record.dart';
 
 import 'voice.dart';
@@ -10,6 +10,16 @@ import 'voice.dart';
 class Audio {
   late final _recorder = AudioRecorder();
   late final _player = AudioPlayer();
+
+  static const _headphones = MethodChannel('miniclaw/headphones');
+
+  /// Kopfhörer mit Kabel, USB oder Bluetooth.
+  Future<bool> hasHeadphones() async =>
+      await _headphones.invokeMethod<bool>('connected') ?? false;
+
+  /// Meldet, wenn die Kopfhörer wegkommen.
+  void onUnplugged(void Function() stop) =>
+      _headphones.setMethodCallHandler((_) async => stop());
 
   Future<void> startRecording() async {
     if (!await _recorder.hasPermission()) {

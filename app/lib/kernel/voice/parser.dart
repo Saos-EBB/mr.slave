@@ -48,9 +48,19 @@ VoiceCommand? parseCommand(String text, tz.TZDateTime now) {
   if (_deletePattern.firstMatch(spoken) case final m?) {
     return DeleteCommand(_name(m[1]!));
   }
-  final entry = _Sentence(spoken, now).toEntry();
+  if (_createPattern.firstMatch(spoken) case final m?) {
+    final today = Entry(title: 'heute', date: Day.fromDate(now));
+    final entry = parseEntry(m[1]!, now, like: today);
+    return entry == null ? null : CreateCommand(entry);
+  }
+  final entry = parseEntry(spoken, now);
   return entry == null ? null : CreateCommand(entry);
 }
+
+/// Nur neue Einträge, `null` wie bei [parseCommand]. Fehlt der Tag, gilt der
+/// von [like].
+Entry? parseEntry(String text, tz.TZDateTime now, {Entry? like}) =>
+    _Sentence(cleanSpoken(text), now).toEntry(like);
 
 /// Die Frage für die KI, oder `null`. Ein Fragezeichen allein reicht nicht,
 /// Whisper setzt es auch hinter "Zahnarzt morgen um 8".
@@ -151,10 +161,50 @@ const _slots = {
 
 final _weekday = _weekdays.keys.join('|');
 final _month = _months.keys.join('|');
+
+/// Monatsnamen, für Punkte wie in "3. Jänner".
+final monthPattern = _month;
 final _slot = _slots.keys.join('|');
 
 /// Zahl als Ziffern oder Wort, für [parseNumber].
 final numberPattern = '\\d{1,3}|${_numbers.keys.join('|')}';
+
+const _wholeDurations = {
+  'viertelstunde': 15,
+  'halbe stunde': 30,
+  'dreiviertelstunde': 45,
+  'eineinhalb stunden': 90,
+  'anderthalb stunden': 90,
+};
+
+final _durationPart =
+    '(?:eine )?(?:${_wholeDurations.keys.join('|')})'
+    '|(?:$numberPattern) ?(?:sekunden?|sek|minuten?|min|stunden?|std)';
+
+/// Dauer wie "1 Stunde 30 Minuten", für [parseDuration].
+final durationPattern =
+    '(?:$_durationPart)(?:,? (?:und )?(?:$_durationPart))*(?![\\wäöüß])';
+
+/// [text] muss auf [durationPattern] passen.
+Duration parseDuration(String text) {
+  var total = Duration.zero;
+  for (final m in RegExp(
+    '(${_wholeDurations.keys.join('|')})|($numberPattern) ?(sek|min|st)',
+    caseSensitive: false,
+  ).allMatches(text)) {
+    if (m[1] case final whole?) {
+      total += Duration(minutes: _wholeDurations[whole.toLowerCase()]!);
+      continue;
+    }
+    final amount = parseNumber(m[2]!);
+    total += switch (m[3]!.toLowerCase()) {
+      'sek' => Duration(seconds: amount),
+      'min' => Duration(minutes: amount),
+      _ => Duration(hours: amount),
+    };
+  }
+  return total;
+}
 
 /// Ganze Wörter. `\b` kennt keine Umlaute.
 RegExp _words(String pattern) =>
@@ -172,6 +222,7 @@ final _deletePattern = RegExp(
   r'^(?:lösche?|streiche?) (.+)$',
   caseSensitive: false,
 );
+final _createPattern = RegExp(r'^eintrag[,:]? (.+)$', caseSensitive: false);
 final _remindPattern = _words(
   '^(?:bitte )?erinner[en]? mich(?: bitte)?(?: daran)?'
   '|^(?:(?:neue|eine) )?erinnerung(?: für)?',
@@ -213,9 +264,10 @@ class _Sentence {
   String _rest;
   final tz.TZDateTime _now;
 
-  Entry? toEntry() {
+  Entry? toEntry(Entry? like) {
     final today = Day.fromDate(_now);
-    final remind = _take(_remindPattern) != null;
+    // "Erinner mich um 8 an den Müll und um 10 an die Wäsche".
+    final remind = _take(_remindPattern) != null || like?.remindMin != null;
 
     if (_take(_inPattern) case final m?) {
       final amount = parseNumber(m[1]!);
@@ -241,8 +293,14 @@ class _Sentence {
     var (:date, :time, :slot) = when;
 
     if (date == null && weekdays.isEmpty) {
-      if (time == null && slot == null) return null;
-      date = today;
+      if (like != null) {
+        date = like.date;
+        weekdays = like.weekdays;
+      } else if (time == null && slot == null) {
+        return null;
+      } else {
+        date = today;
+      }
     }
     if (date != null && time != null && !date.at(time).isAfter(_now)) {
       return null;

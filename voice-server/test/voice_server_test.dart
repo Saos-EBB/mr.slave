@@ -19,9 +19,9 @@ void main() {
       token: 'geheim',
       stt: testStt,
       tts: (text) async => text == 'kaputt' ? throw StateError('x') : wav,
-      llm: (question, context) async => question == 'aus'
+      llm: (instructions, text) async => text == 'aus'
           ? throw const LlmUnavailable('x')
-          : '$question|$context',
+          : '$text|${instructions.split('\n').last}',
     ).start(0);
   });
   tearDown(() => server.close(force: true));
@@ -62,6 +62,20 @@ void main() {
     expect((await send('POST', '/stt', body: [1, 2, 3])).$1, 400);
   });
 
+  test('stt: Sprachnachricht als Ogg Opus', () async {
+    final result = await Process.run('ffmpeg', [
+      ...['-v', 'error', '-f', 'lavfi', '-i', 'sine=duration=1'],
+      ...['-c:a', 'libopus', '-f', 'ogg', 'pipe:1'],
+    ], stdoutEncoding: null);
+    final ogg = result.stdout as List<int>;
+    final (status, body) = await send('POST', '/stt', body: ogg);
+    expect(status, 200);
+    expect(jsonDecode(utf8.decode(body)), {
+      'text': 'morgen um 8 Müll rausbringen',
+    });
+    expect((await send('POST', '/stt', body: [...ogg.take(60)])).$1, 500);
+  });
+
   test('tts: Text rein, WAV raus', () async {
     final (status, body) = await send(
       'POST',
@@ -95,6 +109,56 @@ void main() {
     expect((await ask('{"text":"aus"}')).$1, 503);
   });
 
+  test('summary: Nachrichten rein, Zusammenfassung raus', () async {
+    final (status, body) = await send(
+      'POST',
+      '/summary',
+      body: utf8.encode('{"text":"Mama: Hallo"}'),
+    );
+    expect(status, 200);
+    expect(
+      (jsonDecode(utf8.decode(body)) as Map)['text'],
+      'Mama: Hallo|${summaryInstructions.split('\n').last}',
+    );
+    expect((await send('POST', '/summary')).$1, 400);
+  });
+
+  test('summary: erfundene Absender fallen weg', () {
+    const messages = 'Gmail, Zalando: Rabatt\nWhatsApp, Mama: Hallo';
+    String clean(String summary) => dropUnknownSenders(summary, messages);
+    expect(
+      clean('Mama grüßt. Unwichtig: Zalando, LinkedIn.'),
+      'Mama grüßt. Unwichtig: Zalando.',
+    );
+    expect(clean('Mama grüßt. Unwichtig: keine.'), 'Mama grüßt.');
+    expect(clean('Mama grüßt.'), 'Mama grüßt.');
+  });
+
+  test(
+    'tasks: eine Zeile pro Aufgabe, erfundene Absender fallen weg',
+    () async {
+      const messages =
+          'WhatsApp 26.12. 14:05, Anna: Hol bitte um 17:30 Milch\n'
+          'Mail 26.12. 14:06, Wien Energie: Rechnung';
+      expect(
+        parseTasks(
+          '- Anna: um 17:30 Milch holen\nOma: anrufen\n\n'
+          '2. Wien Energie: Rechnung zahlen\nkeine',
+          messages,
+        ),
+        ['Anna: um 17:30 Milch holen', 'Wien Energie: Rechnung zahlen'],
+      );
+      expect(parseTasks('keine', messages), isEmpty);
+      final (status, body) = await send(
+        'POST',
+        '/tasks',
+        body: utf8.encode('{"text":"Mama: Hallo"}'),
+      );
+      expect(status, 200);
+      expect((jsonDecode(utf8.decode(body)) as Map)['tasks'], isList);
+    },
+  );
+
   test('localLlm: nur dieser Rechner, Antwort ohne Markdown', () async {
     expect(
       () => localLlm(Uri.parse('http://10.0.0.2:1')),
@@ -125,13 +189,13 @@ void main() {
       await request.response.close();
     });
     final llm = localLlm(Uri.parse('http://127.0.0.1:${fake.port}'));
-    expect(await llm('Welche Farbe?', 'Heute ist Freitag.'), 'Grün und blau.');
+    expect(await llm('Heute ist Freitag.', 'Welche Farbe?'), 'Grün und blau.');
     final messages = sent['messages']! as List;
-    expect(messages.first['content'], endsWith('Heute ist Freitag.'));
+    expect(messages.first['content'], 'Heute ist Freitag.');
     expect(messages.last, {'role': 'user', 'content': 'Welche Farbe?'});
 
     await fake.close(force: true);
-    await expectLater(llm('x', ''), throwsA(isA<LlmUnavailable>()));
+    await expectLater(llm('', 'x'), throwsA(isA<LlmUnavailable>()));
   });
 
   test('Config: fehlende Dateien nur im Test-Modus erlaubt', () {
@@ -154,5 +218,35 @@ void main() {
       whisper(binary: '/bin/false', model: 'x')(wav),
       throwsA(isA<ProcessException>()),
     );
+  });
+
+  test('Piper läuft weiter und startet nach einem Absturz neu', () async {
+    final dir = await Directory.systemTemp.createTemp('piper-test-');
+    addTearDown(() => dir.delete(recursive: true));
+    // Schreibt seine Prozessnummer statt Ton, "kaputt" beendet ihn.
+    final fake = File('${dir.path}/piper');
+    await fake.writeAsString(r'''
+#!/bin/bash
+while read -r line; do
+  [ "$line" = kaputt ] && exit 1
+  n=$((n + 1))
+  printf '%s %s' "$$" "$line" > "$4/$n.wav"
+  echo "INFO:x:Wrote $4/$n.wav" >&2
+done
+''');
+    await Process.run('chmod', ['+x', fake.path]);
+    final tts = piper(binary: fake.path, voice: 'x');
+    Future<(String, String)> speak(String text) async {
+      final [pid, said] = utf8.decode(await tts(text)).split(' ');
+      return (pid, said);
+    }
+
+    final both = await Future.wait([speak('eins'), speak('zwei')]);
+    expect([for (final (_, said) in both) said], ['eins', 'zwei']);
+    expect(both.first.$1, both.last.$1);
+    await expectLater(tts('kaputt'), throwsA(isA<ProcessException>()));
+    final (pid, said) = await speak('drei');
+    expect(said, 'drei');
+    expect(pid, isNot(both.first.$1));
   });
 }
