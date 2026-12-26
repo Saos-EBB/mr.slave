@@ -19,6 +19,11 @@ class PhonePlugin extends MiniclawPlugin {
   static const _browser = 'com.brave.browser';
   static const _saosYt = 'dev.saos.yt';
 
+  /// Was Whisper aus "Timer" macht. Zählt nur, wenn sonst nichts im Satz steht.
+  static const _misheardTimer =
+      'teimer?|taimer?|teimen?|time[nrs]?|timing|teilen?|teiler|keimen?|keine|'
+      'keiner|theme|thema|team|daimler|tamer';
+
   /// Etwa eine Minute Vorlesen.
   static const _maxSpoken = 900;
 
@@ -119,9 +124,13 @@ class PhonePlugin extends MiniclawPlugin {
       _setAlarm,
     ),
     _command(
-      '^(?:stelle? |mach |starte |setze? )?(?:mir )?(?:bitte )?(?:einen )?'
-      '(?:timer|teimer?|taimer) (?:auf |für |von )?($numberPattern) '
-      r'(sekunden?|minuten?|stunden?)(?: stellen)?$',
+      '^(?=.*(?<![\\wäöüß])timer(?![\\wäöüß])).*?($durationPattern)',
+      _setTimer,
+    ),
+    _command(
+      '^(?:(?:stelle?|mach|starte|setze?) (?:mir )?(?:bitte )?(?:einen )?)?'
+      '(?:(?:$_misheardTimer) )?(?:auf |für |von |in )?($durationPattern)'
+      '(?:[ -](?:$_misheardTimer))?(?: stellen)?\$',
       _setTimer,
     ),
   ];
@@ -225,17 +234,12 @@ class PhonePlugin extends MiniclawPlugin {
   }
 
   Future<String> _setTimer(RegExpMatch m) async {
-    final amount = parseNumber(m[1]!);
-    final length = switch (m[2]!.substring(0, 2).toLowerCase()) {
-      'se' => Duration(seconds: amount),
-      'mi' => Duration(minutes: amount),
-      _ => Duration(hours: amount),
-    };
+    final length = parseDuration(m[1]!);
     if (length == Duration.zero || length > const Duration(hours: 24)) {
       return 'Der Timer geht von einer Sekunde bis 24 Stunden';
     }
     await phone.setTimer(length);
-    return 'Timer läuft: ${m[1]} ${m[2]}';
+    return 'Timer läuft: ${m[1]}';
   }
 
   static String _unclear(String spoken, List<Contact> found) => found.isEmpty

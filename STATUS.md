@@ -163,3 +163,10 @@ Commit: `63f6c6d`
 App 152/152 Tests. Am Note 8: SAOS YT nimmt den Suchbegriff an und spielt den ersten Treffer, frisch gestartet und schon offen.
 
 **Nicht getestet:** mit echter Stimme.
+
+Commit: `f8e6dad`
+
+## Step 21: Timer verstehen
+App 167/167 Tests, mit echten Whisper-Texten.
+
+**Nicht getestet:** mit echter Stimme, und ob die Samsung-Uhr den Timer startet (per adb nicht erlaubt).

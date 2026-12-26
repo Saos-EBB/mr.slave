@@ -22,7 +22,7 @@ Plugin "Handy":
 - "Lies WhatsApp vor" (neue Nachrichten, braucht einmal den Benachrichtigungszugriff)
 - "Spiel Rammstein Sonne" (erster Treffer), "Spiel Musik", "Pause", "Musik weiter", "Nächstes Lied" (immer über SAOS YT)
 - "Öffne orf.at", "Such nach Wetter Linz"
-- "Weck mich um 7 Uhr", "Timer 10 Minuten"
+- "Weck mich um 7 Uhr", "Timer 10 Minuten" (oder nur "10 Minuten")
 
 Was nicht eindeutig ist, öffnet das Formular mit dem erkannten Text.
 

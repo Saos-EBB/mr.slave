@@ -156,6 +156,43 @@ final _slot = _slots.keys.join('|');
 /// Zahl als Ziffern oder Wort, für [parseNumber].
 final numberPattern = '\\d{1,3}|${_numbers.keys.join('|')}';
 
+const _wholeDurations = {
+  'viertelstunde': 15,
+  'halbe stunde': 30,
+  'dreiviertelstunde': 45,
+  'eineinhalb stunden': 90,
+  'anderthalb stunden': 90,
+};
+
+final _durationPart =
+    '(?:eine )?(?:${_wholeDurations.keys.join('|')})'
+    '|(?:$numberPattern) ?(?:sekunden?|sek|minuten?|min|stunden?|std)';
+
+/// Dauer wie "1 Stunde 30 Minuten", für [parseDuration].
+final durationPattern =
+    '(?:$_durationPart)(?:,? (?:und )?(?:$_durationPart))*(?![\\wäöüß])';
+
+/// [text] muss auf [durationPattern] passen.
+Duration parseDuration(String text) {
+  var total = Duration.zero;
+  for (final m in RegExp(
+    '(${_wholeDurations.keys.join('|')})|($numberPattern) ?(sek|min|st)',
+    caseSensitive: false,
+  ).allMatches(text)) {
+    if (m[1] case final whole?) {
+      total += Duration(minutes: _wholeDurations[whole.toLowerCase()]!);
+      continue;
+    }
+    final amount = parseNumber(m[2]!);
+    total += switch (m[3]!.toLowerCase()) {
+      'sek' => Duration(seconds: amount),
+      'min' => Duration(minutes: amount),
+      _ => Duration(hours: amount),
+    };
+  }
+  return total;
+}
+
 /// Ganze Wörter. `\b` kennt keine Umlaute.
 RegExp _words(String pattern) =>
     RegExp('(?<![\\wäöüß])(?:$pattern)(?![\\wäöüß])', caseSensitive: false);

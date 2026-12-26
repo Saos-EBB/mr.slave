@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 21: Timer verstehen
+- Was: Whisper macht aus "Timer" oft "Teile", "Keime" oder "Keine". Steht nur so ein Wort mit einer Dauer im Satz, startet der Timer. Neu: "5 min", "halbe Stunde", "1 Stunde 30 Minuten", nur "5 Minuten".
+- Nicht gebaut: Wort-Hinweis an Whisper (`--prompt`). Er half nicht und erfand bei Stille Wörter.
+
 ## Step 20: "Spiel <Titel>"
 - Was: "Spiel Rammstein Sonne" sucht in SAOS YT und spielt den ersten Treffer. Braucht SAOS YT mit `MEDIA_PLAY_FROM_SEARCH` (Branch `feat/play-from-search`).
 - Nicht gebaut: Auswahl zwischen mehreren Treffern, Interpret und Titel getrennt.

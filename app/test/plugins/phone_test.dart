@@ -135,6 +135,21 @@ void main() {
     ('Wecker für morgen früh um sieben', 'alarm 7:0'),
     ('Stell mir bitte einen Alarm um 6 Uhr 30', 'alarm 6:30'),
     ('Timer 10 Minuten', 'timer 600'),
+    ('Timer 5 min', 'timer 300'),
+    ('Timer, 5 Min.', 'timer 300'),
+    ('Timer in 5 Minuten', 'timer 300'),
+    ('Kannst du bitte einen Timer für 5 Minuten stellen?', 'timer 300'),
+    ('Fünf Minuten Timer', 'timer 300'),
+    ('5 Minuten', 'timer 300'),
+    ('Timer eine halbe Stunde', 'timer 1800'),
+    ('Timer eineinhalb Stunden', 'timer 5400'),
+    // Auch das macht Whisper aus "Timer".
+    ('Teile in 5 Minuten', 'timer 300'),
+    ('Keine fünf Minuten.', 'timer 300'),
+    ('Keime 5 Min', 'timer 300'),
+    ('5 Minuten Timing', 'timer 300'),
+    ('Keine eine halbe Stunde.', 'timer 1800'),
+    ('Keime 1 Stunde 30 Minuten.', 'timer 5400'),
     ('Stell einen Timer auf eine Stunde', 'timer 3600'),
   ]) {
     test('Handy: $text', () async {
@@ -173,6 +188,16 @@ void main() {
       await say('Schreib Bewerbung morgen um 8'),
       'Eingetragen: Schreib Bewerbung, morgen 8 Uhr',
     );
+  });
+
+  test('Erinnerungen in ein paar Minuten bleiben Einträge', () async {
+    for (final text in [
+      'Wäsche in 5 Minuten',
+      'Erinner mich in 5 Minuten an die Wäsche',
+    ]) {
+      expect(await say(text), startsWith('Eingetragen: '), reason: text);
+    }
+    expect(phone.calls, isEmpty);
   });
 
   test('"Spiel" mit Zeitangabe bleibt ein Eintrag', () async {
