@@ -12,8 +12,10 @@
 | "Ruf Mama an", "Lies WhatsApp vor", "Timer 10 Minuten" | macht das Handy |
 | "Morgen um 8 Zahnarzt, dann ruf Mama an" | [mehrere Aufgaben](docs/bedienung.md#mehrere-aufgaben-auf-einmal) auf einmal |
 | "Mach mir einen Bericht", "Was ist los?" | [Bericht](docs/bedienung.md#bericht): Termine, was zu tun ist, neue Chats und Mails |
+| "Mach mir einen Bericht über die Sprachnachrichten" | WhatsApp-Sprachnachrichten als Text, zusammengefasst |
 | "Was hab ich verpasst?" | fasst neue [Chats und Mails](docs/bedienung.md#chats-und-mails-zusammenfassen) zusammen |
 | "Claude, schau in saosgone, was offen ist" | wird nach deinem OK ein [Auftrag an Claude Code](docs/bedienung.md#aufträge-an-claude) am Laptop |
+| "Stimme nur mit Kopfhörer" | Antworten [vorlesen](docs/bedienung.md#stimme-und-unklares): an, nur mit Kopfhörer oder aus |
 | "Falsch verstanden" antippen | [Glossar](docs/bedienung.md#falsch-verstanden) merkt sich den Verhörer |
 | "Was steht morgen an?" | beantwortet die KI am Laptop |
 | "./todo Milch kaufen" (deine Frau, per WhatsApp) | steht auf deiner [Liste](docs/bedienung.md#liste-per-whatsapp) |
@@ -56,6 +58,7 @@ Handy: App  ── Tailscale ──>  Laptop: Voice-Server ──> Whisper  (Spr
 - **Die KI hat kein Internet, kein Gedächtnis und verrechnet sich:** Im Test war 17 mal 23 falsch.
 - **Bixby-Taste:** Geht nur mit deaktiviertem Bixby und dem Recht, das Systemprotokoll zu lesen. [Einrichten und rückgängig machen](docs/einrichtung.md#bixby-taste)
 - **Chats und Mails:** Vorlesen, Zusammenfassen und "./todo" sehen nur, was als Benachrichtigung am Handy ankommt. Sprachnachrichten schreibt der Laptop auf, den Absender erkennt miniclaw an Länge und Uhrzeit.
+- **Bluetooth-Boxen und das Auto zählen als Kopfhörer,** Android unterscheidet das nicht.
 - **Musik läuft immer über SAOS YT**, eine eigene App.
 - **"Termine" sind die Einträge in miniclaw,** nicht der Samsung-Kalender.
 
