@@ -68,6 +68,22 @@ class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
     return json['text']! as String;
   }
 
+  /// Für Module, die am Laptop mehr brauchen als Sprache.
+  Future<Map<String, Object?>> send(
+    String method,
+    String path, [
+    Map<String, Object?>? body,
+  ]) async {
+    final answer = await _send(
+      method,
+      path,
+      const Duration(seconds: 20),
+      body: body == null ? null : utf8.encode(jsonEncode(body)),
+      type: ContentType.json,
+    );
+    return jsonDecode(utf8.decode(answer)) as Map<String, Object?>;
+  }
+
   void close() => _client.close(force: true);
 
   Future<Uint8List> _send(

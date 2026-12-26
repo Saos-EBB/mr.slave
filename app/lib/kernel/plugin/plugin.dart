@@ -35,11 +35,15 @@ class CompletionField {
 
 /// Text für Anzeige und Vorlesen, dazu das Rückgängigmachen, falls es geht.
 /// [details] steht nur am Bildschirm und bleibt stehen, bis es geschlossen wird.
-typedef VoiceReply = ({
-  String message,
-  Future<void> Function()? undo,
-  String? details,
-});
+/// [page] geht danach auf und kann beim Schließen eine Meldung zurückgeben.
+class VoiceReply {
+  const VoiceReply(this.message, {this.undo, this.details, this.page});
+
+  final String message;
+  final Future<void> Function()? undo;
+  final String? details;
+  final Widget? page;
+}
 
 /// Eigener Sprachbefehl. [pattern] bekommt den Satz ohne Punkt am Ende.
 class VoicePattern {
@@ -124,6 +128,9 @@ abstract class MiniclawPlugin {
   Widget? buildSettings() => null;
 
   VoiceCorrector? get corrector => null;
+
+  /// Bessert aus, wie Whisper die eigenen Namen schreibt.
+  String hear(String heard) => heard;
 
   /// Felder beim Abhaken. Bekommt den Tag mit, weil eine Serie je nach
   /// Wochentag andere Felder braucht.

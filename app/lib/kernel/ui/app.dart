@@ -165,9 +165,10 @@ class _HomeState extends State<_Home> {
   void _onVoice(VoiceOutcome outcome, String? heard) {
     if (!mounted) return;
     switch (outcome) {
-      case VoiceDone(:final message, :final undo, :final unclear):
+      case VoiceDone(:final message, :final undo, :final unclear, :final page):
         _show(message, undo: undo, heard: heard);
         if (unclear != null) _edit(title: unclear, heard: unclear);
+        if (page != null) _open(page);
       case VoiceAnswer(:final question, :final answer, :final details):
         _hideMessage();
         setState(() {
@@ -180,6 +181,14 @@ class _HomeState extends State<_Home> {
       case VoiceUnclear(:final text):
         _edit(title: text, heard: heard);
     }
+  }
+
+  Future<void> _open(Widget page) async {
+    final message = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+    if (message != null && mounted) _show(message);
   }
 
   /// Nimmt das falsch Verstandene zurück und führt aus, was gemeint war.

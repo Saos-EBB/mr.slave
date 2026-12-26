@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 34: Modul Claude
+- Was: Aufträge einsprechen, prüfen, Projekt wählen, starten, anhalten. Eigener Tab, Meldung am Handy, wenn einer fertig ist. Verhörer wie "Klaude" und "Cloud" sind ausgebessert.
+- Nicht gebaut: Weiterreden mit Claude, Änderungen am Handy ansehen, Meldung bei weggewischter App.
+
 ## Step 33: Aufträge an Claude Code am Laptop
 - Was: Der Voice-Server nimmt Aufträge für Projekte aus einem Ordner an und führt sie nacheinander aus. Jeder läuft in einer eigenen Arbeitskopie auf einem eigenen Zweig (`miniclaw/<Nummer>`), pushen ist gesperrt, nach einer Stunde ist Schluss.
 - Nicht gebaut: mehrere gleichzeitig, Rückfragen von Claude, Zweige automatisch zusammenführen oder aufräumen.

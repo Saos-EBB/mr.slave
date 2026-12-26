@@ -54,6 +54,17 @@ Wichtiges kommt zuerst, von Werbung nur die Absender. Vorgelesen wird die Zusamm
 
 miniclaw sieht nur, was als Benachrichtigung am Handy ankommt, und merkt es sich 24 Stunden. Zuerst zählt, was noch neu ist. Ist ein Chat beim Ankommen gerade offen, fehlt die Nachricht. Von Mails gibt es Betreff und Anfang.
 
+## Aufträge an Claude
+
+- "Claude, schau in saosgone, was offen ist", "Auftrag für Claude: ...", "Sag Claude, er soll ..."
+- "Was macht Claude?", "Wie läuft der Auftrag?"
+
+Nach dem Sprechen geht eine Seite auf. Prüf den Text, wähl das Projekt (meist ist es schon erkannt) und tipp auf "Starten". Vorher geht nichts an Claude. Im Tab "Claude" stehen alle Aufträge mit Ergebnis, dort hältst du sie auch an.
+
+Ist ein Auftrag fertig, meldet sich das Handy. Dafür muss miniclaw im Hintergrund offen bleiben. Hast du es weggewischt, kommt die Meldung beim nächsten Öffnen. Liegt das Handy lange still, kann sie sich verspäten.
+
+Claude ändert nie das Projekt selbst, sondern eine Kopie auf dem Zweig `miniclaw/<Nummer>`. Er geht vom letzten Commit aus und pusht nichts. Passt es dir, holst du es im Projekt mit `git merge miniclaw/<Nummer>`. Die Kopien liegen in `voice-server/jobs/`, weg kommen sie mit `git worktree remove <Ordner>`.
+
 ## Falsch verstanden
 
 Hat miniclaw dich falsch gehört, tipp auf "Falsch verstanden" (unten in der Leiste oder oben im Formular) und schreib, was du gemeint hast. Das Falsche wird zurückgenommen, das Richtige ausgeführt. Was schon draußen ist, etwa ein gestarteter Timer, bleibt.

@@ -141,19 +141,17 @@ class MessagesPlugin extends MiniclawPlugin {
 
   /// "alles", "meine Mails", "die Chats von Mama".
   Future<VoiceReply?> _summarize(RegExpMatch m, PluginContext context) async {
-    VoiceReply say(String message, {String? details}) =>
-        (message: message, undo: null, details: details);
     final filter = MessageFilter.parse(m[1]!, mails: true);
     if (filter == null) return null;
     final List<PhoneMessage>? all;
     try {
       all = await phone.messages();
     } on PlatformException catch (e) {
-      return say(e.message ?? 'Das hat nicht geklappt');
+      return VoiceReply(e.message ?? 'Das hat nicht geklappt');
     }
-    if (all == null) return say(_allowFirst);
+    if (all == null) return VoiceReply(_allowFirst);
     final (:messages, :areNew) = filter.select(all, _contacts);
-    if (messages.isEmpty) return say(_nothing);
+    if (messages.isEmpty) return VoiceReply(_nothing);
     final lines = [for (final m in messages) messageLine(m, _contacts)];
     // Die neuesten zählen, wenn nicht alle hineinpassen.
     var start = lines.length;
@@ -163,8 +161,8 @@ class MessagesPlugin extends MiniclawPlugin {
     }
     final text = lines.skip(start).join('\n');
     final ai = context.ai;
-    if (ai == null) return say('Die KI am Laptop ist nicht verbunden');
-    return say(
+    if (ai == null) return VoiceReply('Die KI am Laptop ist nicht verbunden');
+    return VoiceReply(
       [
         if (!areNew) 'Nichts Neues. Aus den letzten 24 Stunden:',
         await ai.summarize(text),

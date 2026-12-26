@@ -14,15 +14,9 @@ VoicePattern phoneCommand(
   (m, _) async {
     try {
       final message = await run(m);
-      return message == null
-          ? null
-          : (message: message, undo: null, details: null);
+      return message == null ? null : VoiceReply(message);
     } on PlatformException catch (e) {
-      return (
-        message: e.message ?? 'Das hat nicht geklappt',
-        undo: null,
-        details: null,
-      );
+      return VoiceReply(e.message ?? 'Das hat nicht geklappt');
     }
   },
   aloud: aloud,

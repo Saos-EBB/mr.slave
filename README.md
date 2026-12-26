@@ -12,6 +12,7 @@
 | "Ruf Mama an", "Lies WhatsApp vor", "Timer 10 Minuten" | macht das Handy |
 | "Morgen um 8 Zahnarzt, dann ruf Mama an" | [mehrere Aufgaben](docs/bedienung.md#mehrere-aufgaben-auf-einmal) auf einmal |
 | "Was hab ich verpasst?" | fasst neue [Chats und Mails](docs/bedienung.md#chats-und-mails-zusammenfassen) zusammen |
+| "Claude, schau in saosgone, was offen ist" | wird nach deinem OK ein [Auftrag an Claude Code](docs/bedienung.md#aufträge-an-claude) am Laptop |
 | "Falsch verstanden" antippen | [Glossar](docs/bedienung.md#falsch-verstanden) merkt sich den Verhörer |
 | "Was steht morgen an?" | beantwortet die KI am Laptop |
 | "./todo Milch kaufen" (deine Frau, per WhatsApp) | steht auf deiner [Liste](docs/bedienung.md#liste-per-whatsapp) |
@@ -36,19 +37,21 @@ Die App läuft auch ohne Laptop, nur ohne Sprache. Voice-Server, Whisper, Tailsc
 Handy: App  ── Tailscale ──>  Laptop: Voice-Server ──> Whisper  (Sprache zu Text)
                                                    ──> Gemma    (Fragen)
                                                    ──> Piper    (Vorlesen)
+                                                   ──> Claude Code (Aufträge)
 ```
 
 | Teil | Was es macht | Details |
 |---|---|---|
 | [`app/lib/kernel/`](app/lib/kernel) | Einträge, Erinnerungen, Oberfläche, Sprachbefehle | [Architektur](docs/architecture.md) |
-| [`app/lib/plugins/`](app/lib/plugins) | Module, einzeln abschaltbar: Training, Handy, Musik, Nachrichten, Glossar | [Architektur](docs/architecture.md) |
-| [`voice-server/`](voice-server) | Verbindet die App mit Whisper, Gemma und Piper | [Einrichtung](docs/einrichtung.md#voice-server) |
+| [`app/lib/plugins/`](app/lib/plugins) | Module, einzeln abschaltbar: Training, Handy, Musik, Nachrichten, Glossar, Claude | [Architektur](docs/architecture.md) |
+| [`voice-server/`](voice-server) | Verbindet die App mit Whisper, Gemma, Piper und Claude Code | [Einrichtung](docs/einrichtung.md#voice-server) |
 | [`scripts/`](scripts) | Setup prüfen, App installieren, Token erzeugen | |
 
 ## ⚠ Besonderheiten
 
 - **Nichts geht ungefragt raus:** Anruf und WhatsApp werden nur vorbereitet, den letzten Tipp machst du. [Warum](docs/decisions.md)
-- **Alles bleibt auf eigenen Geräten:** Aufnahmen, Fragen, Termine und Nachrichten zum Zusammenfassen gehen nur an den eigenen Laptop.
+- **Alles bleibt auf eigenen Geräten:** Aufnahmen, Fragen, Termine und Nachrichten zum Zusammenfassen gehen nur an den eigenen Laptop. Ausnahme: Aufträge an Claude, und die erst nach "Starten".
+- **Claude arbeitet nie im Projekt selbst,** sondern in einer Kopie auf einem eigenen Zweig. Unfertiges sieht er nicht, zusammenführen musst du. [Mehr](docs/bedienung.md#aufträge-an-claude)
 - **Die KI hat kein Internet, kein Gedächtnis und verrechnet sich:** Im Test war 17 mal 23 falsch.
 - **Bixby-Taste:** Geht nur mit deaktiviertem Bixby und dem Recht, das Systemprotokoll zu lesen. [Einrichten und rückgängig machen](docs/einrichtung.md#bixby-taste)
 - **Chats und Mails:** Vorlesen, Zusammenfassen und "./todo" sehen nur, was als Benachrichtigung am Handy ankommt.

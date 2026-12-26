@@ -17,11 +17,12 @@ import 'todo_inbox.dart';
 const _doneAction = 'done';
 const _snoozeAction = 'snooze';
 const _snoozeTime = Duration(minutes: 10);
+const _channel = 'reminders';
 const _reloadPort = 'miniclaw/reload';
 
 const _details = NotificationDetails(
   android: AndroidNotificationDetails(
-    'reminders',
+    _channel,
     'Erinnerungen',
     importance: Importance.max,
     priority: Priority.high,
@@ -86,6 +87,8 @@ class Reminders {
     final (:cancel, :schedule) = reconcile(plan, pending);
     for (final active in await _plugin.getActiveNotifications()) {
       final id = active.id;
+      // Meldungen der Module bleiben stehen.
+      if (active.channelId != _channel) continue;
       if (id != null && !plan.openIds.contains(id)) cancel.add(id);
     }
     for (final id in cancel) {

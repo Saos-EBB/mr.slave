@@ -70,3 +70,4 @@
 - **Berechtigungsmodus `auto`, was nachfragen würde, ist verboten:** Mit `acceptEdits` könnte Claude keine Tests starten. Pushen ist zusätzlich gesperrt.
 - **Wer das Token hat, kann Claude am Laptop starten:** Das OK fragt nur die App ab. Deshalb bleibt der Server auf Tailscale beschränkt.
 - **Nach einem Neustart läuft kein Auftrag von selbst weiter:** Er gilt als gescheitert und braucht ein neues OK.
+- **Das Handy fragt alle 15 Sekunden nach, statt einen Push-Dienst zu nutzen:** Push ginge über fremde Server. Dafür kommt keine Meldung, solange die App weggewischt ist.

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../actions.dart';
@@ -16,7 +17,13 @@ sealed class VoiceOutcome {
 }
 
 class VoiceDone extends VoiceOutcome {
-  const VoiceDone(this.message, {this.undo, this.aloud = false, this.unclear});
+  const VoiceDone(
+    this.message, {
+    this.undo,
+    this.aloud = false,
+    this.unclear,
+    this.page,
+  });
   final String message;
 
   /// Vorlesen war verlangt, auch wenn die Stimme sonst aus ist.
@@ -24,6 +31,9 @@ class VoiceDone extends VoiceOutcome {
 
   /// Teil, der nicht sicher verstanden ist und ins Formular gehört.
   final String? unclear;
+
+  /// Seite, die danach aufgeht.
+  final Widget? page;
   final Future<void> Function()? undo;
 }
 
@@ -75,7 +85,10 @@ class VoiceCommands {
   ];
 
   /// [heard] ohne die Verhörer, die schon bekannt sind.
-  String correct(String heard) => _plugins.corrector?.correct(heard) ?? heard;
+  String correct(String heard) => _plugins.active.fold(
+    _plugins.corrector?.correct(heard) ?? heard,
+    (text, plugin) => plugin.hear(text),
+  );
 
   /// Führt alle Aufgaben in [text] aus, eine nach der anderen.
   Future<VoiceOutcome> run(
@@ -115,13 +128,16 @@ class VoiceCommands {
     final message = messages
         .map((m) => RegExp(r'[.!?]$').hasMatch(m) ? m : '$m.')
         .join(' ');
+    final page = done.map((d) => d.page).nonNulls.firstOrNull;
+    final answer = outcomes.whereType<VoiceAnswer>().lastOrNull;
     // Die Antwort bleibt stehen, bis sie geschlossen wird.
-    if (outcomes.whereType<VoiceAnswer>().lastOrNull case final answer?) {
+    if (answer != null && page == null) {
       return VoiceAnswer(answer.question, message, details: answer.details);
     }
     return VoiceDone(
       message,
       aloud: done.any((d) => d.aloud),
+      page: page,
       unclear: [
         for (final outcome in outcomes)
           if (outcome is VoiceUnclear) outcome.text,
@@ -256,6 +272,7 @@ class VoiceCommands {
       return VoiceDone(
         reply.message,
         aloud: pattern.aloud,
+        page: reply.page,
         undo: undo == null
             ? null
             : () async {

@@ -105,6 +105,20 @@ class VoiceController extends ChangeNotifier {
     }
   }
 
+  /// Anfrage eines Moduls an den Laptop.
+  Future<Map<String, Object?>> send(
+    String method,
+    String path, [
+    Map<String, Object?>? body,
+  ]) async {
+    await _loading;
+    final voice = _voice;
+    if (voice == null) {
+      throw const VoiceException('Voice-Server in den Einstellungen eintragen');
+    }
+    return voice.send(method, path, body);
+  }
+
   Future<void> startRecording() async {
     if (_state != VoiceState.ready) return;
     _speechTurn++;

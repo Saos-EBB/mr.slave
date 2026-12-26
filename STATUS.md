@@ -254,3 +254,10 @@ Commit: `d67633a`
 Voice-Server 18/18 Tests, keine Analyse-Funde. Mit echtem Claude Code in einem Wegwerf-Projekt geprüft: Änderung in 15 s auf eigenem Zweig, Pushen verweigert, Projekt unberührt.
 
 **Nicht getestet:** lange Aufträge.
+
+Commit: `4494004`
+
+## Step 34: Modul Claude
+App 302/302 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echter Stimme, Meldung bei langem Auftrag und ausgeschaltetem Bildschirm.
