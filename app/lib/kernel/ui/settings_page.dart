@@ -151,6 +151,18 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
+      for (final plugin in widget.plugins.active)
+        if (plugin.buildSettings() case final page?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => page),
+              ),
+              child: Text('${plugin.name} öffnen'),
+            ),
+          ),
       const SizedBox(height: 32),
       const Text('Startbildschirm', style: _heading),
       const SizedBox(height: 8),

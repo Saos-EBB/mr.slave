@@ -101,6 +101,14 @@ class PluginEntries {
   }) => _actions.completeEntry(entryId, day, source: _pluginId, value: value);
 }
 
+/// Bessert aus, was die Spracherkennung falsch schreibt.
+abstract interface class VoiceCorrector {
+  String correct(String heard);
+
+  /// Seite zum Ausbessern. Gibt beim Schließen den gemeinten Satz zurück.
+  Widget buildCorrection(String heard);
+}
+
 abstract class MiniclawPlugin {
   /// Nur Kleinbuchstaben, z. B. "training".
   String get id;
@@ -111,6 +119,11 @@ abstract class MiniclawPlugin {
 
   /// Eigener Tab, `null` ohne Tab.
   Widget? buildTab(PluginContext context) => null;
+
+  /// Eigene Seite in den Einstellungen, `null` ohne Seite.
+  Widget? buildSettings() => null;
+
+  VoiceCorrector? get corrector => null;
 
   /// Felder beim Abhaken. Bekommt den Tag mit, weil eine Serie je nach
   /// Wochentag andere Felder braucht.

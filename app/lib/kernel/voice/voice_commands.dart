@@ -74,6 +74,9 @@ class VoiceCommands {
     for (final plugin in _plugins.active) ...plugin.spokenActions,
   ];
 
+  /// [heard] ohne die Verhörer, die schon bekannt sind.
+  String correct(String heard) => _plugins.corrector?.correct(heard) ?? heard;
+
   /// Führt alle Aufgaben in [text] aus, eine nach der anderen.
   Future<VoiceOutcome> run(
     String text,

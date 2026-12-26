@@ -66,6 +66,9 @@ class PluginHost extends ChangeNotifier {
         changes: _actions,
       );
 
+  VoiceCorrector? get corrector =>
+      active.map((plugin) => plugin.corrector).nonNulls.firstOrNull;
+
   List<CompletionField> completionFields(Occurrence occurrence) => [
     for (final plugin in active) ...plugin.completionFields(occurrence),
   ];

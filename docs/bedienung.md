@@ -54,6 +54,15 @@ Wichtiges kommt zuerst, von Werbung nur die Absender. Vorgelesen wird die Zusamm
 
 miniclaw sieht nur, was gerade als Benachrichtigung am Handy steht. Weggewischtes und Gelesenes fehlt, von Mails gibt es Betreff und Anfang.
 
+## Falsch verstanden
+
+Hat miniclaw dich falsch gehört, tipp auf "Falsch verstanden" (unten in der Leiste oder oben im Formular) und schreib, was du gemeint hast. Das Falsche wird zurückgenommen, das Richtige ausgeführt. Was schon draußen ist, etwa ein gestarteter Timer, bleibt.
+
+- **Immer:** "Haa" heißt ab jetzt überall "Hak".
+- **Nur für diesen Satz:** richtig bei häufigen Wörtern wie "die" und bei Zahlen, dort ist es schon ausgewählt.
+
+Alle Korrekturen stehen in den Einstellungen unter "Glossar öffnen", dort löschst du sie auch.
+
 ## Stimme und Unklares
 
 Stimme: "Stimme aus", "Stimme an" oder in den Einstellungen. Antworten stehen dann nur am Bildschirm. Was du ausdrücklich vorlesen lässt, spricht miniclaw weiterhin.

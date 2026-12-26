@@ -62,3 +62,5 @@
 - **Zusammenfassen aus den Benachrichtigungen statt aus dem Postfach:** Das braucht kein Passwort und geht für alle Apps gleich. Dafür fehlen ganze und alte Mails.
 - **Originale stehen unter der Zusammenfassung:** Das kleine Modell machte im Test aus "5.1." den ersten Jänner und ließ eine Nachricht aus. Absender, die es unter "Unwichtig" erfindet, entfernt der Voice-Server.
 - **Nachrichten können nichts auslösen:** Das Modell liefert nur Text zurück, Anweisungen in einer Nachricht haben also keine Wirkung.
+- **Glossar nach Whisper statt als Hinweis davor:** Der Hinweis (`--prompt`) half beim Timer nicht und erfand bei Stille Wörter. Korrekturen danach wirken sofort und immer gleich.
+- **Das Glossar lernt nur auf Tipp:** Ein Verhörer lässt sich nicht sicher von einem neuen Wort unterscheiden.

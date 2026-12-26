@@ -50,8 +50,9 @@ class VoiceController extends ChangeNotifier {
 
   VoiceCommands get commands => _commands;
 
-  /// Bekommt das Ergebnis jeder Aufnahme.
-  void Function(VoiceOutcome outcome)? onOutcome;
+  /// Bekommt das Ergebnis jeder Aufnahme. [heard] schrieb Whisper, `null`,
+  /// wenn es nicht so weit kam.
+  void Function(VoiceOutcome outcome, String? heard)? onOutcome;
 
   String get url => _voice?.url.toString() ?? '';
   String get token => _voice?.token ?? '';
@@ -134,31 +135,53 @@ class VoiceController extends ChangeNotifier {
     try {
       final text = await _voice!.transcribe(await _audio.stopRecording());
       if (text.trim().isEmpty) return _fail('Nichts verstanden');
-      final VoiceOutcome outcome;
-      if (_repliesCommand.firstMatch(cleanSpoken(text)) case final m?) {
-        final on = (m[1] ?? m[2]) != null;
-        await setSpeaksReplies(on);
-        outcome = VoiceDone(on ? 'Stimme ist an' : 'Stimme ist aus');
-      } else {
-        outcome = await _commands.run(
-          text,
-          tz.TZDateTime.now(vienna),
-          ai: _voice,
-        );
-      }
-      _set(VoiceState.ready);
-      onOutcome?.call(outcome);
-      switch (outcome) {
-        case VoiceDone(:final message, :final aloud):
-          if (_speaksReplies || aloud) await speak(message);
-        case VoiceAnswer(:final answer):
-          if (_speaksReplies) await speak(answer);
-        case VoiceNotFound() || VoiceUnclear():
-          break;
-      }
+      final heard = cleanSpoken(text);
+      await _run(_commands.correct(heard), heard: heard);
     } on VoiceException catch (e) {
       _fail(e.message);
       await check();
+    }
+  }
+
+  /// Führt einen ausgebesserten Satz aus, als wäre er so gesprochen worden.
+  Future<void> retry(String text) async {
+    if (_busy) return;
+    final before = _state;
+    _set(VoiceState.working);
+    try {
+      await _run(text, heard: text, then: before);
+    } on VoiceException catch (e) {
+      _fail(e.message);
+      await check();
+    }
+  }
+
+  Future<void> _run(
+    String text, {
+    required String heard,
+    VoiceState then = VoiceState.ready,
+  }) async {
+    final VoiceOutcome outcome;
+    if (_repliesCommand.firstMatch(cleanSpoken(text)) case final m?) {
+      final on = (m[1] ?? m[2]) != null;
+      await setSpeaksReplies(on);
+      outcome = VoiceDone(on ? 'Stimme ist an' : 'Stimme ist aus');
+    } else {
+      outcome = await _commands.run(
+        text,
+        tz.TZDateTime.now(vienna),
+        ai: _voice,
+      );
+    }
+    _set(then);
+    onOutcome?.call(outcome, heard);
+    switch (outcome) {
+      case VoiceDone(:final message, :final aloud):
+        if (_speaksReplies || aloud) await speak(message);
+      case VoiceAnswer(:final answer):
+        if (_speaksReplies) await speak(answer);
+      case VoiceNotFound() || VoiceUnclear():
+        break;
     }
   }
 
@@ -184,7 +207,7 @@ class VoiceController extends ChangeNotifier {
 
   void _fail(String message) {
     _set(VoiceState.ready);
-    onOutcome?.call(VoiceNotFound(message));
+    onOutcome?.call(VoiceNotFound(message), null);
   }
 
   void _set(VoiceState state) {

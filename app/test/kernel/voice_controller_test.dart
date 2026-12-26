@@ -11,6 +11,8 @@ import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/voice/audio.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/kernel/voice/voice_controller.dart';
+import 'package:miniclaw/plugins/glossary/glossary.dart';
+import 'package:miniclaw/plugins/glossary/glossary_plugin.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _FakeAudio extends Audio {
@@ -61,7 +63,12 @@ void main() {
     );
     addTearDown(db.close);
     final actions = EntryActions(db);
-    final plugins = await PluginHost.start(db, actions, [_Reader()]);
+    final plugins = await PluginHost.start(db, actions, [
+      _Reader(),
+      GlossaryPlugin(
+        Glossary(const [(heard: 'Lias', meant: 'Lies', whole: false)]),
+      ),
+    ]);
     final audio = _FakeAudio();
     final voice = VoiceController(
       VoiceCommands(actions, plugins),
@@ -81,6 +88,12 @@ void main() {
     expect(await playedAfter('Mach die Stimme aus.'), 0);
     expect(await playedAfter('Tu was.'), 0);
     expect(await playedAfter('Lies.'), 1);
+
+    // Das Glossar bessert vor dem Verstehen aus, gemeldet wird das Gehörte.
+    String? reported;
+    voice.onOutcome = (outcome, heard) => reported = heard;
+    expect(await playedAfter('Lias.'), 1);
+    expect(reported, 'Lias');
 
     // Bleibt nach einem Neustart aus.
     final restarted = VoiceController(VoiceCommands(actions, plugins));

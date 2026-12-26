@@ -14,6 +14,8 @@ import 'kernel/voice/synonyms.dart';
 import 'kernel/voice/talk_key.dart';
 import 'kernel/voice/voice_commands.dart';
 import 'kernel/voice/voice_controller.dart';
+import 'plugins/glossary/glossary.dart';
+import 'plugins/glossary/glossary_plugin.dart';
 import 'plugins/phone/phone_plugin.dart';
 import 'plugins/training/training_plugin.dart';
 
@@ -25,6 +27,7 @@ Future<void> main() async {
   final plugins = await PluginHost.start(db, actions, [
     TrainingPlugin(),
     PhonePlugin(partner: partner),
+    GlossaryPlugin(await Glossary.load()),
   ]);
   final voice = VoiceController(
     VoiceCommands(actions, plugins, synonyms: await Synonyms.load()),

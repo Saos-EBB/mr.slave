@@ -226,3 +226,10 @@ Commit: `770beee`
 App 271/271 Tests, Voice-Server 11/11, keine Analyse-Funde. Mit erfundenen Nachrichten am echten Modell geprüft: 1 bis 13 s, nach einer Pause länger. Am Note 8 installiert, zusammen mit Step 26 bis 28.
 
 **Nicht getestet:** mit echten Benachrichtigungen am Handy, besonders Gmail und Telegram.
+
+Commit: `0acd424`
+
+## Step 30: Glossar für Verhörer
+App 276/276 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** mit echter Stimme.

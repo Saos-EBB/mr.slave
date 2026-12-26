@@ -122,6 +122,9 @@ class _HomeState extends State<_Home> {
   /// Frage und Antwort der KI, bis Kevin sie schließt.
   String? _answer;
   Future<void> Function()? _undo;
+
+  /// Was Whisper zur Meldung oder Antwort geschrieben hat, `null` nach Tippen.
+  String? _heard;
   Timer? _messageTimer;
 
   @override
@@ -140,13 +143,14 @@ class _HomeState extends State<_Home> {
     super.dispose();
   }
 
-  void _show(String message, {Future<void> Function()? undo}) {
+  void _show(String message, {Future<void> Function()? undo, String? heard}) {
     _messageTimer?.cancel();
     _messageTimer = Timer(const Duration(seconds: 8), _hideMessage);
     setState(() {
       _answer = null;
       _message = message;
       _undo = undo;
+      _heard = heard;
     });
   }
 
@@ -158,21 +162,47 @@ class _HomeState extends State<_Home> {
     if (mounted) setState(() => _message = null);
   }
 
-  void _onVoice(VoiceOutcome outcome) {
+  void _onVoice(VoiceOutcome outcome, String? heard) {
     if (!mounted) return;
     switch (outcome) {
       case VoiceDone(:final message, :final undo, :final unclear):
-        _show(message, undo: undo);
-        if (unclear != null) _edit(title: unclear);
+        _show(message, undo: undo, heard: heard);
+        if (unclear != null) _edit(title: unclear, heard: unclear);
       case VoiceAnswer(:final question, :final answer, :final details):
         _hideMessage();
-        setState(() => _answer = [question, answer, ?details].join('\n\n'));
+        setState(() {
+          _answer = [question, answer, ?details].join('\n\n');
+          _undo = null;
+          _heard = heard;
+        });
       case VoiceNotFound(:final message):
-        _show(message);
+        _show(message, heard: heard);
       case VoiceUnclear(:final text):
-        _edit(title: text);
+        _edit(title: text, heard: heard);
     }
   }
+
+  /// Nimmt das falsch Verstandene zurück und führt aus, was gemeint war.
+  Future<void> _correct(String heard, {Future<void> Function()? undo}) async {
+    final corrector = widget.plugins.corrector;
+    if (corrector == null) return;
+    widget.voice.stopSpeaking();
+    final meant = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => corrector.buildCorrection(heard)),
+    );
+    if (meant == null || !mounted) return;
+    _hideMessage();
+    setState(() => _answer = null);
+    await undo?.call();
+    await widget.voice.retry(meant);
+  }
+
+  /// Knopf für die Leiste unten.
+  List<(String, VoidCallback)> _misheard() => [
+    if (_heard case final heard? when widget.plugins.corrector != null)
+      ('Falsch verstanden', () => _correct(heard, undo: _undo)),
+  ];
 
   /// Erster Druck nimmt auf, der zweite schickt ab.
   Future<void> _onTalkKey() async {
@@ -236,7 +266,11 @@ class _HomeState extends State<_Home> {
     }
   }
 
-  Future<void> _edit({Occurrence? occurrence, String? title}) async {
+  Future<void> _edit({
+    Occurrence? occurrence,
+    String? title,
+    String? heard,
+  }) async {
     final message = await Navigator.push<String>(
       context,
       MaterialPageRoute(
@@ -246,6 +280,12 @@ class _HomeState extends State<_Home> {
           day: _selected ?? widget.today(),
           occurrence: occurrence,
           title: title,
+          onMisheard: heard == null || widget.plugins.corrector == null
+              ? null
+              : () {
+                  Navigator.pop(context);
+                  _correct(heard);
+                },
         ),
       ),
     );
@@ -342,6 +382,7 @@ class _HomeState extends State<_Home> {
               _bar('Moment ...', const [])
             else if (_answer case final answer?)
               _bar(answer, [
+                ..._misheard(),
                 (
                   'Schließen',
                   () {
@@ -352,6 +393,7 @@ class _HomeState extends State<_Home> {
               ])
             else if (_message case final message?)
               _bar(message, [
+                ..._misheard(),
                 if (_undo case final undo?)
                   (
                     'Rückgängig',
@@ -380,29 +422,47 @@ class _HomeState extends State<_Home> {
     );
   }
 
-  Widget _bar(String message, List<(String, VoidCallback)> buttons) =>
-      Container(
-        color: AppColors.line,
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+  Widget _bar(String message, List<(String, VoidCallback)> buttons) {
+    final text = ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+      ),
+      child: SingleChildScrollView(
+        child: Semantics(liveRegion: true, child: Text(message)),
+      ),
+    );
+    final actions = [
+      for (final (label, onPressed) in buttons)
+        TextButton(onPressed: onPressed, child: Text(label)),
+    ];
+    return Container(
+      color: AppColors.line,
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      // Zwei Knöpfe passen nicht neben den Text.
+      child: actions.length > 1
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 8),
+                text,
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  children: actions,
                 ),
-                child: SingleChildScrollView(
-                  child: Semantics(liveRegion: true, child: Text(message)),
-                ),
-              ),
+              ],
+            )
+          : Row(
+              spacing: 8,
+              children: [
+                Expanded(child: text),
+                ...actions,
+              ],
             ),
-            for (final (label, onPressed) in buttons)
-              TextButton(onPressed: onPressed, child: Text(label)),
-          ],
-        ),
-      );
+    );
+  }
 
   Widget _tabButton(String tab, Widget child) {
     final selected = tab == _tab;

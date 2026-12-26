@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 30: Glossar für Verhörer
+- Was: "Falsch verstanden" nach dem Sprechen oder im Formular. Du schreibst, was du gemeint hast. miniclaw nimmt das Falsche zurück, führt das Richtige aus und bessert den Verhörer beim nächsten Mal selbst aus. Eigenes Modul, Liste zum Löschen in den Einstellungen.
+- Nicht gebaut: Einträge von Hand anlegen, automatisch lernen ohne Tipp, Whisper mit der eigenen Stimme nachtrainieren.
+
 ## Step 29: Chats und Mails zusammenfassen
 - Was: "Was hab ich verpasst?" oder "Fass meine Mails zusammen" fasst neue Nachrichten aus WhatsApp, Telegram, SMS und Gmail zusammen. Wichtiges zuerst, von Werbung nur die Absender. Nach App und Person filterbar. Darunter stehen die Originale. Das Modell läuft am eigenen Laptop.
 - Nicht gebaut: Zugang zum Mail-Postfach (ganze Mails, alte Mails), Verlauf alter Chats, automatische Zusammenfassung, Antworten.
