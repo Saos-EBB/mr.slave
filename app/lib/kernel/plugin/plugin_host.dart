@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../actions.dart';
 import '../entry.dart';
 import '../events.dart';
+import '../voice/voice.dart';
 import 'plugin.dart';
 import 'plugin_db.dart';
 
@@ -57,11 +58,13 @@ class PluginHost extends ChangeNotifier {
     notifyListeners();
   }
 
-  PluginContext contextFor(MiniclawPlugin plugin) => PluginContext(
-    entries: PluginEntries(_actions, plugin.id),
-    db: PluginDb(_db, plugin.id),
-    changes: _actions,
-  );
+  PluginContext contextFor(MiniclawPlugin plugin, {QuestionAnswering? ai}) =>
+      PluginContext(
+        ai: ai,
+        entries: PluginEntries(_actions, plugin.id),
+        db: PluginDb(_db, plugin.id),
+        changes: _actions,
+      );
 
   List<CompletionField> completionFields(Occurrence occurrence) => [
     for (final plugin in active) ...plugin.completionFields(occurrence),

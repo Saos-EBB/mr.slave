@@ -9,8 +9,8 @@ import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 
 /**
- * Liest WhatsApp aus den Benachrichtigungen: alle auf Zuruf zum Vorlesen, und
- * von selbst nur "./todo ..." von der Person aus den Einstellungen.
+ * Liest Benachrichtigungen: WhatsApp zum Vorlesen und Chats, SMS und Mails zum
+ * Zusammenfassen, beides nur auf Zuruf. Von selbst nur "./todo ..." von der Person aus den Einstellungen.
  */
 class WhatsAppListener : NotificationListenerService() {
     private class Message(val sender: String, val text: String, val time: Long)
@@ -29,8 +29,10 @@ class WhatsAppListener : NotificationListenerService() {
         if (isChat(sbn)) takeTodos(sbn)
     }
 
-    private fun isChat(sbn: StatusBarNotification) = sbn.packageName == "com.whatsapp" &&
-        sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0
+    private fun isChat(sbn: StatusBarNotification) = sbn.packageName == "com.whatsapp" && !isSummary(sbn)
+
+    private fun isSummary(sbn: StatusBarNotification) =
+        sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
 
     private fun chats() = activeNotifications.filter(::isChat).sortedBy { it.postTime }
 
@@ -47,6 +49,21 @@ class WhatsAppListener : NotificationListenerService() {
         if (!history.isNullOrEmpty()) return history
         val text = extras.getCharSequence(Notification.EXTRA_TEXT) ?: return emptyList()
         return listOf(Message(title, "$text", notification.`when`))
+    }
+
+    /** Wie [messages], dazu die Gruppe und bei Mails Betreff und Anfang. */
+    private fun fullMessages(notification: Notification): List<Message> {
+        val extras = notification.extras
+        val group = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
+        val long = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+        val found = messages(notification)
+        if (long != null && found.size == 1) {
+            val short = found.single()
+            val text = if (long.startsWith(short.text)) long else "${short.text}. $long"
+            return listOf(Message(short.sender, text, short.time))
+        }
+        return if (group.isNullOrBlank()) found
+        else found.map { Message("${it.sender} (Gruppe $group)", it.text, it.time) }
     }
 
     /** Legt die Einträge in Dart an, auf demselben Weg wie der Haken im Widget. */
@@ -96,6 +113,17 @@ class WhatsAppListener : NotificationListenerService() {
         /** `null`, solange Android den Dienst nicht verbunden hat. */
         fun read(): List<String>? = instance?.run {
             chats().flatMap { messages(it.notification) }.map { "${it.sender}: ${it.text}" }
+        }
+
+        /** Alles Neue aus [apps], älteste zuerst. `null` wie bei [read]. */
+        fun readAll(apps: List<String>): List<Map<String, Any>>? = instance?.run {
+            activeNotifications
+                .filter { it.packageName in apps && !isSummary(it) }
+                .flatMap { sbn -> fullMessages(sbn.notification).map { sbn.packageName to it } }
+                .sortedBy { (_, message) -> message.time }
+                .map { (app, message) ->
+                    mapOf("app" to app, "sender" to message.sender, "text" to message.text, "time" to message.time)
+                }
         }
     }
 }

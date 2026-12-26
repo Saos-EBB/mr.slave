@@ -36,7 +36,7 @@ class _Reader extends MiniclawPlugin {
     for (final (word, aloud) in const [('lies', true), ('tu was', false)])
       VoicePattern(
         RegExp('^$word\$', caseSensitive: false),
-        (_, _) async => (message: 'Text', undo: null),
+        (_, _) async => (message: 'Text', undo: null, details: null),
         aloud: aloud,
       ),
   ];

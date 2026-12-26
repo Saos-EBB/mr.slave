@@ -7,6 +7,7 @@ import 'package:miniclaw/kernel/entry.dart';
 import 'package:miniclaw/kernel/partner.dart';
 import 'package:miniclaw/kernel/plugin/plugin_host.dart';
 import 'package:miniclaw/kernel/voice/synonyms.dart';
+import 'package:miniclaw/kernel/voice/voice.dart';
 import 'package:miniclaw/kernel/voice/voice_commands.dart';
 import 'package:miniclaw/plugins/phone/phone.dart';
 import 'package:miniclaw/plugins/phone/phone_plugin.dart';
@@ -15,7 +16,8 @@ import 'package:timezone/timezone.dart' as tz;
 
 class FakePhone extends Phone {
   final calls = <String>[];
-  List<String>? messages = [];
+  List<String>? whatsApp = [];
+  List<PhoneMessage>? all = [];
   var broken = false;
 
   @override
@@ -29,7 +31,10 @@ class FakePhone extends Phone {
   ];
 
   @override
-  Future<List<String>?> whatsAppMessages() async => messages;
+  Future<List<PhoneMessage>?> messages() async => all;
+
+  @override
+  Future<List<String>?> whatsAppMessages() async => whatsApp;
 
   @override
   Future<void> openUrl(Uri url, {String? app}) async =>
@@ -59,6 +64,15 @@ class FakePhone extends Phone {
   @override
   Future<void> setTimer(Duration length) async =>
       calls.add('timer ${length.inSeconds}');
+}
+
+class _FakeAi implements QuestionAnswering {
+  @override
+  Future<String> ask(String question, {required String context}) async => 'KI';
+
+  @override
+  Future<String> summarize(String messages) async =>
+      '${messages.split('\n').length} Zeilen';
 }
 
 void main() {
@@ -367,6 +381,63 @@ void main() {
     expect(outcome.unclear, 'Zahnarzt anrufen');
   });
 
+  group('Zusammenfassen', () {
+    PhoneMessage message(MessageApp app, String sender, String text) =>
+        (app: app, sender: sender, text: text, time: now);
+
+    setUp(
+      () => phone.all = [
+        message(MessageApp.whatsApp, '<3', 'Kommst du?\nBitte'),
+        message(MessageApp.telegram, 'Max (Gruppe Ball)', 'haha'),
+        message(MessageApp.gmail, 'Energie AG', 'Rechnung'),
+      ],
+    );
+
+    Future<VoiceOutcome> ask(String text) =>
+        commands.run(text, now, ai: _FakeAi());
+
+    const partner = 'WhatsApp 25.12. 21:00, Schatz: Kommst du? Bitte';
+    const max = 'Telegram 25.12. 21:00, Max (Gruppe Ball): haha';
+    const mail = 'Mail 25.12. 21:00, Energie AG: Rechnung';
+    for (final (text, lines) in const [
+      ('Was habe ich verpasst?', [partner, max, mail]),
+      ("Was gibt's Neues?", [partner, max, mail]),
+      ('Fass meine Mails zusammen.', [mail]),
+      ('Kannst du mir die E-Mails zusammenfassen?', [mail]),
+      ('Fasse die Chats zusammen', [partner, max]),
+      ('Fass WhatsApp und Mails zusammen', [partner, mail]),
+      ('Fass die Nachrichten von meiner Frau zusammen', [partner]),
+    ]) {
+      test(text, () async {
+        final answer = await ask(text) as VoiceAnswer;
+        expect(answer.answer, '${lines.length} Zeilen');
+        expect(answer.details, lines.join('\n'));
+      });
+    }
+
+    test('nichts Neues, kein Zugriff, zu viel auf einmal', () async {
+      expect(
+        (await ask('Fass die SMS zusammen') as VoiceDone).message,
+        'Dazu gibt es nichts Neues',
+      );
+      phone.all = List.filled(
+        20,
+        message(MessageApp.gmail, 'Shop', 'x' * 2000),
+      );
+      final answer = await ask('Fass alles zusammen') as VoiceAnswer;
+      expect(answer.answer, '11 Zeilen 9 ältere fehlen.');
+      phone.all = null;
+      expect(
+        (await ask('Fass alles zusammen') as VoiceDone).message,
+        contains('einschalten'),
+      );
+    });
+
+    test('"Fass den Bericht zusammen" ist keine Nachricht', () async {
+      expect(await ask('Fass den Bericht zusammen'), isA<VoiceUnclear>());
+    });
+  });
+
   test('Jedes eingebaute Synonym führt zu seinem Befehl', () {
     final synonyms = Synonyms();
     for (final action in commands.spokenActions) {
@@ -393,12 +464,12 @@ void main() {
 
   test('liest WhatsApp vor', () async {
     expect(await say('Lies WhatsApp vor.'), 'Keine neuen WhatsApp-Nachrichten');
-    phone.messages = ['Mama: Wann kommst du?', 'Max: ok'];
+    phone.whatsApp = ['Mama: Wann kommst du?', 'Max: ok'];
     expect(
       await say('Lies mir meine neuen WhatsApp-Nachrichten vor'),
       'Mama: Wann kommst du? Max: ok.',
     );
-    phone.messages = null;
+    phone.whatsApp = null;
     expect(await say('Lies WhatsApp vor'), contains('einschalten'));
   });
 
@@ -434,7 +505,7 @@ void main() {
 
   test('Partner: vorgelesen wird der Rufname, nicht "<3"', () async {
     expect(await say('Ruf Schatzi an'), startsWith('Schatz,'));
-    phone.messages = ['<3: Bist du da?', 'Max: ja'];
+    phone.whatsApp = ['<3: Bist du da?', 'Max: ja'];
     expect(await say('Lies WhatsApp vor'), 'Schatz: Bist du da? Max: ja.');
   });
 

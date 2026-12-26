@@ -54,6 +54,7 @@ const kernelActions = [
     evenWithTime: true,
     synonyms: [
       'merk dir …',
+      'merk die …',
       'notier …',
       'notier dir …',
       'schreib dir auf …',
@@ -92,7 +93,10 @@ const kernelActions = [
       '… geschafft',
       '… ist durch',
       '… abhaken',
+      // So schreibt Whisper "hak" auch.
       'hak … ab',
+      'haa … ab',
+      'hack … ab',
       'fertig mit …',
       'bin fertig mit …',
       'bin mit … fertig',
@@ -218,6 +222,8 @@ class Synonyms {
           // Dahinter darf ein Füllwort stehen: "Klingel mal Mama an".
           '${RegExp.escape(word.replaceFirst(RegExp(r'e$'), ''))}[et]?'
               '(?:,? (?:mal|bitte|schnell))*'
+        else if (word == 'hab')
+          'habe?'
         else
           RegExp.escape(word),
     ];

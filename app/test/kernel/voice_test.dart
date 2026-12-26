@@ -25,6 +25,9 @@ class _FakeAi implements QuestionAnswering {
     this.context = context;
     return 'Antwort';
   }
+
+  @override
+  Future<String> summarize(String messages) async => messages;
 }
 
 void main() {

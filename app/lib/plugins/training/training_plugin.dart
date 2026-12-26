@@ -114,6 +114,7 @@ class TrainingPlugin extends MiniclawPlugin {
     return (
       message: 'Training: $exercise, ${m[2]} mal ${m[3]} mit ${m[4]} Kilo',
       undo: () => context.db.delete(setTable, where: 'id = ?', whereArgs: [id]),
+      details: null,
     );
   }
 

@@ -219,3 +219,10 @@ Commit: `656d31d`
 App 262/262 Tests, keine Analyse-Funde.
 
 **Nicht getestet:** mit echter Stimme, und zwei Apps hintereinander am Handy.
+
+Commit: `770beee`
+
+## Step 29: Chats und Mails zusammenfassen
+App 271/271 Tests, Voice-Server 11/11, keine Analyse-Funde. Mit erfundenen Nachrichten am echten Modell geprüft: 1 bis 13 s, nach einer Pause länger. Am Note 8 installiert, zusammen mit Step 26 bis 28.
+
+**Nicht getestet:** mit echten Benachrichtigungen am Handy, besonders Gmail und Telegram.

@@ -164,9 +164,9 @@ class _HomeState extends State<_Home> {
       case VoiceDone(:final message, :final undo, :final unclear):
         _show(message, undo: undo);
         if (unclear != null) _edit(title: unclear);
-      case VoiceAnswer(:final question, :final answer):
+      case VoiceAnswer(:final question, :final answer, :final details):
         _hideMessage();
-        setState(() => _answer = '$question\n\n$answer');
+        setState(() => _answer = [question, answer, ?details].join('\n\n'));
       case VoiceNotFound(:final message):
         _show(message);
       case VoiceUnclear(:final text):

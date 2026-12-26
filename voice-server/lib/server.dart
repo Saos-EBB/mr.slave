@@ -70,14 +70,21 @@ class VoiceServer {
         final body = _object(await _body(request, _maxText));
         final context = body['context'];
         _json(request.response, {
-          'text': await _ask(_text(body), context is String ? context : ''),
+          'text': await _llm(
+            '$askInstructions\n\n${context is String ? context : ''}',
+            _text(body),
+          ),
         });
+      case ('POST', '/summary'):
+        final text = _text(_object(await _body(request, _maxText)));
+        final summary = await _llm(summaryInstructions, text);
+        _json(request.response, {'text': dropUnknownSenders(summary, text)});
       default:
         throw const _HttpError(HttpStatus.notFound, 'Gibt es nicht');
     }
   }
 
-  Future<String> _ask(String question, String context) async {
+  Future<String> _llm(String instructions, String text) async {
     const unavailable = _HttpError(
       HttpStatus.serviceUnavailable,
       'Sprachmodell läuft nicht',
@@ -85,7 +92,7 @@ class VoiceServer {
     final llm = this.llm;
     if (llm == null) throw unavailable;
     try {
-      return await llm(question, context);
+      return await llm(instructions, text);
     } on LlmUnavailable catch (e) {
       stderr.writeln(e);
       throw unavailable;

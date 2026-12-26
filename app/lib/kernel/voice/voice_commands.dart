@@ -29,9 +29,12 @@ class VoiceDone extends VoiceOutcome {
 
 /// Antwort der KI. Bleibt stehen, bis sie geschlossen wird.
 class VoiceAnswer extends VoiceOutcome {
-  const VoiceAnswer(this.question, this.answer);
+  const VoiceAnswer(this.question, this.answer, {this.details});
   final String question;
   final String answer;
+
+  /// Wird nicht vorgelesen.
+  final String? details;
 }
 
 class VoiceNotFound extends VoiceOutcome {
@@ -110,8 +113,8 @@ class VoiceCommands {
         .map((m) => RegExp(r'[.!?]$').hasMatch(m) ? m : '$m.')
         .join(' ');
     // Die Antwort bleibt stehen, bis sie geschlossen wird.
-    if (outcomes.last case VoiceAnswer(:final question)) {
-      return VoiceAnswer(question, message);
+    if (outcomes.whereType<VoiceAnswer>().lastOrNull case final answer?) {
+      return VoiceAnswer(answer.question, message, details: answer.details);
     }
     return VoiceDone(
       message,
@@ -170,7 +173,7 @@ class VoiceCommands {
     for (final (action, command) in _rewritten(spoken, now, like)) {
       final outcome = kernelActions.contains(action)
           ? await _runKernel(command, now, ai)
-          : await _runPlugins(command, now, null);
+          : await _runPlugins(command, now, null, ai);
       switch (outcome) {
         case null:
           break;
@@ -181,8 +184,8 @@ class VoiceCommands {
           return outcome;
       }
     }
-    return await _runPlugins(stripPolite(spoken), now, like) ??
-        await _runPlugins(spoken, now, like) ??
+    return await _runPlugins(stripPolite(spoken), now, like, ai) ??
+        await _runPlugins(spoken, now, like, ai) ??
         await _runKernel(spoken, now, ai, like: like) ??
         missed ??
         VoiceUnclear(spoken);
@@ -234,11 +237,18 @@ class VoiceCommands {
     String spoken,
     tz.TZDateTime now,
     Entry? like,
+    QuestionAnswering? ai,
   ) async {
     for (final (plugin, pattern, match) in _matches(spoken, now, like)) {
-      final reply = await pattern.run(match, _plugins.contextFor(plugin));
+      final reply = await pattern.run(
+        match,
+        _plugins.contextFor(plugin, ai: ai),
+      );
       if (reply == null) continue;
       _actions.reload();
+      if (reply.details case final details?) {
+        return VoiceAnswer(spoken, reply.message, details: details);
+      }
       final undo = reply.undo;
       return VoiceDone(
         reply.message,

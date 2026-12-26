@@ -5,6 +5,7 @@ import '../day.dart';
 import '../entry.dart';
 import '../events.dart';
 import '../voice/synonyms.dart';
+import '../voice/voice.dart';
 import 'plugin_db.dart';
 
 /// SQL-Anweisungen einer Schema-Version. Nur eigene Tabellen (`p_<id>_...`).
@@ -33,7 +34,12 @@ class CompletionField {
 }
 
 /// Text für Anzeige und Vorlesen, dazu das Rückgängigmachen, falls es geht.
-typedef VoiceReply = ({String message, Future<void> Function()? undo});
+/// [details] steht nur am Bildschirm und bleibt stehen, bis es geschlossen wird.
+typedef VoiceReply = ({
+  String message,
+  Future<void> Function()? undo,
+  String? details,
+});
 
 /// Eigener Sprachbefehl. [pattern] bekommt den Satz ohne Punkt am Ende.
 class VoicePattern {
@@ -63,6 +69,7 @@ class PluginContext {
     required this.entries,
     required this.db,
     required this.changes,
+    this.ai,
   });
 
   final PluginEntries entries;
@@ -70,6 +77,9 @@ class PluginContext {
 
   /// Meldet sich nach jeder Änderung an den Daten.
   final Listenable changes;
+
+  /// Lokales Modell am Laptop. Nur bei Sprachbefehlen und nur mit Verbindung.
+  final QuestionAnswering? ai;
 }
 
 /// Einträge lesen, anlegen, abhaken. Die Quelle ist immer das Plugin.

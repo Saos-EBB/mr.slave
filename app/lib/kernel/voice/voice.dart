@@ -12,6 +12,9 @@ abstract interface class TextToSpeech {
 abstract interface class QuestionAnswering {
   /// [context]: was die Antwort wissen soll, etwa Datum und Termine.
   Future<String> ask(String question, {required String context});
+
+  /// [messages]: neue Chats und Mails, eine pro Zeile.
+  Future<String> summarize(String messages);
 }
 
 /// Meldung ist für die Anzeige gedacht.

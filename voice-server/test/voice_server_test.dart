@@ -19,9 +19,9 @@ void main() {
       token: 'geheim',
       stt: testStt,
       tts: (text) async => text == 'kaputt' ? throw StateError('x') : wav,
-      llm: (question, context) async => question == 'aus'
+      llm: (instructions, text) async => text == 'aus'
           ? throw const LlmUnavailable('x')
-          : '$question|$context',
+          : '$text|${instructions.split('\n').last}',
     ).start(0);
   });
   tearDown(() => server.close(force: true));
@@ -95,6 +95,31 @@ void main() {
     expect((await ask('{"text":"aus"}')).$1, 503);
   });
 
+  test('summary: Nachrichten rein, Zusammenfassung raus', () async {
+    final (status, body) = await send(
+      'POST',
+      '/summary',
+      body: utf8.encode('{"text":"Mama: Hallo"}'),
+    );
+    expect(status, 200);
+    expect(
+      (jsonDecode(utf8.decode(body)) as Map)['text'],
+      'Mama: Hallo|${summaryInstructions.split('\n').last}',
+    );
+    expect((await send('POST', '/summary')).$1, 400);
+  });
+
+  test('summary: erfundene Absender fallen weg', () {
+    const messages = 'Gmail, Zalando: Rabatt\nWhatsApp, Mama: Hallo';
+    String clean(String summary) => dropUnknownSenders(summary, messages);
+    expect(
+      clean('Mama grüßt. Unwichtig: Zalando, LinkedIn.'),
+      'Mama grüßt. Unwichtig: Zalando.',
+    );
+    expect(clean('Mama grüßt. Unwichtig: keine.'), 'Mama grüßt.');
+    expect(clean('Mama grüßt.'), 'Mama grüßt.');
+  });
+
   test('localLlm: nur dieser Rechner, Antwort ohne Markdown', () async {
     expect(
       () => localLlm(Uri.parse('http://10.0.0.2:1')),
@@ -125,13 +150,13 @@ void main() {
       await request.response.close();
     });
     final llm = localLlm(Uri.parse('http://127.0.0.1:${fake.port}'));
-    expect(await llm('Welche Farbe?', 'Heute ist Freitag.'), 'Grün und blau.');
+    expect(await llm('Heute ist Freitag.', 'Welche Farbe?'), 'Grün und blau.');
     final messages = sent['messages']! as List;
-    expect(messages.first['content'], endsWith('Heute ist Freitag.'));
+    expect(messages.first['content'], 'Heute ist Freitag.');
     expect(messages.last, {'role': 'user', 'content': 'Welche Farbe?'});
 
     await fake.close(force: true);
-    await expectLater(llm('x', ''), throwsA(isA<LlmUnavailable>()));
+    await expectLater(llm('', 'x'), throwsA(isA<LlmUnavailable>()));
   });
 
   test('Config: fehlende Dateien nur im Test-Modus erlaubt', () {

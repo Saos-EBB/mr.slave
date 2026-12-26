@@ -48,13 +48,20 @@ class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
   );
 
   @override
-  Future<String> ask(String question, {required String context}) async {
+  Future<String> ask(String question, {required String context}) =>
+      _askModel('ask', {'text': question, 'context': context});
+
+  @override
+  Future<String> summarize(String messages) =>
+      _askModel('summary', {'text': messages});
+
+  Future<String> _askModel(String path, Map<String, String> request) async {
     // Nach einer Pause lädt der Laptop zuerst das Modell.
     final body = await _send(
       'POST',
-      'ask',
+      path,
       const Duration(seconds: 110),
-      body: utf8.encode(jsonEncode({'text': question, 'context': context})),
+      body: utf8.encode(jsonEncode(request)),
       type: ContentType.json,
     );
     final json = jsonDecode(utf8.decode(body)) as Map<String, Object?>;

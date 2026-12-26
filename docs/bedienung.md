@@ -44,6 +44,16 @@ Die ganze Liste steht in den Einstellungen unter "Befehle und Synonyme". Dort tr
 
 Mit "dann", "danach" oder "außerdem" teilst du sicher. "Milch, Brot und Eier kaufen" bleibt eine Aufgabe. Eine Nachricht oder eine Frage gehört ans Ende, weil alles danach dazuzählt. Von mehreren Anrufen oder Apps bleibt nur das letzte Fenster vorne.
 
+## Chats und Mails zusammenfassen
+
+- "Was hab ich verpasst?", "Was ist wichtig?", "Fass alles zusammen"
+- "Fass meine Mails zusammen", "Fass WhatsApp zusammen", "Fass die Chats zusammen" (WhatsApp und Telegram)
+- "Fass die Nachrichten von Mama zusammen"
+
+Wichtiges kommt zuerst, von Werbung nur die Absender. Vorgelesen wird die Zusammenfassung, darunter stehen die Originale zum Nachprüfen, denn die KI kann etwas auslassen oder verdrehen.
+
+miniclaw sieht nur, was gerade als Benachrichtigung am Handy steht. Weggewischtes und Gelesenes fehlt, von Mails gibt es Betreff und Anfang.
+
 ## Stimme und Unklares
 
 Stimme: "Stimme aus", "Stimme an" oder in den Einstellungen. Antworten stehen dann nur am Bildschirm. Was du ausdrücklich vorlesen lässt, spricht miniclaw weiterhin.

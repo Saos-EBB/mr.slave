@@ -1,5 +1,9 @@
 # Build-Log
 
+## Step 29: Chats und Mails zusammenfassen
+- Was: "Was hab ich verpasst?" oder "Fass meine Mails zusammen" fasst neue Nachrichten aus WhatsApp, Telegram, SMS und Gmail zusammen. Wichtiges zuerst, von Werbung nur die Absender. Nach App und Person filterbar. Darunter stehen die Originale. Das Modell läuft am eigenen Laptop.
+- Nicht gebaut: Zugang zum Mail-Postfach (ganze Mails, alte Mails), Verlauf alter Chats, automatische Zusammenfassung, Antworten.
+
 ## Step 28: Mehrere Aufgaben in einem Satz
 - Was: "Ruf Mama an und morgen um 8 Zahnarzt" macht beides, mit einer Meldung und einem Rückgängig. Der Tag gilt für die folgenden Teile weiter. Geteilt wird nur, wenn jeder Teil für sich verstanden wird, sonst bleibt der Satz ganz.
 - Nicht gebaut: Rückfrage vor dem Ausführen, warten bis ein Anruf vorbei ist.

@@ -59,3 +59,6 @@
 - **Synonyme als feste Liste, nicht über das Modell:** Sie wirken sofort, sind sichtbar und machen jedes Mal dasselbe. Eigene Wörter liegen in den App-Einstellungen, nicht in der Datenbank.
 - **Mit Tag oder Uhrzeit bleibt es meist ein Eintrag:** "Morgen Fotos löschen" löscht nichts.
 - **Sätze werden nur geteilt, wenn jeder Teil verstanden ist:** Ein zu langer Eintrag ist leichter zu reparieren als drei falsche.
+- **Zusammenfassen aus den Benachrichtigungen statt aus dem Postfach:** Das braucht kein Passwort und geht für alle Apps gleich. Dafür fehlen ganze und alte Mails.
+- **Originale stehen unter der Zusammenfassung:** Das kleine Modell machte im Test aus "5.1." den ersten Jänner und ließ eine Nachricht aus. Absender, die es unter "Unwichtig" erfindet, entfernt der Voice-Server.
+- **Nachrichten können nichts auslösen:** Das Modell liefert nur Text zurück, Anweisungen in einer Nachricht haben also keine Wirkung.
