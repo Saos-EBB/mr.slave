@@ -258,6 +258,6 @@ Voice-Server 18/18 Tests, keine Analyse-Funde. Mit echtem Claude Code in einem W
 Commit: `4494004`
 
 ## Step 34: Modul Claude
-App 302/302 Tests, keine Analyse-Funde.
+App 302/302 Tests, keine Analyse-Funde. Am Note 8 mit echtem Claude Code geprüft: Frage an `mr.slave` gestartet, App im Hintergrund, Meldung nach rund 15 s, keine Kopie übrig.
 
 **Nicht getestet:** mit echter Stimme, Meldung bei langem Auftrag und ausgeschaltetem Bildschirm.
