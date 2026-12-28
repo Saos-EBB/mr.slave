@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:home_widget/home_widget.dart';
 
 import '../../kernel/laptop/job_board.dart';
 import '../../kernel/voice/voice.dart';
+import '../../kernel/store.dart';
 
 /// Ein fester Befehl. Was läuft, steht am Laptop, das Handy schickt nur den
 /// Namen.
@@ -39,7 +39,7 @@ class LaptopCommands extends ChangeNotifier {
 
   static Future<LaptopCommands> load(JobBoard board) async {
     final commands = LaptopCommands._(board);
-    final saved = await HomeWidget.getWidgetData<String>(_key);
+    final saved = await Store.instance.read(_key);
     if (saved != null) commands._read(jsonDecode(saved) as List);
     return commands;
   }
@@ -59,7 +59,7 @@ class LaptopCommands extends ChangeNotifier {
       final rows = await _board.commands();
       _read(rows);
       _error = null;
-      await HomeWidget.saveWidgetData(_key, jsonEncode(rows));
+      await Store.instance.write(_key, jsonEncode(rows));
     } on VoiceException catch (e) {
       _error = e.message;
     }

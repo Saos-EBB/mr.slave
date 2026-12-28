@@ -97,7 +97,8 @@ class EntryActions extends ChangeNotifier {
 
   /// Nimmt die letzte Änderung zurück, mehrmals aufgerufen Schritt für Schritt.
   /// Ein eingespielter Plan bleibt. `false`, wenn nichts mehr da ist.
-  Future<bool> undoLast() => _change((txn) async {
+  /// Mit [rowId] nur, wenn die letzte Änderung genau diese Zeile betraf.
+  Future<bool> undoLast({String? rowId}) => _change((txn) async {
     final rows = await txn.query(
       'changelog',
       where: 'source != ?',
@@ -107,6 +108,7 @@ class EntryActions extends ChangeNotifier {
     );
     if (rows.isEmpty) return (false, null);
     final change = rows.single;
+    if (rowId != null && change['rowId'] != rowId) return (false, null);
     final before = change['before'] as String?;
     await _put(
       txn,
@@ -117,6 +119,18 @@ class EntryActions extends ChangeNotifier {
     await txn.delete('changelog', where: 'id = ?', whereArgs: [change['id']]);
     return (true, await _undoEvent(txn, change));
   });
+
+  /// Die Zeile, die [undoLast] zurücknehmen würde.
+  Future<String?> lastChange() async =>
+      (await _db.query(
+            'changelog',
+            columns: ['rowId'],
+            where: 'source != ?',
+            whereArgs: [seedSource],
+            orderBy: 'id DESC',
+            limit: 1,
+          )).firstOrNull?['rowId']
+          as String?;
 
   Future<List<Occurrence>> occurrencesOn(Day day) =>
       _db.readTransaction((txn) async {
@@ -186,7 +200,7 @@ class EntryActions extends ChangeNotifier {
   }
 
   Future<Entry> _create(Transaction txn, Entry entry, String source) async {
-    final id = _newId();
+    final id = entry.id.isEmpty ? newId() : entry.id;
     final now = _now();
     final row = {
       'id': id,
@@ -245,7 +259,8 @@ class EntryActions extends ChangeNotifier {
     String source,
   ) async {
     final existing = await _forDay(txn, table, entryId, day);
-    final id = existing?['id'] as String? ?? _newId();
+    // Am Handy und am Desktop dieselbe ID, das Rückgängigmachen braucht sie.
+    final id = existing?['id'] as String? ?? '$entryId:${day.iso}';
     await _write(txn, table, id, {
       'id': id,
       'entryId': entryId,
@@ -316,7 +331,7 @@ class EntryActions extends ChangeNotifier {
   static final _random = Random.secure();
 
   /// UUID v4.
-  static String _newId() {
+  static String newId() {
     final b = List.generate(16, (_) => _random.nextInt(256));
     b[6] = b[6] & 0x0f | 0x40;
     b[8] = b[8] & 0x3f | 0x80;

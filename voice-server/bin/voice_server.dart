@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:voice_server/chats.dart';
 import 'package:voice_server/commands.dart';
 import 'package:voice_server/config.dart';
 import 'package:voice_server/jobs.dart';
@@ -22,11 +23,19 @@ Future<void> main() async {
     exitCode = 1;
     return;
   }
+  final chats = await Chats.open(
+    rules: File('chats.md'),
+    folder: Directory('chats').absolute,
+    notify: notifyDesktop,
+    llm: config.llm,
+  );
+  chats.start();
   final server = await VoiceServer(
     token: config.token,
     stt: config.stt,
     tts: config.tts,
     llm: config.llm,
+    chats: chats,
     jobs: config.claude.isEmpty
         ? null
         : await Jobs.open(

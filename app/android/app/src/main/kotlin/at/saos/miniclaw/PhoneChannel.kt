@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -17,8 +18,11 @@ import android.view.KeyEvent
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
-/** Führt aus, was `phone.dart` verlangt. */
-class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHandler {
+/**
+ * Führt aus, was `phone.dart` verlangt. Ohne [activity] kommt der Befehl vom
+ * Desktop, dann kann niemand nach einem Recht gefragt werden.
+ */
+class PhoneChannel(private val context: Context, private val activity: Activity?) : MethodChannel.MethodCallHandler {
     private class Pending(val result: MethodChannel.Result, val denied: String, val run: () -> Any?)
 
     private var pending: Pending? = null
@@ -44,7 +48,7 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
             )
             "openApp" -> start(
                 result,
-                activity.packageManager.getLaunchIntentForPackage(call.argument<String>("app")!!),
+                context.packageManager.getLaunchIntentForPackage(call.argument<String>("app")!!),
             )
             "playSearch" -> start(
                 result,
@@ -57,6 +61,15 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
                 result.success(null)
             }
             "dial" -> start(result, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.argument("number"), null)))
+            // Nur vom Desktop, dort ist der Anruf schon bestätigt.
+            "call" -> withPermission(
+                Manifest.permission.CALL_PHONE,
+                "Dafür braucht miniclaw das Recht, anzurufen",
+                result,
+            ) {
+                open(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", call.argument("number"), null)))
+                null
+            }
             "setAlarm" -> start(
                 result,
                 Intent(AlarmClock.ACTION_SET_ALARM)
@@ -75,14 +88,17 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
     }
 
     private fun pressMediaKey(code: Int) {
-        val audio = activity.getSystemService(AudioManager::class.java)
+        val audio = context.getSystemService(AudioManager::class.java)
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
 
+    private fun open(intent: Intent) =
+        context.startActivity(if (activity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else intent)
+
     private fun start(result: MethodChannel.Result, intent: Intent?) {
         try {
-            activity.startActivity(intent ?: throw ActivityNotFoundException())
+            open(intent ?: throw ActivityNotFoundException())
             result.success(null)
         } catch (e: ActivityNotFoundException) {
             result.error("app", "Die App dafür fehlt am Handy", null)
@@ -91,9 +107,10 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
 
     /** Fragt nach [permission], wenn es fehlt, und macht danach mit [run] weiter. */
     private fun withPermission(permission: String, denied: String, result: MethodChannel.Result, run: () -> Any?) {
-        if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+        if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
             return result.success(run())
         }
+        if (activity == null) return result.error("permission", "$denied. Bitte einmal am Handy erlauben", null)
         pending?.let { it.result.error("permission", it.denied, null) }
         pending = Pending(result, denied, run)
         activity.requestPermissions(arrayOf(permission), PERMISSION_REQUEST)
@@ -115,7 +132,7 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
         // Standardnummer und Handynummer zuerst, `phone.dart` nimmt die erste.
         val order = "${Phone.IS_SUPER_PRIMARY} DESC, ${Phone.TYPE} = ${Phone.TYPE_MOBILE} DESC"
         val contacts = mutableListOf<Map<String, String>>()
-        activity.contentResolver.query(Phone.CONTENT_URI, columns, null, null, order)?.use {
+        context.contentResolver.query(Phone.CONTENT_URI, columns, null, null, order)?.use {
             while (it.moveToNext()) {
                 val name = it.getString(0) ?: continue
                 val number = it.getString(1) ?: it.getString(2) ?: continue
@@ -127,10 +144,10 @@ class PhoneChannel(private val activity: Activity) : MethodChannel.MethodCallHan
 
     /** Öffnet die Einstellung, wenn der Zugriff auf Benachrichtigungen fehlt. */
     private fun allowNotifications(): Boolean {
-        val listener = ComponentName(activity, WhatsAppListener::class.java)
-        val allowed = Settings.Secure.getString(activity.contentResolver, "enabled_notification_listeners")
+        val listener = ComponentName(context, WhatsAppListener::class.java)
+        val allowed = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
             ?.split(":")?.any { ComponentName.unflattenFromString(it) == listener } ?: false
-        if (!allowed) activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        if (!allowed) open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         return allowed
     }
 

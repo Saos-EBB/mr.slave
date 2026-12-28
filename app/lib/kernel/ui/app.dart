@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../actions.dart';
@@ -7,9 +8,11 @@ import '../day.dart';
 import '../entry.dart';
 import '../plugin/plugin_host.dart';
 import '../partner.dart';
+import '../remote/desktop_link.dart';
 import '../voice/speech.dart';
 import '../voice/voice_commands.dart';
 import '../voice/voice_controller.dart';
+import 'command_line.dart';
 import 'completion_page.dart';
 import 'day_list.dart';
 import 'edit_page.dart';
@@ -29,6 +32,7 @@ class MiniclawApp extends StatelessWidget {
     required this.onOpenPlan,
     required this.takeTalkKey,
     this.today = Day.today,
+    this.desktop,
     super.key,
   });
 
@@ -42,6 +46,9 @@ class MiniclawApp extends StatelessWidget {
   final Future<bool> Function() takeTalkKey;
   final Day Function() today;
 
+  /// Verbindung zum Handy, nur am Desktop.
+  final DesktopLink? desktop;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'miniclaw',
@@ -53,8 +60,10 @@ class MiniclawApp extends StatelessWidget {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     // Kleinere Systemschrift würde unter 15 rutschen, und Flutters
     // Uhrzeitauswahl stürzt damit ab.
-    builder: (context, child) =>
-        MediaQuery.withClampedTextScaling(minScaleFactor: 1, child: child!),
+    builder: (context, child) => MediaQuery.withClampedTextScaling(
+      minScaleFactor: 1,
+      child: desktop == null ? child! : _EscapeGoesBack(child: child!),
+    ),
     home: ListenableBuilder(
       listenable: Listenable.merge([plugins, voice]),
       builder: (context, _) => _Home(
@@ -67,8 +76,32 @@ class MiniclawApp extends StatelessWidget {
         onOpenPlan: onOpenPlan,
         takeTalkKey: takeTalkKey,
         today: today,
+        desktop: desktop,
       ),
     ),
+  );
+}
+
+/// Esc schließt die Seite und auf der ersten das Fenster, wie bei den anderen
+/// Kacheln am Desktop.
+class _EscapeGoesBack extends StatelessWidget {
+  const _EscapeGoesBack({required this.child});
+
+  /// Der Navigator der App.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.escape): () async {
+        final page = FocusManager.instance.primaryFocus?.context;
+        final navigator = page == null ? null : Navigator.maybeOf(page);
+        if (!(await navigator?.maybePop() ?? false)) {
+          await SystemNavigator.pop();
+        }
+      },
+    },
+    child: child,
   );
 }
 
@@ -83,6 +116,7 @@ class _Home extends StatefulWidget {
     required this.onOpenPlan,
     required this.takeTalkKey,
     required this.today,
+    required this.desktop,
   });
 
   final EntryActions actions;
@@ -94,6 +128,7 @@ class _Home extends StatefulWidget {
   final Future<String?> Function() onOpenPlan;
   final Future<bool> Function() takeTalkKey;
   final Day Function() today;
+  final DesktopLink? desktop;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -381,6 +416,7 @@ class _HomeState extends State<_Home> {
           onAddWidget: widget.onAddWidget,
           onOpenPlan: widget.onOpenPlan,
           actions: widget.actions,
+          isDesktop: widget.desktop != null,
         ),
         _ => pluginTabs[_tab]!,
       },
@@ -418,6 +454,12 @@ class _HomeState extends State<_Home> {
                     },
                   ),
               ]),
+            if (widget.desktop case final link?)
+              CommandLine(
+                link: link,
+                busy: voice == VoiceState.working,
+                onSubmit: widget.voice.retry,
+              ),
             Row(
               children: [
                 for (final tab in [_today, _calendar, ...pluginTabs.keys])

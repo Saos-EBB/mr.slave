@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'chats.dart';
 import 'engines.dart';
 import 'jobs.dart';
 import 'llm.dart';
+import 'remote.dart';
 
 /// Nimmt nur Anfragen mit gültigem Bearer-Token an, bindet nur an localhost.
 class VoiceServer {
@@ -15,7 +17,9 @@ class VoiceServer {
     required this.tts,
     this.llm,
     this.jobs,
-  }) {
+    this.chats,
+    Remote? remote,
+  }) : remote = remote ?? Remote() {
     if (token.isEmpty) throw ArgumentError('Token darf nicht leer sein');
   }
 
@@ -27,9 +31,18 @@ class VoiceServer {
   /// `null`: Aufträge an Claude und feste Befehle sind aus.
   final Jobs? jobs;
 
+  /// `null`: Der Tab "Chats" ist aus.
+  final Chats? chats;
+
+  /// Befehle vom Desktop ans Handy.
+  final Remote remote;
+
   /// Gut fünf Minuten WAV mit 16 kHz mono.
   static const _maxAudio = 10 * 1024 * 1024;
   static const _maxText = 16 * 1024;
+
+  /// Alle Einträge samt Verlauf.
+  static const _maxState = 32 * 1024 * 1024;
 
   Future<HttpServer> start(int port) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
@@ -93,8 +106,97 @@ class VoiceServer {
         final answer = await _llm(taskInstructions, text);
         _json(request.response, {'tasks': parseTasks(answer, text)});
       default:
+        if (request.uri.pathSegments case ['remote', final action]) {
+          return _routeRemote(request, action);
+        }
+        if (request.uri.pathSegments case ['chats', final action]) {
+          return _routeChats(request, action);
+        }
         await _routeJobs(request);
     }
+  }
+
+  Future<void> _routeRemote(HttpRequest request, String action) async {
+    if (request.method != 'POST') {
+      throw const _HttpError(HttpStatus.notFound, 'Gibt es nicht');
+    }
+    final body = _object(await _body(request, _maxState));
+    String text(String key) => switch (body[key]) {
+      final String value when value.isNotEmpty => value,
+      _ => throw _HttpError(HttpStatus.badRequest, '$key fehlt'),
+    };
+    const gone = {'status': 'gone'};
+    final answer = switch (action) {
+      'send' => remote.send(
+        text('id'),
+        text('op'),
+        body['args'],
+        switch (body['ttl']) {
+          final int seconds => Duration(seconds: seconds),
+          _ => null,
+        },
+      ).toJson(),
+      'result' =>
+        (await remote.result(text('id'), body['known'] as String?))?.toJson() ??
+            gone,
+      'cancel' => remote.cancel(text('id'))?.toJson() ?? gone,
+      'next' => await _nextCommand(body['active']),
+      'update' => {
+        'ok': remote.update(
+          text('id'),
+          RemoteStatus.values.asNameMap()[text('status')] ??
+              (throw const _HttpError(HttpStatus.badRequest, 'status falsch')),
+          result: body['result'],
+          error: body['error'] as String?,
+        ),
+      },
+      'push' => _pushState(body['state']),
+      'pull' => await remote.pull(body['revision'] as int?),
+      _ => throw const _HttpError(HttpStatus.notFound, 'Gibt es nicht'),
+    };
+    _json(request.response, answer);
+  }
+
+  Future<void> _routeChats(HttpRequest request, String action) async {
+    const missing = _HttpError(HttpStatus.notFound, 'Gibt es nicht');
+    final chats = this.chats;
+    if (request.method != 'POST' || chats == null) throw missing;
+    final body = _object(await _body(request, _maxState));
+    _json(request.response, switch ((action, body)) {
+      ('push', {'messages': final List<Object?> rows}) => {
+        'voices': await chats.push(rows),
+      },
+      (
+        'voice',
+        {'message': final Map<String, Object?> row, 'text': final String text},
+      ) =>
+        {'ok': await chats.addVoice(row, text)},
+      ('pull', _) => await chats.pull(body['revision'] as int?),
+      ('push' || 'voice', _) => throw const _HttpError(
+        HttpStatus.badRequest,
+        'Unvollständig',
+      ),
+      _ => throw missing,
+    });
+  }
+
+  Future<Map<String, Object?>> _nextCommand(Object? active) async {
+    final command = await remote.next({
+      if (active is List) ...active.whereType<String>(),
+    });
+    return {
+      'hasState': remote.hasState,
+      if (command != null)
+        'command': {'id': command.id, 'op': command.op, 'args': command.args},
+    };
+  }
+
+  Map<String, Object?> _pushState(Object? state) {
+    if (state is! Map) {
+      throw const _HttpError(HttpStatus.badRequest, 'state fehlt');
+    }
+    remote.push(state);
+    return {'ok': true};
   }
 
   Future<void> _routeJobs(HttpRequest request) async {

@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../day.dart';
+import '../store.dart';
 import 'audio.dart';
 import 'laptop_voice.dart';
 import 'parser.dart';
@@ -32,13 +33,31 @@ enum SpeakMode {
   final String confirmation;
 }
 
+/// Verschlüsselter Speicher von Android, für Adresse und Token.
+class SecureStore extends Store {
+  const SecureStore();
+
+  static const _storage = FlutterSecureStorage();
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+}
+
 /// Verbindung zum Voice-Server und Ablauf von der Aufnahme bis zum Befehl.
 class VoiceController extends ChangeNotifier {
-  VoiceController(this._commands, {Audio? audio}) : _audio = audio ?? Audio() {
+  VoiceController(
+    this._commands, {
+    Audio? audio,
+    this._store = const SecureStore(),
+  }) : _audio = audio ?? Audio() {
     _audio.onUnplugged(stopSpeaking);
   }
 
-  static const _storage = FlutterSecureStorage();
+  final Store _store;
   static const _urlKey = 'voice.url';
   static const _tokenKey = 'voice.token';
   static const _repliesKey = 'voice.replies';
@@ -93,22 +112,29 @@ class VoiceController extends ChangeNotifier {
   }
 
   Future<void> _readSettings() async {
-    final saved = await _storage.read(key: _repliesKey);
+    final saved = await _store.read(_repliesKey);
     _speakMode = SpeakMode.values.firstWhere(
       (mode) => mode.key == saved,
       orElse: () => SpeakMode.always,
     );
-    final url = await _storage.read(key: _urlKey);
-    final token = await _storage.read(key: _tokenKey);
-    if (url == null || token == null) return;
-    _voice = LaptopVoice(url: Uri.parse(url), token: token);
+    _voice = await savedLaptop(_store);
+  }
+
+  /// Die Verbindung aus den Einstellungen, `null`, solange nichts eingetragen
+  /// ist.
+  static Future<LaptopVoice?> savedLaptop(Store store) async {
+    final url = await store.read(_urlKey);
+    final token = await store.read(_tokenKey);
+    return url == null || token == null
+        ? null
+        : LaptopVoice(url: Uri.parse(url), token: token);
   }
 
   Future<void> setSpeakMode(SpeakMode mode) async {
     _speakMode = mode;
     notifyListeners();
     if (!await maySpeak(asked: false)) unawaited(stopSpeaking());
-    await _storage.write(key: _repliesKey, value: mode.key);
+    await _store.write(_repliesKey, mode.key);
   }
 
   /// Wirft [VoiceException] bei einer ungültigen Adresse.
@@ -116,8 +142,8 @@ class VoiceController extends ChangeNotifier {
     final uri = Uri.tryParse(url.trim());
     if (uri == null) throw const VoiceException('Adresse ist ungültig');
     final voice = LaptopVoice(url: uri, token: token.trim());
-    await _storage.write(key: _urlKey, value: '$uri');
-    await _storage.write(key: _tokenKey, value: voice.token);
+    await _store.write(_urlKey, '$uri');
+    await _store.write(_tokenKey, voice.token);
     _voice?.close();
     _voice = voice;
     await check();

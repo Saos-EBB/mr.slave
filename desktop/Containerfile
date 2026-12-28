@@ -1,0 +1,6 @@
+# Baut die Desktop-App, ohne am Laptop etwas zu installieren.
+FROM registry.fedoraproject.org/fedora:45
+RUN dnf -y --setopt=install_weak_deps=False install \
+      clang cmake ninja-build pkgconf-pkg-config which git unzip xz file binutils lld llvm \
+      gtk3-devel libsecret-devel gstreamer1-devel gstreamer1-plugins-base-devel \
+    && dnf clean all

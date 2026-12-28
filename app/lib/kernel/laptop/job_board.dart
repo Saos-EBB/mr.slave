@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:home_widget/home_widget.dart';
 
 import '../voice/voice.dart';
 import 'job.dart';
+import '../store.dart';
 
 /// Anfrage an den Laptop. Wirft [VoiceException].
 typedef LaptopSend = Future<Map<String, Object?>> Function(
@@ -39,7 +39,7 @@ class JobBoard extends ChangeNotifier {
 
   /// Auch was fertig wurde, während die App zu war, wird noch gemeldet.
   Future<void> load() async {
-    final saved = await HomeWidget.getWidgetData<String>(_key) ?? '';
+    final saved = await Store.instance.read(_key) ?? '';
     _open.addAll(saved.split(',').where((id) => id.isNotEmpty));
     if (_open.isNotEmpty) await refresh();
   }
@@ -114,7 +114,7 @@ class JobBoard extends ChangeNotifier {
     _timer = _open.isEmpty ? null : Timer(_interval, refresh);
   }
 
-  Future<void> _save() => HomeWidget.saveWidgetData(_key, _open.join(','));
+  Future<void> _save() => Store.instance.write(_key, _open.join(','));
 
   @override
   void dispose() {

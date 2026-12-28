@@ -6,6 +6,7 @@ import '../../kernel/device/phone.dart';
 import '../../kernel/device/phone_command.dart';
 import '../../kernel/partner.dart';
 import '../../kernel/plugin/plugin.dart';
+import '../../kernel/remote/confirm_page.dart';
 import '../../kernel/voice/parser.dart';
 import '../../kernel/voice/synonyms.dart';
 import 'phone_actions.dart';
@@ -45,17 +46,17 @@ class PhonePlugin extends MiniclawPlugin {
   @override
   List<VoicePattern> get voicePatterns => [
     // Whisper schreibt "ruf" auch als "ruft" oder klebt den Namen dran.
-    phoneCommand(
+    phonePageCommand(
       r'^(?:bitte )?ruf(?:[et]? |-)?(?:(?:bitte|mal|jetzt),? )*(.+?) an$',
       _call,
     ),
-    phoneCommand(
+    phonePageCommand(
       r'^(?:(?:kannst du|ich (?:will|möchte|muss)|bitte|jetzt) )*'
       r'(.+?) (?:bitte )?anrufen$',
       _callIfKnown,
       unlessEntry: true,
     ),
-    phoneCommand(r'^(?:anruf|telefonat) (?:bei|an|mit) (.+)$', _call),
+    phonePageCommand(r'^(?:anruf|telefonat) (?:bei|an|mit) (.+)$', _call),
     for (final (pattern, app, name) in const [
       ('whats ?app', _whatsApp, 'WhatsApp'),
       ('browser|brave|internet', _browser, 'Der Browser'),
@@ -97,15 +98,26 @@ class PhonePlugin extends MiniclawPlugin {
     ),
   ];
 
-  Future<String> _call(RegExpMatch m) async {
+  Future<VoiceReply> _call(RegExpMatch m) async {
     final found = await _contacts.find(m[1]!);
-    if (found.length != 1) return Contacts.unclear(m[1]!, found);
+    if (found.length != 1) return VoiceReply(Contacts.unclear(m[1]!, found));
+    final name = _contacts.spokenName(found.single.name);
+    if (phone.direct case final link?) {
+      return VoiceReply(
+        '$name anrufen?',
+        page: ConfirmPage.call(
+          link: link,
+          name: found.single.name,
+          number: found.single.number,
+        ),
+      );
+    }
     await phone.dial(found.single.number);
-    return '${_contacts.spokenName(found.single.name)}, zum Anrufen auf Grün tippen';
+    return VoiceReply('$name, zum Anrufen auf Grün tippen');
   }
 
   /// Ohne passenden Kontakt ist "Zahnarzt anrufen" kein Anruf.
-  Future<String?> _callIfKnown(RegExpMatch m) async {
+  Future<VoiceReply?> _callIfKnown(RegExpMatch m) async {
     return (await _contacts.find(m[1]!)).isEmpty ? null : _call(m);
   }
 

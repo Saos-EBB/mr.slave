@@ -8,6 +8,7 @@ import '../../kernel/device/phone.dart';
 import '../../kernel/device/phone_command.dart';
 import '../../kernel/partner.dart';
 import '../../kernel/plugin/plugin.dart';
+import '../../kernel/remote/confirm_page.dart';
 import '../../kernel/voice/synonyms.dart';
 import '../../kernel/voice/voice.dart';
 import 'inbox.dart';
@@ -21,11 +22,10 @@ class MessagesPlugin extends MiniclawPlugin {
     required Future<String> Function(Uint8List audio) transcribe,
     this.phone = const Phone(),
     Directory? voiceNotes,
-  }) : _voiceNotes = VoiceNotes(
-         phone: phone,
-         transcribe: transcribe,
-         root: voiceNotes,
-       );
+    VoiceNotes? notes,
+  }) : _voiceNotes =
+           notes ??
+           VoiceNotes(phone: phone, transcribe: transcribe, root: voiceNotes);
 
   final Partner partner;
   final Phone phone;
@@ -78,14 +78,14 @@ class MessagesPlugin extends MiniclawPlugin {
       RegExp(r'^fass[et]? (.+) zusammen$', caseSensitive: false),
       _summarize,
     ),
-    phoneCommand(
+    phonePageCommand(
       r'^(?:schreibe?|schicke?),? (?:bitte )?(?:eine )?'
       r'(?:(?:whats ?app|nachricht)(?:[- ]nachricht)? )?(?:an )?(.+)$',
       _writeMessage,
     ),
   ];
 
-  Future<String?> _writeMessage(RegExpMatch m) async {
+  Future<VoiceReply?> _writeMessage(RegExpMatch m) async {
     final contacts = await phone.contacts();
     final words = m[1]!.split(' ');
     // Der Name kann mehrere Wörter haben, der längste Treffer gilt.
@@ -93,7 +93,7 @@ class MessagesPlugin extends MiniclawPlugin {
       final name = words.take(n).join(' ').replaceFirst(RegExp(r'[,:]$'), '');
       final found = _contacts.findIn(contacts, name);
       if (found.isEmpty) continue;
-      if (found.length > 1) return Contacts.unclear(name, found);
+      if (found.length > 1) return VoiceReply(Contacts.unclear(name, found));
       final text = words
           .skip(n)
           .join(' ')
@@ -104,19 +104,35 @@ class MessagesPlugin extends MiniclawPlugin {
             ),
             '',
           );
+      final message = text.isEmpty
+          ? ''
+          : text[0].toUpperCase() + text.substring(1);
+      final number = internationalNumber(found.single.number);
+      final reply =
+          'Nachricht an ${_contacts.spokenName(found.single.name)}, bitte prüfen und senden';
+      if (phone.direct case final link?) {
+        return VoiceReply(
+          reply,
+          page: ConfirmPage.message(
+            link: link,
+            name: found.single.name,
+            number: number,
+            text: message,
+          ),
+        );
+      }
       await phone.openUrl(
-        Uri.https('wa.me', '/${internationalNumber(found.single.number)}', {
-          if (text.isNotEmpty)
-            'text': text[0].toUpperCase() + text.substring(1),
+        Uri.https('wa.me', '/$number', {
+          if (message.isNotEmpty) 'text': message,
         }),
         app: _whatsApp,
       );
-      return 'Nachricht an ${_contacts.spokenName(found.single.name)}, bitte prüfen und senden';
+      return VoiceReply(reply);
     }
     // "Schreib Bewerbung morgen um 8" ist ein Eintrag, keine Nachricht.
     final meant = RegExp('whats ?app|nachricht', caseSensitive: false);
     return meant.hasMatch(m[0]!)
-        ? 'Kein Kontakt gefunden: ${words.first}'
+        ? VoiceReply('Kein Kontakt gefunden: ${words.first}')
         : null;
   }
 

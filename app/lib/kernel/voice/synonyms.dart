@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:home_widget/home_widget.dart';
+import '../store.dart';
 
 /// Ein Befehl und die Sätze, die dasselbe heißen. "…" steht für den Teil, der
 /// jedes Mal anders ist.
@@ -151,12 +151,19 @@ class Synonyms {
   static const _key = 'synonyms';
 
   static Future<Synonyms> load() async {
-    final json = await HomeWidget.getWidgetData<String>(_key);
-    return Synonyms(
-      json == null
-          ? const {}
-          : Map<String, String>.from(jsonDecode(json) as Map),
-    );
+    final synonyms = Synonyms();
+    await synonyms.reload();
+    return synonyms;
+  }
+
+  /// Wenn die andere Seite etwas geändert hat.
+  Future<void> reload() async {
+    final json = await Store.instance.read(_key);
+    _own
+      ..clear()
+      ..addAll({
+        if (json != null) ...Map<String, String>.from(jsonDecode(json) as Map),
+      });
   }
 
   final Map<String, String> _own;
@@ -169,7 +176,7 @@ class Synonyms {
     _own
       ..clear()
       ..addAll(own);
-    await HomeWidget.saveWidgetData(_key, jsonEncode(_own));
+    await Store.instance.write(_key, jsonEncode(_own));
   }
 
   /// Der bekannte Befehl zu [spoken], oder `null`.

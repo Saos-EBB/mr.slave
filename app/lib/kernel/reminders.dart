@@ -1,4 +1,3 @@
-import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
@@ -11,6 +10,7 @@ import 'actions.dart';
 import 'database.dart';
 import 'day.dart';
 import 'home_screen.dart';
+import 'isolates.dart';
 import 'reminder_plan.dart';
 import 'todo_inbox.dart';
 
@@ -18,7 +18,6 @@ const _doneAction = 'done';
 const _snoozeAction = 'snooze';
 const _snoozeTime = Duration(minutes: 10);
 const _channel = 'reminders';
-const _reloadPort = 'miniclaw/reload';
 
 const _details = NotificationDetails(
   android: AndroidNotificationDetails(
@@ -44,16 +43,14 @@ class Reminders {
   Future<void>? _running;
   bool _again = false;
 
-  /// Für die App: lädt neu, wenn im Hintergrund etwas abgehakt wurde.
+  /// Für die App.
   static Future<Reminders> start(EntryActions actions) async {
-    final port = ReceivePort()..listen((_) => actions.reload());
-    IsolateNameServer.removePortNameMapping(_reloadPort);
-    IsolateNameServer.registerPortWithName(port.sendPort, _reloadPort);
     await HomeWidget.registerInteractivityCallback(onBackgroundUri);
-    return _create(actions);
+    return background(actions);
   }
 
-  static Future<Reminders> _create(EntryActions actions) async {
+  /// Ohne die Oberfläche.
+  static Future<Reminders> background(EntryActions actions) async {
     final reminders = Reminders._(actions);
     await reminders._plugin.initialize(
       settings: const InitializationSettings(
@@ -154,8 +151,9 @@ Future<void> _inBackground(
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
   final actions = EntryActions(await openAppDatabase());
-  final reminders = await Reminders._create(actions);
+  final reminders = await Reminders.background(actions);
   await action(actions, reminders);
   await reminders.sync();
-  IsolateNameServer.lookupPortByName(_reloadPort)?.send(null);
+  ChangePort.app.notify();
+  ChangePort.remote.notify();
 }
