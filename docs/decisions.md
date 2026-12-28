@@ -75,3 +75,18 @@
 - **Zuordnung über Länge und Uhrzeit:** Die Datei nennt keinen Absender, die Benachrichtigung keine Datei. Eigene Aufnahmen liegen im selben Ordner, die Länge hält sie auseinander.
 - **Rechte erst, wenn etwas sie braucht:** Kevin erlaubt miniclaw, alles am Handy zu lesen. Dazu kommt trotzdem nur "Speicher".
 - **Mails im Bericht ohne KI:** Absender und Betreff stehen direkt da, so kann nichts erfunden sein. Die KI fasst nur Chats zusammen und sucht Aufgaben.
+
+## 2026-12-28
+- **Der Desktop schickt nur Befehle, der Stand gehört dem Handy:** So gibt es nie zwei Wahrheiten, die man zusammenführen muss.
+- **Am Desktop bestätigt heißt sofort ausgeführt,** für WhatsApp und Anrufe. Dort steht Name, Nummer und Text vor dem OK am Bildschirm, ein Verhörer kann also nicht durchrutschen. Am Handy bleibt es beim letzten Tipp von Hand.
+- **Gesperrtes Handy:** Antworten auf eine offene Benachrichtigung gehen sofort. Alles andere wartet aufs Entsperren und lässt sich bis dahin abbrechen.
+- **Lieber einmal zu wenig als doppelt gesendet:** Bricht die Verbindung mitten im Senden ab, meldet der Desktop "bitte nachsehen" und versucht es nicht nochmal.
+- **miniclaw darf den Bildschirm von WhatsApp lesen,** sonst ginge Senden ohne Tipp nicht. Auf Senden tippt es nur, wenn genau der bestätigte Text im Feld steht. Andere Apps gibt Android dem Dienst nicht.
+- **Wer das Token hat, kann vom Handy aus schreiben und anrufen.** Wie bei Claude bleibt der Server deshalb auf Tailscale und den Laptop beschränkt.
+- **Kein eigener Dienst am Handy:** Die Bedienungshilfe für die Bixby-Taste läuft ohnehin und braucht keine Dauerbenachrichtigung.
+- **Bauen im Container:** Der Linux-Build braucht clang, cmake und einige Entwicklerpakete. So muss am Laptop nichts installiert werden.
+- **`file_selector`:** Öffnen- und Speichern-Dialog am Desktop.
+- **Erinnerungen kommen weiter nur am Handy.**
+- **Chats liegen am Laptop, nicht am Handy:** Der Voice-Server läuft immer, das Fenster nicht. So kommen Meldungen auch, wenn es zu ist. Er speichert nur, was in `chats.md` steht, als Datei nur für diesen Benutzer (`voice-server/chats/`, nicht im Git).
+- **Chats aus Benachrichtigungen statt aus der WhatsApp-Sicherung:** braucht keinen Schlüssel und holt nicht den ganzen Verlauf auf den Laptop. Dafür fehlen alte und eigene Nachrichten.
+- **In Gruppen nur als Antwort auf die Benachrichtigung:** Gruppen haben keine Nummer, der Chat ließe sich nicht sicher öffnen.

@@ -1,5 +1,13 @@
 # Build-Log
 
+## Step 43: Chats am Desktop
+- Was: Tab "Chats" mit ausgewählten WhatsApp-Chats, Regeln in `chats.md`. Das Handy meldet neue Nachrichten von selbst, der Voice-Server speichert, fasst zusammen und meldet.
+- Nicht gebaut: alte Chats aus der WhatsApp-Sicherung, eigene Nachrichten, der Tab am Handy.
+
+## Step 42: Desktop-App
+- Was: miniclaw als Fenster am Laptop, synchron mit dem Handy. WhatsApp und Anrufe gehen nach dem OK am Desktop sofort raus.
+- Nicht gebaut: Erinnerungen am Desktop, Symbol in der Leiste.
+
 ## Step 41: Modul Befehle
 - Was: "Starte den Jobbot" öffnet eine Seite mit OK, danach Meldung mit dem Ergebnis. Auch über die Einstellungen. Die Auftragsliste liegt jetzt im Kernel, weil zwei Module sie brauchen.
 - Nicht gebaut: eigener Tab, Status "braucht Antwort" bei Claude.
