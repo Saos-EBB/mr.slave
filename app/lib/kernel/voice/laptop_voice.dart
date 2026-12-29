@@ -81,16 +81,22 @@ class LaptopVoice implements SpeechToText, TextToSpeech, QuestionAnswering {
     String method,
     String path, [
     Map<String, Object?>? body,
+    Duration timeout = const Duration(seconds: 20),
   ]) async {
     final answer = await _send(
       method,
       path,
-      const Duration(seconds: 20),
+      timeout,
       body: body == null ? null : utf8.encode(jsonEncode(body)),
       type: ContentType.json,
     );
     return jsonDecode(utf8.decode(answer)) as Map<String, Object?>;
   }
+
+  /// Anfrage an den Briefkasten zwischen Desktop und Handy. Er antwortet erst,
+  /// wenn es etwas Neues gibt, spätestens nach 25 Sekunden.
+  Future<Map<String, Object?>> remote(String path, Map<String, Object?> body) =>
+      send('POST', 'remote/$path', body, const Duration(seconds: 40));
 
   void close() => _client.close(force: true);
 

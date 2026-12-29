@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
+import 'package:voice_server/commands.dart';
 import 'package:voice_server/engines.dart';
 import 'package:voice_server/jobs.dart';
 import 'package:voice_server/server.dart';
@@ -20,6 +21,26 @@ esac
 printf '{"is_error":false,"result":"%s in %s"}' "$text" "$(basename "$PWD")"
 ''';
 
+LaptopCommand _bash(String name, String script, {String project = 'app'}) =>
+    LaptopCommand(
+      name: name,
+      project: project,
+      run: ['bash', '-c', script],
+      show: RegExp('^Gesamt'),
+    );
+
+final _commands = [
+  _bash(
+    'Scrape',
+    r'echo Start; echo treffer >> daten.txt; echo "Gesamt: 5 neu"',
+  ),
+  _bash('Kaputt', 'echo Grund >&2; exit 3'),
+  // Das Kind überlebt, wenn nur der erste Prozess beendet wird.
+  _bash('Lang', r'sleep 30 & echo $! > kind.txt; wait'),
+  _bash('Hintergrund', 'sleep 5 & echo "Gesamt: da"'),
+  _bash('Fremd', 'true', project: '../dev/app'),
+];
+
 void main() {
   late Directory dir;
   late Directory repo;
@@ -37,6 +58,7 @@ void main() {
         root: Directory('${dir.path}/dev'),
         store: Directory('${dir.path}/jobs'),
         timeout: timeout,
+        commands: _commands,
       );
 
   Future<Job> finished(Job job) async {
@@ -129,6 +151,62 @@ void main() {
     await finished(job);
   });
 
+  test('fester Befehl läuft im Projekt selbst, ohne Claude', () async {
+    final job = await finished((await jobs.addCommand('Scrape'))!);
+    expect((job.state, job.result), (JobState.done, 'Gesamt: 5 neu'));
+    expect(File('${repo.path}/daten.txt').readAsStringSync(), 'treffer\n');
+    expect(await git(['branch', '--format=%(refname:short)']), 'main');
+
+    final broken = await finished((await jobs.addCommand('Kaputt'))!);
+    expect((broken.state, broken.result), (JobState.failed, 'Grund'));
+    for (final name in ['rm -rf', 'Fremd', '']) {
+      expect(await jobs.addCommand(name), isNull);
+    }
+  });
+
+  test('fester Befehl: nur einmal zugleich, anhalten trifft alles', () async {
+    final job = (await jobs.addCommand('Lang'))!;
+    expect((await jobs.addCommand('Lang'))!.id, job.id);
+    final child = File('${repo.path}/kind.txt');
+    while (!child.existsSync() || child.readAsStringSync().trim().isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await jobs.stop(job);
+    await finished(job);
+    expect(job.state, JobState.stopped);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final pid = child.readAsStringSync().trim();
+    expect((await Process.run('kill', ['-0', pid])).exitCode, isNot(0));
+  });
+
+  test('fester Befehl wartet nicht auf Reste im Hintergrund', () async {
+    final watch = Stopwatch()..start();
+    final job = await finished((await jobs.addCommand('Hintergrund'))!);
+    expect(job.result, 'Gesamt: da');
+    expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
+  });
+
+  test('Liste der Befehle lesen', () {
+    final file = File('${dir.path}/commands.json');
+    expect(loadCommands(file), isEmpty);
+    final example = loadCommands(File('commands.example.json')).single;
+    expect(example.run, ['npm', 'run', 'scrape']);
+    expect(
+      example.summary('\x1B[1mGesamt: 2 neu\x1B[0m\nTabelle\nMails: 1 ok'),
+      'Gesamt: 2 neu\nMails: 1 ok',
+    );
+    expect(example.summary('1\n2\n3\n4\n5\n\n6'), '2\n3\n4\n5\n6');
+    for (final broken in [
+      '[{"name": "x"}]',
+      '{}',
+      '[{"name": "x", "project": "p", "run": []}]',
+      '[{"name": "x", "project": "p", "run": ["a"], "say": "("}]',
+    ]) {
+      file.writeAsStringSync(broken);
+      expect(() => loadCommands(file), throwsFormatException);
+    }
+  });
+
   test('über HTTP', () async {
     final server = await VoiceServer(
       token: 't',
@@ -164,6 +242,11 @@ void main() {
     expect((await send('GET', '/jobs/${job['id']}')).$2['state'], 'done');
     expect((await send('GET', '/jobs')).$2['jobs'], hasLength(1));
     expect((await send('POST', '/jobs/${job['id']}/stop')).$1, 200);
+    expect((await send('GET', '/commands')).$2['commands'], hasLength(5));
+    final (_, command) = await send('POST', '/commands', {'text': 'Scrape'});
+    expect(command['command'], 'Scrape');
+    await finished(jobs.find(command['id']! as String)!);
+    expect((await send('POST', '/commands', {'text': 'x'})).$1, 404);
     expect((await send('GET', '/jobs/x')).$1, 404);
     expect((await send('POST', '/jobs', {'text': 'x'})).$1, 400);
     expect(

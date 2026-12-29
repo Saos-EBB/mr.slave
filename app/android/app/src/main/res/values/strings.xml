@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bixby_key_description">Die Bixby-Taste startet die Spracheingabe in miniclaw. Bildschirminhalte liest miniclaw nicht.</string>
+    <string name="bixby_key_description">Die Bixby-Taste startet die Spracheingabe. Außerdem empfängt miniclaw hier Befehle vom Desktop und tippt in WhatsApp auf Senden, wenn du es dort bestätigt hast. Andere Apps liest miniclaw nicht.</string>
 </resources>

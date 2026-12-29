@@ -296,3 +296,37 @@ Commit: `0970b99`
 App 322/322 Tests, keine Analyse-Funde.
 
 **Nicht getestet:** mit echten Kopfhörern.
+
+Commit: `e86131a`
+
+## Step 40: Feste Befehle am Laptop
+Voice-Server 24/24 Tests, keine Analyse-Funde.
+
+**Nicht getestet:** ein echter Scrape vom Handy aus.
+
+Commit: `303ee44`
+
+## Step 41: Modul Befehle
+App 335/335, Voice-Server 24/24 Tests, keine Analyse-Funde. Über den laufenden Server startet `npm run scrape` im echten Projekt, geprüft mit einem abgeschalteten und einem unbekannten Portal.
+
+**Nicht getestet:** am Handy, echter Scrape.
+
+Commit: `b1c1dc4`
+
+## Step 42: Desktop-App
+Getestet:
+- App: `dart analyze` ohne Funde, `flutter test` 353/353. Voice-Server: `dart analyze` ohne Funde, `dart test` 31/31.
+- Desktop-App echt gestartet, gegen Test-Server und nachgespieltes Handy: Abgleich, Abhaken, WhatsApp bestätigen, warten, abbrechen, Esc.
+- Note 8: APK installiert, Recht zum Anrufen und neue Eingabehilfe an. Mit der echten Desktop-App: Einträge gleich, anlegen und löschen kommt an, löschen auch bei ausgeschaltetem Bildschirm im erzwungenen Tiefschlaf (unter 1 s), Kontaktsuche bis zur Bestätigungsseite.
+- Meta+ß startet die App, ein zweiter Druck springt zum offenen Fenster.
+
+Noch nicht getestet: echte WhatsApp, echter Anruf, Mikrofon am Desktop, Stunden im Akkubetrieb.
+
+Offen für Kevin: WhatsApp und Anruf selbst testen, danach abnehmen. Erst dann die alte Kachel `todo.py` löschen.
+
+## Step 43: Chats am Desktop
+App 360/360, Voice-Server 43/43 Tests, keine Analyse-Funde. Zusammenfassungen mit erfundenen Nachrichten am echten Modell geprüft.
+
+**Nicht getestet:** mit echten Chats, echte Gruppen-Antwort, stummgeschaltete Gruppen.
+
+Offen für Kevin: Namen in `voice-server/chats.md` eintragen.

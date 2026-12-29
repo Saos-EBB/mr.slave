@@ -5,12 +5,14 @@ import '../../kernel/voice/synonyms.dart';
 import '../../kernel/voice/voice.dart';
 import 'report_page.dart';
 
+typedef ReportSource = Future<List<ReportPart>> Function(QuestionAnswering? ai);
+
 /// "Bericht": was ansteht, dazu was die anderen Module beitragen.
 class ReportPlugin extends MiniclawPlugin {
   ReportPlugin({required this.others, this.today = Day.today});
 
   /// Die Teile der aktiven Module.
-  final Future<List<ReportPart>> Function(QuestionAnswering? ai) others;
+  final ReportSource others;
   final Day Function() today;
 
   @override

@@ -5,3 +5,6 @@ voice-server/tailscale/
 app/android/.kotlin/
 voice-server/llm/
 voice-server/jobs/
+voice-server/commands.json
+voice-server/chats/
+voice-server/chats.md

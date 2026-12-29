@@ -10,19 +10,20 @@ dependencies:
   audioplayers: ^6.8.1
   flutter:
     sdk: flutter
+  file_selector: ^1.1.0
   flutter_local_notifications: ^23.2.0
   flutter_secure_storage: ^11.2.0
   home_widget: ^0.11.0
   material_ui: ^1.1.0
   record: ^7.2.0
   sqflite: ^2.4.8
+  sqflite_common_ffi: ^2.4.8
   timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  sqflite_common_ffi: ^2.4.8
 
 flutter:
   uses-material-design: true

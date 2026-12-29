@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:home_widget/home_widget.dart';
 
-import '../../kernel/voice/voice.dart';
+import '../voice/voice.dart';
 import 'job.dart';
+import '../store.dart';
 
 /// Anfrage an den Laptop. Wirft [VoiceException].
 typedef LaptopSend = Future<Map<String, Object?>> Function(
@@ -39,7 +39,7 @@ class JobBoard extends ChangeNotifier {
 
   /// Auch was fertig wurde, während die App zu war, wird noch gemeldet.
   Future<void> load() async {
-    final saved = await HomeWidget.getWidgetData<String>(_key) ?? '';
+    final saved = await Store.instance.read(_key) ?? '';
     _open.addAll(saved.split(',').where((id) => id.isNotEmpty));
     if (_open.isNotEmpty) await refresh();
   }
@@ -47,13 +47,20 @@ class JobBoard extends ChangeNotifier {
   Future<List<String>> projects() async =>
       ((await _send('GET', 'projects'))['projects']! as List).cast();
 
-  Future<void> start(String project, String text) async {
-    final json = await _send('POST', 'jobs', {
-      'project': project,
-      'text': text,
-    });
+  /// Feste Befehle, wie sie der Laptop beschreibt.
+  Future<List<Object?>> commands() async =>
+      (await _send('GET', 'commands'))['commands']! as List;
+
+  Future<void> start(String project, String text) async =>
+      _started(await _send('POST', 'jobs', {'project': project, 'text': text}));
+
+  Future<void> startCommand(String name) async =>
+      _started(await _send('POST', 'commands', {'text': name}));
+
+  Future<void> _started(Map<String, Object?> json) async {
     final job = Job.fromJson(json);
-    _jobs = [job, ..._jobs];
+    // Ein Befehl, der schon läuft, kommt als derselbe Auftrag zurück.
+    _jobs = [job, ..._jobs.where((other) => other.id != job.id)];
     _open.add(job.id);
     notifyListeners();
     _schedule();
@@ -107,7 +114,7 @@ class JobBoard extends ChangeNotifier {
     _timer = _open.isEmpty ? null : Timer(_interval, refresh);
   }
 
-  Future<void> _save() => HomeWidget.saveWidgetData(_key, _open.join(','));
+  Future<void> _save() => Store.instance.write(_key, _open.join(','));
 
   @override
   void dispose() {

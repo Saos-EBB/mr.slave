@@ -1,6 +1,9 @@
 package at.saos.miniclaw
 
 import android.app.Notification
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
@@ -20,6 +23,7 @@ class WhatsAppListener : NotificationListenerService() {
         // Was kam, während der Dienst nicht lief.
         chats().forEach(::takeTodos)
         store.add(active())
+        onMessages?.invoke()
     }
 
     override fun onListenerDisconnected() {
@@ -28,7 +32,10 @@ class WhatsAppListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (isChat(sbn)) takeTodos(sbn)
-        if (isMessage(sbn)) store.add(fullMessages(sbn))
+        if (isMessage(sbn)) {
+            store.add(fullMessages(sbn))
+            onMessages?.invoke()
+        }
     }
 
     private fun isChat(sbn: StatusBarNotification) = sbn.packageName == "com.whatsapp" && !isSummary(sbn)
@@ -65,7 +72,8 @@ class WhatsAppListener : NotificationListenerService() {
     /** Wie [messages], dazu die Gruppe und bei Mails Betreff und Anfang. */
     private fun fullMessages(sbn: StatusBarNotification): List<Message> {
         val extras = sbn.notification.extras
-        val group = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
+        // "Ball (3 Nachrichten)" ist dieselbe Gruppe wie "Ball".
+        val group = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.replace(COUNT, "")
         val long = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
         val found = messages(sbn)
         if (long != null && found.size == 1) {
@@ -100,6 +108,14 @@ class WhatsAppListener : NotificationListenerService() {
         }
     }
 
+    /** Der Knopf "Antworten" bei genau dieser Person oder, mit [group], genau dieser Gruppe. */
+    private fun replyAction(name: String, group: Boolean): Notification.Action? = chats().lastOrNull {
+        val extras = it.notification.extras
+        val title = if (group) Notification.EXTRA_CONVERSATION_TITLE else Notification.EXTRA_TITLE
+        extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION) == group &&
+            isSame(extras.getCharSequence(title)?.toString().orEmpty(), name)
+    }?.notification?.actions?.firstOrNull { action -> action.remoteInputs?.any { it.allowFreeFormInput } == true }
+
     /** "~Name" hat sich ein Unbekannter selbst gegeben. */
     private fun isSame(sender: String, allowed: String) =
         !sender.trim().startsWith("~") && plain(sender) == plain(allowed)
@@ -128,6 +144,30 @@ class WhatsAppListener : NotificationListenerService() {
             "com.samsung.android.messaging",
             "com.google.android.gm",
         )
+
+        /** Meldet dem Empfänger für den Desktop, dass etwas Neues da ist. */
+        var onMessages: (() -> Unit)? = null
+
+        fun canReply(name: String, group: Boolean) = instance?.replyAction(name, group) != null
+
+        /** `false`, wenn die Benachrichtigung inzwischen weg ist. Dann ging nichts raus. */
+        fun reply(name: String, group: Boolean, text: String): Boolean {
+            val service = instance ?: return false
+            val action = service.replyAction(name, group) ?: return false
+            val inputs = action.remoteInputs
+            val intent = Intent()
+            RemoteInput.addResultsToIntent(
+                inputs,
+                intent,
+                Bundle().apply { inputs.filter { it.allowFreeFormInput }.forEach { putCharSequence(it.resultKey, text) } },
+            )
+            return try {
+                action.actionIntent.send(service, 0, intent)
+                true
+            } catch (_: PendingIntent.CanceledException) {
+                false
+            }
+        }
 
         /**
          * Nachrichten vom letzten Tag, älteste zuerst. "new" heißt: Die

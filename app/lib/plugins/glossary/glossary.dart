@@ -1,8 +1,7 @@
 import 'dart:convert';
 
-import 'package:home_widget/home_widget.dart';
-
 import '../../kernel/voice/parser.dart';
+import '../../kernel/store.dart';
 
 /// [whole]: gilt nur, wenn der ganze Satz so gehört wurde.
 typedef Correction = ({String heard, String meant, bool whole});
@@ -15,17 +14,26 @@ class Glossary {
   static const _key = 'glossary';
 
   static Future<Glossary> load() async {
-    final json = await HomeWidget.getWidgetData<String>(_key);
-    return Glossary([
-      if (json != null)
-        for (final row
-            in (jsonDecode(json) as List).cast<Map<String, Object?>>())
-          (
-            heard: row['heard']! as String,
-            meant: row['meant']! as String,
-            whole: row['whole']! as bool,
-          ),
-    ]);
+    final glossary = Glossary();
+    await glossary.reload();
+    return glossary;
+  }
+
+  /// Wenn die andere Seite etwas geändert hat.
+  Future<void> reload() async {
+    final json = await Store.instance.read(_key);
+    _corrections
+      ..clear()
+      ..addAll([
+        if (json != null)
+          for (final row
+              in (jsonDecode(json) as List).cast<Map<String, Object?>>())
+            (
+              heard: row['heard']! as String,
+              meant: row['meant']! as String,
+              whole: row['whole']! as bool,
+            ),
+      ]);
   }
 
   final List<Correction> _corrections;
@@ -50,7 +58,7 @@ class Glossary {
     return _save();
   }
 
-  Future<void> _save() => HomeWidget.saveWidgetData(
+  Future<void> _save() => Store.instance.write(
     _key,
     jsonEncode([
       for (final (:heard, :meant, :whole) in _corrections)

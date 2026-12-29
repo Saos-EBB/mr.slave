@@ -40,6 +40,6 @@ class MessageStore(context: Context) {
 
     private companion object {
         const val KEEP_MS = 24 * 60 * 60 * 1000L
-        const val MAX = 200
+        const val MAX = 500
     }
 }

@@ -20,6 +20,7 @@ class SettingsPage extends StatefulWidget {
     required this.onAddWidget,
     required this.onOpenPlan,
     required this.actions,
+    this.isDesktop = false,
     super.key,
   });
 
@@ -30,6 +31,9 @@ class SettingsPage extends StatefulWidget {
   final VoidCallback onAddWidget;
   final Future<String?> Function() onOpenPlan;
   final EntryActions actions;
+
+  /// Dann fehlt, was nur am Handy Sinn hat.
+  final bool isDesktop;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -131,6 +135,32 @@ class _SettingsPageState extends State<SettingsPage> {
     if (mounted) setState(() => _planStatus = 'Alle Einträge gelöscht');
   }
 
+  /// Am Desktop kommen Adresse und Token aus dem Startskript.
+  List<Widget> _voiceServer() => [
+    const SizedBox(height: 32),
+    const Text('Voice-Server', style: _heading),
+    const SizedBox(height: 16),
+    TextField(
+      controller: _url,
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      decoration: const InputDecoration(labelText: 'Adresse (https://...)'),
+    ),
+    const SizedBox(height: 16),
+    TextField(
+      controller: _token,
+      obscureText: true,
+      decoration: const InputDecoration(labelText: 'Token'),
+    ),
+    const SizedBox(height: 16),
+    OutlinedButton(
+      onPressed: _saveVoice,
+      child: const Text('Speichern und testen'),
+    ),
+    if (_voiceStatus case final status?)
+      Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
+  ];
+
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
@@ -164,13 +194,15 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text('${plugin.name} öffnen'),
             ),
           ),
-      const SizedBox(height: 32),
-      const Text('Startbildschirm', style: _heading),
-      const SizedBox(height: 8),
-      OutlinedButton(
-        onPressed: widget.onAddWidget,
-        child: const Text('Widget hinzufügen'),
-      ),
+      if (!widget.isDesktop) ...[
+        const SizedBox(height: 32),
+        const Text('Startbildschirm', style: _heading),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: widget.onAddWidget,
+          child: const Text('Widget hinzufügen'),
+        ),
+      ],
       const SizedBox(height: 32),
       const Text('Stimme', style: _heading),
       const SizedBox(height: 8),
@@ -208,28 +240,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         child: const Text('Befehle und Synonyme'),
       ),
-      const SizedBox(height: 32),
-      const Text('Voice-Server', style: _heading),
-      const SizedBox(height: 16),
-      TextField(
-        controller: _url,
-        keyboardType: TextInputType.url,
-        autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Adresse (https://...)'),
-      ),
-      const SizedBox(height: 16),
-      TextField(
-        controller: _token,
-        obscureText: true,
-        decoration: const InputDecoration(labelText: 'Token'),
-      ),
-      const SizedBox(height: 16),
-      OutlinedButton(
-        onPressed: _saveVoice,
-        child: const Text('Speichern und testen'),
-      ),
-      if (_voiceStatus case final status?)
-        Padding(padding: const EdgeInsets.only(top: 16), child: Text(status)),
+      if (!widget.isDesktop) ..._voiceServer(),
       const SizedBox(height: 32),
       const Text('Partner', style: _heading),
       const SizedBox(height: 8),
@@ -278,9 +289,13 @@ class _SettingsPageState extends State<SettingsPage> {
       const SizedBox(height: 32),
       const Text('Daten', style: _heading),
       const SizedBox(height: 8),
-      const Text(
-        'Deine Daten liegen nur auf diesem Handy. Der Export speichert eine '
-        'Kopie der Datenbank.',
+      Text(
+        widget.isDesktop
+            ? 'Deine Daten liegen am Handy, hier ist ein Spiegel davon. Der '
+                  'Export speichert eine Kopie der Datenbank.'
+            : 'Deine Daten liegen nur auf diesem Handy und als Spiegel am '
+                  'eigenen Desktop. Der Export speichert eine Kopie der '
+                  'Datenbank.',
       ),
       const SizedBox(height: 16),
       OutlinedButton(

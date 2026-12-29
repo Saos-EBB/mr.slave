@@ -12,7 +12,7 @@ class MainActivity : FlutterActivity() {
     private class PendingExport(val bytes: ByteArray, val result: MethodChannel.Result)
 
     private var pending: PendingExport? = null
-    private val phone = PhoneChannel(this)
+    private val phone = PhoneChannel(this, activity = this)
     private var pendingOpen: MethodChannel.Result? = null
     private var talkPressed = false
     private var headphones: HeadphonesChannel? = null

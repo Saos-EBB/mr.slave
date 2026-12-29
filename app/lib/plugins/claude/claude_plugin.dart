@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+import '../../kernel/laptop/job_board.dart';
 import '../../kernel/plugin/plugin.dart';
 import '../../kernel/voice/synonyms.dart';
-import 'job_board.dart';
 import 'jobs_tab.dart';
 import 'new_job_page.dart';
 

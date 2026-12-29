@@ -9,12 +9,27 @@ VoicePattern phoneCommand(
   Future<String?> Function(RegExpMatch m) run, {
   bool aloud = false,
   bool unlessEntry = false,
+}) => phonePageCommand(
+  pattern,
+  (m) async {
+    final message = await run(m);
+    return message == null ? null : VoiceReply(message);
+  },
+  aloud: aloud,
+  unlessEntry: unlessEntry,
+);
+
+/// Wie [phoneCommand], kann aber auch eine Seite öffnen.
+VoicePattern phonePageCommand(
+  String pattern,
+  Future<VoiceReply?> Function(RegExpMatch m) run, {
+  bool aloud = false,
+  bool unlessEntry = false,
 }) => VoicePattern(
   RegExp(pattern, caseSensitive: false),
   (m, _) async {
     try {
-      final message = await run(m);
-      return message == null ? null : VoiceReply(message);
+      return await run(m);
     } on PlatformException catch (e) {
       return VoiceReply(e.message ?? 'Das hat nicht geklappt');
     }

@@ -85,6 +85,16 @@ Ist ein Auftrag fertig, meldet sich das Handy. Dafür muss miniclaw im Hintergru
 
 Claude ändert nie das Projekt selbst, sondern eine Kopie auf dem Zweig `miniclaw/<Nummer>`. Er geht vom letzten Commit aus und pusht nichts. Passt es dir, holst du es im Projekt mit `git merge miniclaw/<Nummer>`. Die Kopien liegen in `voice-server/jobs/`, weg kommen sie mit `git worktree remove <Ordner>`.
 
+## Feste Befehle
+
+- "Starte den Jobbot", "Such neue Jobs", "Jobbot Scrape"
+
+Es geht eine Seite auf, die zeigt, was am Laptop startet. Erst "Starten" schickt es los. Am Ende kommt eine Meldung mit dem Ergebnis, etwa wie viele Jobs neu sind. Auf derselben Seite stehen der letzte Lauf und "Anhalten". Ohne Sprache: Einstellungen, "Befehle".
+
+Der Befehl läuft im echten Projekt, ohne Claude, und wartet, wenn gerade ein Auftrag läuft. Welche es gibt, steht am Laptop: [Einrichtung](einrichtung.md#feste-befehle).
+
+"Scrape" versteht Whisper schlecht, die ersten zwei Sätze gehen sicherer.
+
 ## Falsch verstanden
 
 Hat miniclaw dich falsch gehört, tipp auf "Falsch verstanden" (unten in der Leiste oder oben im Formular) und schreib, was du gemeint hast. Das Falsche wird zurückgenommen, das Richtige ausgeführt. Was schon draußen ist, etwa ein gestarteter Timer, bleibt.
@@ -118,6 +128,18 @@ Einstellungen, "Partner": Namen der Person eintragen, wie er in den Kontakten st
 
 Geht nur, wenn WhatsApp am Handy eine Benachrichtigung zeigt. Ist der Chat gerade offen, kommt nichts an.
 
+## Am Desktop
+
+Meta+ß öffnet miniclaw als Fenster, Esc schließt es. Alles sieht aus wie am Handy, dazu gibt es unten ein Feld für Befehle. Dort tippst du, was du sonst sprichst:
+
+- "schreib Mama ich komme um 8": Name, Nummer und Text prüfen, "Jetzt senden". Das Handy schickt es sofort ab.
+- "ruf Mama an": nach "Jetzt anrufen" wählt das Handy.
+- "Timer 10 Minuten", "spiel ...", "öffne ...": passiert am Handy.
+
+Über dem Feld steht, ob das Handy verbunden ist. Ist es weg, kannst du trotzdem eintragen und abhaken, das geht später nach. Nachrichten und Anrufe gehen dann nicht, und auch nicht verspätet.
+
+Ist das Handy gesperrt, wartet eine Nachricht, bis du es entsperrst. Bis dahin kannst du sie abbrechen.
+
 ## Plan als JSON
 
 Einstellungen, "Plan einspielen (JSON)". Vorhandene Einträge bleiben, bei einem Fehler wird nichts übernommen. Beispiel: [`seed/seed.json`](../seed/seed.json).
@@ -141,3 +163,16 @@ Einstellungen, "Plan einspielen (JSON)". Vorhandene Einträge bleiben, bei einem
 ## Widget
 
 In der App unter Einstellungen auf "Widget hinzufügen". Oder am Startbildschirm lange auf eine freie Stelle drücken, Widgets, miniclaw.
+
+## Chats am Desktop
+
+Der Tab "Chats" zeigt nur die WhatsApp-Chats, die in `voice-server/chats.md` stehen. Vorlage: `voice-server/chats.example.md`. Änderungen gelten gleich nach dem Speichern, was miniclaw nicht versteht, steht rot im Tab.
+
+- **Zeigen:** `sofort`, `sofort, wenn mein Name fällt` oder `nie`, dazu `zusammenfassen` (20 Uhr) oder `um 18:30 zusammenfassen`. Gemeldet wird auch, wenn das Fenster zu ist.
+- **Sprachnachrichten:** `zusammenfassen, unter 20 Sekunden ganzer Text` oder `ganzer Text`.
+- **Aufheben:** `90 Tage`. Danach löscht sie der Laptop.
+- **Wichtig:** freier Text, geht als Hinweis an die KI am Laptop.
+
+Antworten geht im Tab, gesendet wird nach dem OK. In Gruppen nur, solange ihre Benachrichtigung am Handy steht.
+
+Es fehlt, was du selbst schreibst und was bei offenem Chat ankommt. War der Laptop länger als 24 Stunden aus, fehlt das Ältere.

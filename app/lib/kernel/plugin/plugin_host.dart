@@ -11,19 +11,21 @@ import 'plugin_db.dart';
 /// Registry und Event-Bus: kennt die eingebauten Plugins, schaltet sie an und
 /// aus und verteilt Events an die aktiven.
 class PluginHost extends ChangeNotifier {
-  PluginHost._(this._db, this._actions, this.plugins);
+  PluginHost._(this._db, this._actions, this.plugins, this._mirror);
 
   final Database _db;
   final EntryActions _actions;
   final List<MiniclawPlugin> plugins;
+  final PluginMirror? _mirror;
   final _enabled = <String>{};
 
   static Future<PluginHost> start(
     Database db,
     EntryActions actions,
-    List<MiniclawPlugin> plugins,
-  ) async {
-    final host = PluginHost._(db, actions, plugins);
+    List<MiniclawPlugin> plugins, {
+    PluginMirror? mirror,
+  }) async {
+    final host = PluginHost._(db, actions, plugins, mirror);
     final states = {
       for (final row in await db.query('plugin_state')) row['pluginId']: row,
     };
@@ -59,12 +61,18 @@ class PluginHost extends ChangeNotifier {
   }
 
   PluginContext contextFor(MiniclawPlugin plugin, {QuestionAnswering? ai}) =>
-      PluginContext(
-        ai: ai,
-        entries: PluginEntries(_actions, plugin.id),
-        db: PluginDb(_db, plugin.id),
-        changes: _actions,
-      );
+      _context(plugin, ai: ai, mirror: _mirror);
+
+  PluginContext _context(
+    MiniclawPlugin plugin, {
+    QuestionAnswering? ai,
+    PluginMirror? mirror,
+  }) => PluginContext(
+    ai: ai,
+    entries: PluginEntries(_actions, plugin.id),
+    db: PluginDb(_db, plugin.id, mirror: mirror),
+    changes: _actions,
+  );
 
   VoiceCorrector? get corrector =>
       active.map((plugin) => plugin.corrector).nonNulls.firstOrNull;
@@ -107,7 +115,8 @@ class PluginHost extends ChangeNotifier {
   }
 
   Future<void> _dispatch(KernelEvent event) =>
-      _each((plugin) => plugin.onEvent(event, contextFor(plugin)));
+      // Dasselbe Ereignis gibt es auch am Handy, also hier nichts melden.
+      _each((plugin) => plugin.onEvent(event, _context(plugin)));
 
   /// Ein kaputtes Plugin darf den Kernel nicht aufhalten.
   Future<void> _each(Future<void> Function(MiniclawPlugin plugin) run) async {

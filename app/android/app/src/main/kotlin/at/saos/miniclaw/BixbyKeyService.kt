@@ -11,7 +11,8 @@ import java.util.Locale
 import kotlin.concurrent.thread
 
 /**
- * Macht aus der Bixby-Taste die Sprechtaste.
+ * Macht aus der Bixby-Taste die Sprechtaste und hält den Empfänger für den
+ * Desktop am Laufen.
  *
  * Samsung schickt die Taste fest an Bixby, keine andere App bekommt sie. Ist
  * Bixby deaktiviert, meldet Android jeden Druck im Systemprotokoll, und nur
@@ -19,7 +20,8 @@ import kotlin.concurrent.thread
  * `READ_LOGS`. Gespeichert oder verschickt wird nichts.
  *
  * Als Bedienungshilfe hält Android den Dienst am Leben, ohne
- * Dauerbenachrichtigung. Bildschirminhalte und Tasten bekommt er nicht.
+ * Dauerbenachrichtigung. Vom Bildschirm sieht er nur WhatsApp, und das liest
+ * nur [WhatsAppSender] beim Senden. Tasten bekommt er nicht.
  */
 class BixbyKeyService : AccessibilityService() {
     @Volatile
@@ -28,10 +30,12 @@ class BixbyKeyService : AccessibilityService() {
     @Volatile
     private var logcat: Process? = null
     private var lastLine = 0L
+    private var remote: RemoteEngine? = null
 
     override fun onServiceConnected() {
         if (running) return
         running = true
+        remote = RemoteEngine(this)
         thread(name = "bixby-key", isDaemon = true) {
             while (running) {
                 try {
@@ -47,6 +51,8 @@ class BixbyKeyService : AccessibilityService() {
     override fun onDestroy() {
         running = false
         logcat?.destroy()
+        remote?.close()
+        remote = null
         super.onDestroy()
     }
 

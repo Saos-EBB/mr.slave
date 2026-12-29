@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Anrufe, die am Desktop bestätigt wurden. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Sprachnachrichten von WhatsApp liegen als Dateien im Speicher. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -50,7 +52,7 @@
         <service
             android:name=".BixbyKeyService"
             android:exported="true"
-            android:label="miniclaw: Bixby-Taste"
+            android:label="miniclaw: Bixby-Taste und Desktop"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
